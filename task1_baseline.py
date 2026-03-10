@@ -184,11 +184,19 @@ print("5. 模糊函数计算完成，矩阵维度:", ambg_surface.shape)
 # ==========================================
 # (六) 数据导出 (为 C++ 移植做准备)
 # ==========================================
-# 保存关键节点的 CuPy 数组到本地，供后续 C++ 代码读取验证精度！
-cp.save('./datas/task1/data_echo_matrix.npy', echo_matrix)
-cp.save('./datas/task1/data_compressed_matrix.npy', compressed_matrix)
-cp.save('./datas/task1/data_doppler_matrix.npy', doppler_matrix)
-cp.save('./datas/task1/data_cfar_threshold.npy', cfar_threshold)
+
+# 发射波形,此处导出的是原始的波形，在c++端造成了不匹配！
+# cp.save('./datas/task1/data_waveform.npy', waveform) 
+
+# 提取带有 Hamming 窗的参考波形，并强制转换为复数 (与 C++ cuFloatComplex 完美对齐)
+reference_signal = (waveform * ref_window).astype(cp.complex64)
+
+# 【核心修复】：将所有数据强制转为单精度 (float32 / complex64)，完美对齐 C++ 内存！
+cp.save('./datas/task1/data_echo_matrix.npy', echo_matrix.astype(cp.complex64)) # 导出回波矩阵
+cp.save('./datas/task1/data_waveform.npy', reference_signal.astype(cp.complex64)) # 导出带窗的参考波形
+cp.save('./datas/task1/data_compressed_matrix.npy', compressed_matrix.astype(cp.complex64)) # 导出脉冲压缩结果
+cp.save('./datas/task1/data_doppler_matrix.npy', doppler_matrix.astype(cp.complex64)) # 导出多普勒处理结果
+cp.save('./datas/task1/data_cfar_threshold.npy', cfar_threshold.astype(cp.float32)) # 导出 CFAR 阈值
 print("数据已成功导出为 .npy 文件，可作为 C++ 程序的对齐基准。")
 
 # ==========================================

@@ -1,2 +1,5 @@
+/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/cuSignal_core.dir
+/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/cnpy_lib.dir
+/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/task1_radar.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/edit_cache.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/rebuild_cache.dir

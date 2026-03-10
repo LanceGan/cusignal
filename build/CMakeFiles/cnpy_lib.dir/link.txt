@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcnpy_lib.a CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o
+/usr/bin/ranlib libcnpy_lib.a

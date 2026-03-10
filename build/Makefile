@@ -116,6 +116,117 @@ depend:
 	$(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 1
 .PHONY : depend
 
+#=============================================================================
+# Target rules for targets named cuSignal_core
+
+# Build rule for target.
+cuSignal_core: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 cuSignal_core
+.PHONY : cuSignal_core
+
+# fast build rule for target.
+cuSignal_core/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/build
+.PHONY : cuSignal_core/fast
+
+#=============================================================================
+# Target rules for targets named cnpy_lib
+
+# Build rule for target.
+cnpy_lib: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 cnpy_lib
+.PHONY : cnpy_lib
+
+# fast build rule for target.
+cnpy_lib/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/build
+.PHONY : cnpy_lib/fast
+
+#=============================================================================
+# Target rules for targets named task1_radar
+
+# Build rule for target.
+task1_radar: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task1_radar
+.PHONY : task1_radar
+
+# fast build rule for target.
+task1_radar/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/build
+.PHONY : task1_radar/fast
+
+apps/task1_radar.o: apps/task1_radar.cpp.o
+.PHONY : apps/task1_radar.o
+
+# target to build an object file
+apps/task1_radar.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o
+.PHONY : apps/task1_radar.cpp.o
+
+apps/task1_radar.i: apps/task1_radar.cpp.i
+.PHONY : apps/task1_radar.i
+
+# target to preprocess a source file
+apps/task1_radar.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i
+.PHONY : apps/task1_radar.cpp.i
+
+apps/task1_radar.s: apps/task1_radar.cpp.s
+.PHONY : apps/task1_radar.s
+
+# target to generate assembly for a file
+apps/task1_radar.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
+.PHONY : apps/task1_radar.cpp.s
+
+src/radartools/pulse_compression.o: src/radartools/pulse_compression.cu.o
+.PHONY : src/radartools/pulse_compression.o
+
+# target to build an object file
+src/radartools/pulse_compression.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o
+.PHONY : src/radartools/pulse_compression.cu.o
+
+src/radartools/pulse_compression.i: src/radartools/pulse_compression.cu.i
+.PHONY : src/radartools/pulse_compression.i
+
+# target to preprocess a source file
+src/radartools/pulse_compression.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.i
+.PHONY : src/radartools/pulse_compression.cu.i
+
+src/radartools/pulse_compression.s: src/radartools/pulse_compression.cu.s
+.PHONY : src/radartools/pulse_compression.s
+
+# target to generate assembly for a file
+src/radartools/pulse_compression.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.s
+.PHONY : src/radartools/pulse_compression.cu.s
+
+third_party/cnpy/cnpy.o: third_party/cnpy/cnpy.cpp.o
+.PHONY : third_party/cnpy/cnpy.o
+
+# target to build an object file
+third_party/cnpy/cnpy.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o
+.PHONY : third_party/cnpy/cnpy.cpp.o
+
+third_party/cnpy/cnpy.i: third_party/cnpy/cnpy.cpp.i
+.PHONY : third_party/cnpy/cnpy.i
+
+# target to preprocess a source file
+third_party/cnpy/cnpy.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.i
+.PHONY : third_party/cnpy/cnpy.cpp.i
+
+third_party/cnpy/cnpy.s: third_party/cnpy/cnpy.cpp.s
+.PHONY : third_party/cnpy/cnpy.s
+
+# target to generate assembly for a file
+third_party/cnpy/cnpy.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.s
+.PHONY : third_party/cnpy/cnpy.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -124,6 +235,18 @@ help:
 	@echo "... depend"
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
+	@echo "... cnpy_lib"
+	@echo "... cuSignal_core"
+	@echo "... task1_radar"
+	@echo "... apps/task1_radar.o"
+	@echo "... apps/task1_radar.i"
+	@echo "... apps/task1_radar.s"
+	@echo "... src/radartools/pulse_compression.o"
+	@echo "... src/radartools/pulse_compression.i"
+	@echo "... src/radartools/pulse_compression.s"
+	@echo "... third_party/cnpy/cnpy.o"
+	@echo "... third_party/cnpy/cnpy.i"
+	@echo "... third_party/cnpy/cnpy.s"
 .PHONY : help
 
 
