@@ -10,12 +10,23 @@ set(CMAKE_CUDA_STANDARD 17)
 find_package(CUDAToolkit 11.7 REQUIRED)
 find_package(ZLIB REQUIRED)
 
+# 【新增】：寻找 Python3 和 NumPy 环境 (因为它要调用你 conda 里的 matplotlib)
+# find_package(Python3 COMPONENTS Development NumPy REQUIRED)
+
 # 配置头文件路径
 include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/third_party/cnpy) # 引入 cnpy 头文件
+# include_directories(${CMAKE_SOURCE_DIR}/third_party/matplotlib-cpp) # 【新增】
+# include_directories(${Python3_INCLUDE_DIRS}) # 【新增】
+# include_directories(${Python3_NumPy_INCLUDE_DIRS})# 【救命稻草】：把 NumPy C-API 的专属头文件路径喂给 C++ 编译器！
 
 # 编译部分
-add_library(cuSignal_core STATIC src/radartools/pulse_compression.cu) # 任务一核心算法库
+add_library(cuSignal_core STATIC 
+            src/radartools/pulse_compression.cu
+            src/radartools/pulse_doppler.cu
+            src/radartools/ca_cfar.cu
+            src/radartools/ambgfun.cu
+            ) # 任务一核心算法库
 add_library(cnpy_lib STATIC third_party/cnpy/cnpy.cpp)#cnpy 库
 
 # 链接部分
@@ -25,5 +36,5 @@ target_link_libraries(cuSignal_core PRIVATE CUDA::cufft) # 链接 cuFFT 给核�
 # 编译测试主程序 (任务一)
 add_executable(task1_radar apps/task1_radar.cpp)
 
-# 将 cnpy, cuFFT, CUDA Runtime 全部链接给主程序
+# 链接核心算法库
 target_link_libraries(task1_radar PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)

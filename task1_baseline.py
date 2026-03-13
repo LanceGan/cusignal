@@ -17,8 +17,8 @@ def fixed_pulse_doppler(x, window='hamming', nfft=None):
     if nfft is None:
         nfft = num_pulses
         
-    # 获取窗函数
-    win = cusignal.get_window(window, num_pulses)
+    # 【核心修改】：强制转换为 float32，防止后续矩阵被隐式升维到 complex128
+    win = cusignal.get_window(window, num_pulses).astype(cp.float32)
     
     # 利用 CuPy 的广播机制将窗函数应用到每一列（快时间采样点）上
     windowed_x = x * win[:, cp.newaxis]

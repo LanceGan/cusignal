@@ -85,12 +85,12 @@ clean: CMakeFiles/task1_radar.dir/clean
 CMakeFiles/cuSignal_core.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=3,4 "Built target cuSignal_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=3,4,5,6,7 "Built target cuSignal_core"
 .PHONY : CMakeFiles/cuSignal_core.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/cuSignal_core.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 2
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 5
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/cuSignal_core.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
 .PHONY : CMakeFiles/cuSignal_core.dir/rule
@@ -138,12 +138,12 @@ CMakeFiles/task1_radar.dir/all: CMakeFiles/cuSignal_core.dir/all
 CMakeFiles/task1_radar.dir/all: CMakeFiles/cnpy_lib.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=5,6 "Built target task1_radar"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=8,9 "Built target task1_radar"
 .PHONY : CMakeFiles/task1_radar.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/task1_radar.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 6
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 9
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task1_radar.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
 .PHONY : CMakeFiles/task1_radar.dir/rule

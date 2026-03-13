@@ -8,7 +8,7 @@ conda create -n cusignal python=3.9
 conda install -c rapidsai-nightly -c conda-forge -c nvidia     cusignal python=3.9 cudatoolkit=11.7
 ```
 ## 任务一 雷达目标检测与多普勒分析算法
-
+几乎已经完成，目前就只有cpp结果绘制的模糊函数图像还有一点问题。
 ## 任务二 多域特征提取定位算法
 
 

@@ -8,7 +8,10 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools/ambgfun.cu" "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o" "gcc" "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o.d"
+  "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools/ca_cfar.cu" "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o" "gcc" "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o.d"
   "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools/pulse_compression.cu" "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o" "gcc" "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o.d"
+  "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools/pulse_doppler.cu" "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o" "gcc" "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o.d"
   )
 
 # Targets to which this target links.

@@ -17,5 +17,47 @@ void pulse_compression(
     int samples_per_pulse, 
     int waveform_len);
 
+// 脉冲多普勒处理 (MTD)
+// input: 脉冲压缩后的矩阵 (num_pulses x samples_per_pulse)
+// out: 输出的多普勒矩阵 (大小与 input 相同)
+void pulse_doppler(
+    const cusignal::core::DeviceArray<cuFloatComplex>& input,
+    cusignal::core::DeviceArray<cuFloatComplex>& out,
+    int num_pulses,
+    int samples_per_pulse);
+
+
+// 计算 CA-CFAR 的乘子 Alpha
+// pfa: 虚警概率 (如 1e-6)
+// n: 参考单元总数 (左右参考单元之和)
+float cfar_alpha(float pfa, int n);
+
+// CA-CFAR 恒虚警检测核心算子 (1D)
+// input_power: 输入的信号功率数组 (1D)
+// out_threshold: 输出的动态阈值数组 (与 input_power 等长)
+// num_guard_cells: 单侧保护单元数
+// num_train_cells: 单侧参考单元数
+// pfa: 虚警概率
+void ca_cfar(
+    const cusignal::core::DeviceArray<float>& input_power,
+    cusignal::core::DeviceArray<float>& out_threshold,
+    int num_guard_cells,
+    int num_train_cells,
+    float pfa);
+
+// ==========================================
+// 波形设计与评估算子
+// ==========================================
+
+// 模糊函数 (Ambiguity Function) 分析
+// input_waveform: 一维发射波形 (长度为 N)
+// out_ambg: 输出的二维模糊函数矩阵，大小为 (2N-1) * N
+// N: 波形长度
+void ambgfun(
+    const cusignal::core::DeviceArray<cuFloatComplex>& input_waveform,
+    cusignal::core::DeviceArray<cuFloatComplex>& out_ambg,
+    int N);
+
 } // namespace radartools
 } // namespace cusignal
+

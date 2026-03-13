@@ -1,6 +1,12 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o.d"
   "libcuSignal_core.a"
   "libcuSignal_core.pdb"
 )

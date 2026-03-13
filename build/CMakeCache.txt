@@ -362,6 +362,9 @@ CUDA_nvml_LIBRARY:FILEPATH=/usr/lib/x86_64-linux-gnu/libnvidia-ml.so
 //Path to a library.
 CUDA_nvrtc_LIBRARY:FILEPATH=/usr/local/cuda-11.7/lib64/libnvrtc.so
 
+//No help, variable specified on the command line.
+Python3_EXECUTABLE:UNINITIALIZED=/home/lancegan/anaconda3/envs/cusignal/bin/python
+
 //Path to a file.
 ZLIB_INCLUDE_DIR:PATH=/usr/include
 
@@ -447,6 +450,8 @@ CMAKE_EXE_LINKER_FLAGS_MINSIZEREL-ADVANCED:INTERNAL=1
 CMAKE_EXE_LINKER_FLAGS_RELEASE-ADVANCED:INTERNAL=1
 //ADVANCED property for variable: CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO
 CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_EXPORT_COMPILE_COMMANDS
+CMAKE_EXPORT_COMPILE_COMMANDS-ADVANCED:INTERNAL=1
 //Name of external makefile project generator.
 CMAKE_EXTRA_GENERATOR:INTERNAL=
 //Name of generator.
@@ -634,6 +639,8 @@ CUDA_nvml_LIBRARY-ADVANCED:INTERNAL=1
 CUDA_nvrtc_LIBRARY-ADVANCED:INTERNAL=1
 //Details about finding CUDAToolkit
 FIND_PACKAGE_MESSAGE_DETAILS_CUDAToolkit:INTERNAL=[/usr/local/cuda-11.7/include][/usr/local/cuda-11.7/lib64/libcudart.so][/usr/local/cuda-11.7/bin][v11.7.64(11.7)]
+//Details about finding Python3
+FIND_PACKAGE_MESSAGE_DETAILS_Python3:INTERNAL=[/home/lancegan/anaconda3/envs/cusignal/include/python3.9][/home/lancegan/anaconda3/envs/cusignal/lib/libpython3.9.so][/home/lancegan/anaconda3/envs/cusignal/lib/python3.9/site-packages/numpy/core/include][cfound components: Development NumPy Interpreter Development.Module Development.Embed ][v3.9.25()]
 //Details about finding Threads
 FIND_PACKAGE_MESSAGE_DETAILS_Threads:INTERNAL=[TRUE][v()]
 //Details about finding ZLIB
@@ -644,4 +651,17 @@ ZLIB_INCLUDE_DIR-ADVANCED:INTERNAL=1
 ZLIB_LIBRARY_DEBUG-ADVANCED:INTERNAL=1
 //ADVANCED property for variable: ZLIB_LIBRARY_RELEASE
 ZLIB_LIBRARY_RELEASE-ADVANCED:INTERNAL=1
+_Python3_DEVELOPMENT_EMBED_SIGNATURE:INTERNAL=2b1f758c313190c93e3968a8fdab5e61
+_Python3_DEVELOPMENT_MODULE_SIGNATURE:INTERNAL=add5623bfc22686934255ebd08d160ee
+_Python3_EXECUTABLE:INTERNAL=/home/lancegan/anaconda3/envs/cusignal/bin/python
+//Path to a file.
+_Python3_INCLUDE_DIR:INTERNAL=/home/lancegan/anaconda3/envs/cusignal/include/python3.9
+//Python3 Properties
+_Python3_INTERPRETER_PROPERTIES:INTERNAL=Python;3;9;25;64;;cpython-39-x86_64-linux-gnu;/home/lancegan/anaconda3/envs/cusignal/lib/python3.9;/home/lancegan/anaconda3/envs/cusignal/lib/python3.9;/home/lancegan/anaconda3/envs/cusignal/lib/python3.9/site-packages;/home/lancegan/anaconda3/envs/cusignal/lib/python3.9/site-packages
+_Python3_INTERPRETER_SIGNATURE:INTERNAL=26c1d68a9c6e5d17511c3df49666f323
+//Path to a library.
+_Python3_LIBRARY_RELEASE:INTERNAL=/home/lancegan/anaconda3/envs/cusignal/lib/libpython3.9.so
+_Python3_NUMPY_SIGNATURE:INTERNAL=1cdc8ad2781e8f3d599366b2dc1b884b
+//Path to a file.
+_Python3_NumPy_INCLUDE_DIR:INTERNAL=/home/lancegan/anaconda3/envs/cusignal/lib/python3.9/site-packages/numpy/core/include
 
