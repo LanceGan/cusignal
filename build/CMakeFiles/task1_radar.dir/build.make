@@ -73,15 +73,15 @@ CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o: CMakeFiles/task1_radar.dir/fl
 CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o: ../apps/task1_radar.cpp
 CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o: CMakeFiles/task1_radar.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -MF CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o.d -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -MF CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o.d -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp
 
 CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp > CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp > CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i
 
 CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
 
 # Object files for target task1_radar
 task1_radar_OBJECTS = \

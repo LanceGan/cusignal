@@ -17,7 +17,8 @@
 					[
 						0,
 						1,
-						2
+						2,
+						3
 					]
 				}
 			],
@@ -34,7 +35,8 @@
 					[
 						0,
 						1,
-						2
+						2,
+						3
 					]
 				}
 			],
@@ -43,22 +45,29 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "cnpy_lib::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-cnpy_lib-Debug-793cd64f558f96d5e7ed.json",
+					"jsonFile" : "target-cnpy_lib-Debug-57b3bcdfe781a576652a.json",
 					"name" : "cnpy_lib",
 					"projectIndex" : 0
 				},
 				{
 					"directoryIndex" : 0,
 					"id" : "cuSignal_core::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-cuSignal_core-Debug-2f16fd391526ef5ae14c.json",
+					"jsonFile" : "target-cuSignal_core-Debug-3d140cc014e4c0b811b4.json",
 					"name" : "cuSignal_core",
 					"projectIndex" : 0
 				},
 				{
 					"directoryIndex" : 0,
 					"id" : "task1_radar::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-task1_radar-Debug-9529312885ab78ac845d.json",
+					"jsonFile" : "target-task1_radar-Debug-234564b9b853639d775d.json",
 					"name" : "task1_radar",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task2_feature::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task2_feature-Debug-39075a47fec6a4d45ef3.json",
+					"name" : "task2_feature",
 					"projectIndex" : 0
 				}
 			]

@@ -125,12 +125,57 @@ CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
+CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o: ../src/filtering/firfilter.cu
+CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o -MF CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/filtering/firfilter.cu -o CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o
+
+CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.i"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.s"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: ../src/bsplines/bsplines.cu
+CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o -MF CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/bsplines/bsplines.cu -o CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
+
+CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: ../src/estimation/kalmanfilter.cu
+CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o -MF CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/estimation/kalmanfilter.cu -o CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
+
+CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
+
 # Object files for target cuSignal_core
 cuSignal_core_OBJECTS = \
 "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o" \
 "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o" \
 "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o"
+"CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o"
 
 # External object files for target cuSignal_core
 cuSignal_core_EXTERNAL_OBJECTS =
@@ -139,9 +184,12 @@ libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compressio
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/build.make
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CUDA static library libcuSignal_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Linking CUDA static library libcuSignal_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/cuSignal_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/cuSignal_core.dir/link.txt --verbose=$(VERBOSE)
 

@@ -55,4 +55,5 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/cuSignal_core.dir/DependInfo.cmake"
   "CMakeFiles/cnpy_lib.dir/DependInfo.cmake"
   "CMakeFiles/task1_radar.dir/DependInfo.cmake"
+  "CMakeFiles/task2_feature.dir/DependInfo.cmake"
   )

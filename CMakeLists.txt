@@ -20,13 +20,19 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/cnpy) # 引入 cnpy 头文�
 # include_directories(${Python3_INCLUDE_DIRS}) # 【新增】
 # include_directories(${Python3_NumPy_INCLUDE_DIRS})# 【救命稻草】：把 NumPy C-API 的专属头文件路径喂给 C++ 编译器！
 
-# 编译部分
+
+# cusignal 核心kernel库
 add_library(cuSignal_core STATIC 
             src/radartools/pulse_compression.cu
             src/radartools/pulse_doppler.cu
             src/radartools/ca_cfar.cu
             src/radartools/ambgfun.cu
-            ) # 任务一核心算法库
+            src/filtering/firfilter.cu
+            src/bsplines/bsplines.cu
+            src/estimation/kalmanfilter.cu
+            ) 
+
+# cnpy 库
 add_library(cnpy_lib STATIC third_party/cnpy/cnpy.cpp)#cnpy 库
 
 # 链接部分
@@ -35,6 +41,7 @@ target_link_libraries(cuSignal_core PRIVATE CUDA::cufft) # 链接 cuFFT 给核�
 
 # 编译测试主程序 (任务一)
 add_executable(task1_radar apps/task1_radar.cpp)
-
-# 链接核心算法库
 target_link_libraries(task1_radar PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)
+
+add_executable(task2_feature apps/task2_feature.cpp)
+target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart)

@@ -114,27 +114,34 @@ try:
     estimated_signal = kalmanfilter(smoothed_signal)
 except (ImportError, ModuleNotFoundError):
     # --- 【底层手写标准 1D Kalman Filter】 ---
-    # 这正是你后续用 C++ 矩阵运算(cuBLAS)要写的逻辑！
-    estimated_signal = cp.zeros_like(smoothed_signal)
-    x_est = 0.0      # 初始状态估计
-    P = 1.0          # 初始估计协方差
-    Q = 0.01         # 过程噪声协方差 (信任模型程度)
-    R = 0.5          # 测量噪声协方差 (信任观测程度)
+    # 【核心修复】：将数据拉回 CPU 进行串行计算，彻底避免 GPU PCIe 总线阻塞！
+    smooth_cpu = cp.asnumpy(smoothed_signal)
+    est_cpu = np.zeros_like(smooth_cpu)
+    
+    x_est = 0.0      
+    P = 1.0          
+    Q = 0.01         
+    R = 0.5          
     
     for k in range(N):
-        # 1. 预测 (Predict)
         x_pred = x_est
         P_pred = P + Q
-        # 2. 更新 (Update)
-        K = P_pred / (P_pred + R) # 卡尔曼增益
-        x_est = x_pred + K * (smoothed_signal[k] - x_pred)
+        K = P_pred / (P_pred + R) 
+        x_est = x_pred + K * (smooth_cpu[k] - x_pred)
         P = (1 - K) * P_pred
-        estimated_signal[k] = x_est
+        est_cpu[k] = x_est
+        
+    # 计算完毕，统一推回 GPU 显存
+    estimated_signal = cp.asarray(est_cpu)
 
 # ==========================================
 # 数据导出与可视化
 # ==========================================
 print("正在导出 C++ 对齐数据并生成图表...")
+import os
+os.makedirs('./datas/task2', exist_ok=True) # 【核心修复】：确保目录一定存在
+
+cp.save('./datas/task2/data_taps.npy', taps) # <--- 【新增】：将滤波器权重作为模型参数导出！
 cp.save('./datas/task2/data_rx_signal.npy', rx_signal)
 cp.save('./datas/task2/data_filtered_signal.npy', filtered_signal)
 cp.save('./datas/task2/data_smoothed_signal.npy', smoothed_signal)

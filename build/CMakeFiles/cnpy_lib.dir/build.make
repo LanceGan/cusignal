@@ -73,15 +73,15 @@ CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o: CMakeFiles/cnpy_lib.dir/fla
 CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o: ../third_party/cnpy/cnpy.cpp
 CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o: CMakeFiles/cnpy_lib.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -MF CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o.d -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -MF CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o.d -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp
 
 CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp > CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.i
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp > CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.i
 
 CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.s
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.s
 
 # Object files for target cnpy_lib
 cnpy_lib_OBJECTS = \

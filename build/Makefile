@@ -155,6 +155,19 @@ task1_radar/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/build
 .PHONY : task1_radar/fast
 
+#=============================================================================
+# Target rules for targets named task2_feature
+
+# Build rule for target.
+task2_feature: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task2_feature
+.PHONY : task2_feature
+
+# fast build rule for target.
+task2_feature/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/build
+.PHONY : task2_feature/fast
+
 apps/task1_radar.o: apps/task1_radar.cpp.o
 .PHONY : apps/task1_radar.o
 
@@ -178,6 +191,102 @@ apps/task1_radar.s: apps/task1_radar.cpp.s
 apps/task1_radar.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
 .PHONY : apps/task1_radar.cpp.s
+
+apps/task2_feature.o: apps/task2_feature.cpp.o
+.PHONY : apps/task2_feature.o
+
+# target to build an object file
+apps/task2_feature.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
+.PHONY : apps/task2_feature.cpp.o
+
+apps/task2_feature.i: apps/task2_feature.cpp.i
+.PHONY : apps/task2_feature.i
+
+# target to preprocess a source file
+apps/task2_feature.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.i
+.PHONY : apps/task2_feature.cpp.i
+
+apps/task2_feature.s: apps/task2_feature.cpp.s
+.PHONY : apps/task2_feature.s
+
+# target to generate assembly for a file
+apps/task2_feature.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s
+.PHONY : apps/task2_feature.cpp.s
+
+src/bsplines/bsplines.o: src/bsplines/bsplines.cu.o
+.PHONY : src/bsplines/bsplines.o
+
+# target to build an object file
+src/bsplines/bsplines.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
+.PHONY : src/bsplines/bsplines.cu.o
+
+src/bsplines/bsplines.i: src/bsplines/bsplines.cu.i
+.PHONY : src/bsplines/bsplines.i
+
+# target to preprocess a source file
+src/bsplines/bsplines.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i
+.PHONY : src/bsplines/bsplines.cu.i
+
+src/bsplines/bsplines.s: src/bsplines/bsplines.cu.s
+.PHONY : src/bsplines/bsplines.s
+
+# target to generate assembly for a file
+src/bsplines/bsplines.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s
+.PHONY : src/bsplines/bsplines.cu.s
+
+src/estimation/kalmanfilter.o: src/estimation/kalmanfilter.cu.o
+.PHONY : src/estimation/kalmanfilter.o
+
+# target to build an object file
+src/estimation/kalmanfilter.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
+.PHONY : src/estimation/kalmanfilter.cu.o
+
+src/estimation/kalmanfilter.i: src/estimation/kalmanfilter.cu.i
+.PHONY : src/estimation/kalmanfilter.i
+
+# target to preprocess a source file
+src/estimation/kalmanfilter.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i
+.PHONY : src/estimation/kalmanfilter.cu.i
+
+src/estimation/kalmanfilter.s: src/estimation/kalmanfilter.cu.s
+.PHONY : src/estimation/kalmanfilter.s
+
+# target to generate assembly for a file
+src/estimation/kalmanfilter.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s
+.PHONY : src/estimation/kalmanfilter.cu.s
+
+src/filtering/firfilter.o: src/filtering/firfilter.cu.o
+.PHONY : src/filtering/firfilter.o
+
+# target to build an object file
+src/filtering/firfilter.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o
+.PHONY : src/filtering/firfilter.cu.o
+
+src/filtering/firfilter.i: src/filtering/firfilter.cu.i
+.PHONY : src/filtering/firfilter.i
+
+# target to preprocess a source file
+src/filtering/firfilter.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.i
+.PHONY : src/filtering/firfilter.cu.i
+
+src/filtering/firfilter.s: src/filtering/firfilter.cu.s
+.PHONY : src/filtering/firfilter.s
+
+# target to generate assembly for a file
+src/filtering/firfilter.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.s
+.PHONY : src/filtering/firfilter.cu.s
 
 src/radartools/ambgfun.o: src/radartools/ambgfun.cu.o
 .PHONY : src/radartools/ambgfun.o
@@ -310,9 +419,22 @@ help:
 	@echo "... cnpy_lib"
 	@echo "... cuSignal_core"
 	@echo "... task1_radar"
+	@echo "... task2_feature"
 	@echo "... apps/task1_radar.o"
 	@echo "... apps/task1_radar.i"
 	@echo "... apps/task1_radar.s"
+	@echo "... apps/task2_feature.o"
+	@echo "... apps/task2_feature.i"
+	@echo "... apps/task2_feature.s"
+	@echo "... src/bsplines/bsplines.o"
+	@echo "... src/bsplines/bsplines.i"
+	@echo "... src/bsplines/bsplines.s"
+	@echo "... src/estimation/kalmanfilter.o"
+	@echo "... src/estimation/kalmanfilter.i"
+	@echo "... src/estimation/kalmanfilter.s"
+	@echo "... src/filtering/firfilter.o"
+	@echo "... src/filtering/firfilter.i"
+	@echo "... src/filtering/firfilter.s"
 	@echo "... src/radartools/ambgfun.o"
 	@echo "... src/radartools/ambgfun.i"
 	@echo "... src/radartools/ambgfun.s"

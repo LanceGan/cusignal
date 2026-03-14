@@ -1,4 +1,10 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o"

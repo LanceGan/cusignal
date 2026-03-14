@@ -21,12 +21,32 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
-  "command": "/usr/bin/c++  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/filtering/firfilter.cu -o CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/filtering/firfilter.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/bsplines/bsplines.cu -o CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/bsplines/bsplines.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/estimation/kalmanfilter.cu -o CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/estimation/kalmanfilter.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp"
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
-  "command": "/usr/bin/c++  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp"
 }
 ]
