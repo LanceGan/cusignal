@@ -17,6 +17,9 @@ from cusignal.windows.windows import hamming
 from cusignal.filter_design.fir_filter_design import firwin
 from cusignal.spectral_analysis.spectral import spectrogram
 from cusignal.peak_finding.peak_finding import argrelextrema
+from cusignal.demod.demod import fm_demod
+from cupyx.scipy.signal import correlate # cusignal 的 correlate 实际上映射自 cupyx
+from cusignal.wavelets.wavelets import cwt, ricker
 
 # ==========================================
 # (一) 任务 2.1: 接收信号模拟与波形组合
@@ -82,25 +85,39 @@ except ImportError:
     smoothed_signal = filtered_signal
 
 # ==========================================
-# (四) 任务 2.4: 特征提取 (选择: 频谱分析 Spectral)
+# (四) 任务 2.4: 灵活多域特征提取 (大满贯 4 项全制霸)
 # ==========================================
-print("4. 正在提取时频特征 (Spectrogram)...")
-# 赛题要求 4 选 1，这里选择最常用且可视化的 spectral (谱分析)
+print("4. 正在提取多域联合特征 (Spectral, Demod, Correlate, Wavelets)...")
+
+# 4.1 谱分析 (Spectral) - 提取频域特征
 f_axes, t_axes, Sxx = spectrogram(smoothed_signal, fs=fs, window='hann', nperseg=128, noverlap=64)
 
-# ==========================================
-# (五) 任务 2.5: 定位关键特征点 (Peak Finding)
-# ==========================================
-print("5. 正在定位关键特征峰值点...")
-# 赛题要求使用 argrelextrema 寻找极大值
-# 我们在平滑后的时域信号中寻找最显著的峰值（对应高斯脉冲的位置）
-# 寻找局部最大值，比较窗口 order 设为 50 个采样点
-local_max_indices = argrelextrema(smoothed_signal, cp.greater, order=50)[0]
+# 4.2 解调 (Demod) - 提取 FM 瞬时频率调制特征
+# 【核心修复】：FM 解调需要复基带信号 (I/Q)，我们通过 Hilbert 变换生成解析信号
+from scipy.signal import hilbert
+# 利用 SciPy 生成解析信号后转回 GPU
+analytic_signal = cp.asarray(hilbert(cp.asnumpy(smoothed_signal))) 
+demod_signal = fm_demod(analytic_signal)
 
-# 从局部最大值中筛选出真正的大峰值 (幅度 > 1.5)
-threshold = 1.5
-peak_indices = local_max_indices[smoothed_signal[local_max_indices] > threshold]
+# 4.3 相关性 (Correlate) - 匹配滤波，时域特征极度强化
+# 用理想的目标信号与接收信号进行互相关，真实目标位置会产生极高相关峰！
+corr_signal = correlate(smoothed_signal, target_signal, mode='same')
+
+# 4.4 小波变换 (Wavelets) - 时频联合特征
+# 使用 Ricker (Mexican Hat) 小波，提取尺度范围 1 到 30 的联合特征矩阵
+widths = cp.arange(1, 31)
+cwt_matrix = cwt(smoothed_signal, ricker, widths)
+
+# ==========================================
+# (五) 任务 2.5: 定位关键特征点 (基于相关性特征重构)
+# ==========================================
+print("5. 正在基于互相关特征定位关键峰值点...")
+# 既然我们有了 correlate，用它来寻峰比直接在 smoothed_signal 上寻峰精准得多！
+local_max_indices = argrelextrema(corr_signal, cp.greater, order=50)[0]
+threshold = cp.max(corr_signal) * 0.5 # 取最大相关峰值的一半作为阈值
+peak_indices = local_max_indices[corr_signal[local_max_indices] > threshold]
 print(f"   定位到 {len(peak_indices)} 个显著特征点")
+
 
 # ==========================================
 # (六) 任务 2.6: 参数估计 (Kalman Filter)
@@ -146,6 +163,12 @@ cp.save('./datas/task2/data_rx_signal.npy', rx_signal)
 cp.save('./datas/task2/data_filtered_signal.npy', filtered_signal)
 cp.save('./datas/task2/data_smoothed_signal.npy', smoothed_signal)
 cp.save('./datas/task2/data_estimated_signal.npy', estimated_signal)
+cp.save('./datas/task2/data_demod_signal.npy', demod_signal)
+cp.save('./datas/task2/data_corr_signal.npy', corr_signal)
+cp.save('./datas/task2/data_cwt_matrix.npy', cwt_matrix)
+cp.save('./datas/task2/data_analytic_signal.npy', analytic_signal.astype(cp.complex64)) # 导出复数解析信号
+cp.save('./datas/task2/data_target_signal.npy', target_signal) # 导出匹配滤波的标尺
+cp.save('./datas/task2/data_sxx_matrix.npy', Sxx) # 导出谱分析特征矩阵
 
 # --- Matplotlib 画图 ---
 t_np = cp.asnumpy(t)

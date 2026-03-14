@@ -245,4 +245,10 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: \
  /usr/local/cuda-11.7/include/vector_functions.h \
  /usr/local/cuda-11.7/include/vector_functions.hpp \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/bsplines.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/estimation.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/estimation.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/demod.h \
+ /usr/local/cuda-11.7/include/cuComplex.h /usr/include/c++/10/math.h \
+ /usr/include/c++/10/complex \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/correlate.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/wavelets.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/spectral.h

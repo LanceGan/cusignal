@@ -301,8 +301,25 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
   /usr/local/cuda-11.7/include/vector_functions.h \
   /usr/local/cuda-11.7/include/vector_functions.hpp \
   ../include/cusignal/bsplines.h \
-  ../include/cusignal/estimation.h
+  ../include/cusignal/estimation.h \
+  ../include/cusignal/demod.h \
+  /usr/local/cuda-11.7/include/cuComplex.h \
+  /usr/include/c++/10/math.h \
+  /usr/include/c++/10/complex \
+  ../include/cusignal/correlate.h \
+  ../include/cusignal/wavelets.h \
+  ../include/cusignal/spectral.h
 
+
+../include/cusignal/wavelets.h:
+
+../include/cusignal/correlate.h:
+
+/usr/include/c++/10/math.h:
+
+../include/cusignal/demod.h:
+
+/usr/include/c++/10/complex:
 
 ../include/cusignal/bsplines.h:
 
@@ -563,6 +580,8 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
 /usr/include/c++/10/bits/stl_iterator.h:
 
 /usr/include/x86_64-linux-gnu/bits/struct_mutex.h:
+
+/usr/local/cuda-11.7/include/cuComplex.h:
 
 /usr/include/c++/10/type_traits:
 
@@ -843,6 +862,8 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
 /usr/include/x86_64-linux-gnu/bits/fp-logb.h:
 
 /usr/include/x86_64-linux-gnu/c++/10/bits/time_members.h:
+
+../include/cusignal/spectral.h:
 
 /usr/include/x86_64-linux-gnu/c++/10/bits/messages_members.h:
 

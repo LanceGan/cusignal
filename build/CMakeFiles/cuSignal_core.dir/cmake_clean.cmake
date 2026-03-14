@@ -1,6 +1,10 @@
 file(REMOVE_RECURSE
   "CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o"
@@ -13,6 +17,10 @@ file(REMOVE_RECURSE
   "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o.d"
+  "CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o"
+  "CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o.d"
   "libcuSignal_core.a"
   "libcuSignal_core.pdb"
 )

@@ -30,6 +30,10 @@ add_library(cuSignal_core STATIC
             src/filtering/firfilter.cu
             src/bsplines/bsplines.cu
             src/estimation/kalmanfilter.cu
+            src/demod/demod.cu
+            src/correlate/correlate.cu
+            src/wavelets/wavelets.cu
+            src/spectral/spectral.cu
             ) 
 
 # cnpy 库
@@ -44,4 +48,4 @@ add_executable(task1_radar apps/task1_radar.cpp)
 target_link_libraries(task1_radar PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)
 
 add_executable(task2_feature apps/task2_feature.cpp)
-target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart)
+target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart CUDA::cufft)

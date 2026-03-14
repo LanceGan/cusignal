@@ -240,6 +240,54 @@ src/bsplines/bsplines.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s
 .PHONY : src/bsplines/bsplines.cu.s
 
+src/correlate/correlate.o: src/correlate/correlate.cu.o
+.PHONY : src/correlate/correlate.o
+
+# target to build an object file
+src/correlate/correlate.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o
+.PHONY : src/correlate/correlate.cu.o
+
+src/correlate/correlate.i: src/correlate/correlate.cu.i
+.PHONY : src/correlate/correlate.i
+
+# target to preprocess a source file
+src/correlate/correlate.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.i
+.PHONY : src/correlate/correlate.cu.i
+
+src/correlate/correlate.s: src/correlate/correlate.cu.s
+.PHONY : src/correlate/correlate.s
+
+# target to generate assembly for a file
+src/correlate/correlate.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.s
+.PHONY : src/correlate/correlate.cu.s
+
+src/demod/demod.o: src/demod/demod.cu.o
+.PHONY : src/demod/demod.o
+
+# target to build an object file
+src/demod/demod.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o
+.PHONY : src/demod/demod.cu.o
+
+src/demod/demod.i: src/demod/demod.cu.i
+.PHONY : src/demod/demod.i
+
+# target to preprocess a source file
+src/demod/demod.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.i
+.PHONY : src/demod/demod.cu.i
+
+src/demod/demod.s: src/demod/demod.cu.s
+.PHONY : src/demod/demod.s
+
+# target to generate assembly for a file
+src/demod/demod.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.s
+.PHONY : src/demod/demod.cu.s
+
 src/estimation/kalmanfilter.o: src/estimation/kalmanfilter.cu.o
 .PHONY : src/estimation/kalmanfilter.o
 
@@ -384,6 +432,54 @@ src/radartools/pulse_doppler.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.s
 .PHONY : src/radartools/pulse_doppler.cu.s
 
+src/spectral/spectral.o: src/spectral/spectral.cu.o
+.PHONY : src/spectral/spectral.o
+
+# target to build an object file
+src/spectral/spectral.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o
+.PHONY : src/spectral/spectral.cu.o
+
+src/spectral/spectral.i: src/spectral/spectral.cu.i
+.PHONY : src/spectral/spectral.i
+
+# target to preprocess a source file
+src/spectral/spectral.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.i
+.PHONY : src/spectral/spectral.cu.i
+
+src/spectral/spectral.s: src/spectral/spectral.cu.s
+.PHONY : src/spectral/spectral.s
+
+# target to generate assembly for a file
+src/spectral/spectral.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.s
+.PHONY : src/spectral/spectral.cu.s
+
+src/wavelets/wavelets.o: src/wavelets/wavelets.cu.o
+.PHONY : src/wavelets/wavelets.o
+
+# target to build an object file
+src/wavelets/wavelets.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o
+.PHONY : src/wavelets/wavelets.cu.o
+
+src/wavelets/wavelets.i: src/wavelets/wavelets.cu.i
+.PHONY : src/wavelets/wavelets.i
+
+# target to preprocess a source file
+src/wavelets/wavelets.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.i
+.PHONY : src/wavelets/wavelets.cu.i
+
+src/wavelets/wavelets.s: src/wavelets/wavelets.cu.s
+.PHONY : src/wavelets/wavelets.s
+
+# target to generate assembly for a file
+src/wavelets/wavelets.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.s
+.PHONY : src/wavelets/wavelets.cu.s
+
 third_party/cnpy/cnpy.o: third_party/cnpy/cnpy.cpp.o
 .PHONY : third_party/cnpy/cnpy.o
 
@@ -429,6 +525,12 @@ help:
 	@echo "... src/bsplines/bsplines.o"
 	@echo "... src/bsplines/bsplines.i"
 	@echo "... src/bsplines/bsplines.s"
+	@echo "... src/correlate/correlate.o"
+	@echo "... src/correlate/correlate.i"
+	@echo "... src/correlate/correlate.s"
+	@echo "... src/demod/demod.o"
+	@echo "... src/demod/demod.i"
+	@echo "... src/demod/demod.s"
 	@echo "... src/estimation/kalmanfilter.o"
 	@echo "... src/estimation/kalmanfilter.i"
 	@echo "... src/estimation/kalmanfilter.s"
@@ -447,6 +549,12 @@ help:
 	@echo "... src/radartools/pulse_doppler.o"
 	@echo "... src/radartools/pulse_doppler.i"
 	@echo "... src/radartools/pulse_doppler.s"
+	@echo "... src/spectral/spectral.o"
+	@echo "... src/spectral/spectral.i"
+	@echo "... src/spectral/spectral.s"
+	@echo "... src/wavelets/wavelets.o"
+	@echo "... src/wavelets/wavelets.i"
+	@echo "... src/wavelets/wavelets.s"
 	@echo "... third_party/cnpy/cnpy.o"
 	@echo "... third_party/cnpy/cnpy.i"
 	@echo "... third_party/cnpy/cnpy.s"

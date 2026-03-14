@@ -36,6 +36,26 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/demod/demod.cu -o CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/demod/demod.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/correlate/correlate.cu -o CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/correlate/correlate.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/wavelets/wavelets.cu -o CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/wavelets/wavelets.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/spectral/spectral.cu -o CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/spectral/spectral.cu"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp"
 },

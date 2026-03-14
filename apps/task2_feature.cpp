@@ -6,6 +6,11 @@
 #include "cusignal/filtering.h"    
 #include "cusignal/bsplines.h"
 #include "cusignal/estimation.h"
+#include "cusignal/demod.h"
+#include <complex>
+#include "cusignal/correlate.h"
+#include "cusignal/wavelets.h"
+#include "cusignal/spectral.h"
 
 #define PI_F 3.14159265358979323846f
 
@@ -33,6 +38,20 @@ std::vector<float> safe_load_npy(const std::string& path, int size) {
         for(int i=0; i<size; ++i) res[i] = f[i];
     } else {
         std::cerr << "警告: 无法识别的字节长度 " << arr.word_size << std::endl;
+    }
+    return res;
+}
+
+// 复数安全加载器：自动适配 complex64 和 complex128
+std::vector<cuFloatComplex> safe_load_complex_npy(const std::string& path, int size) {
+    cnpy::NpyArray arr = cnpy::npy_load(path);
+    std::vector<cuFloatComplex> res(size);
+    if (arr.word_size == 16) { // complex128
+        const std::complex<double>* d = arr.data<std::complex<double>>();
+        for(int i=0; i<size; ++i) res[i] = make_cuFloatComplex(static_cast<float>(d[i].real()), static_cast<float>(d[i].imag()));
+    } else if (arr.word_size == 8) { // complex64
+        const std::complex<float>* f = arr.data<std::complex<float>>();
+        for(int i=0; i<size; ++i) res[i] = make_cuFloatComplex(f[i].real(), f[i].imag());
     }
     return res;
 }
@@ -113,8 +132,99 @@ int main() {
     // 拉回主机对账
     d_smoothed_out.to_host(h_smoothed_out);
 
-    std::cout << "[4/6] ⏳ 等待装载 Spectrogram / Peak Finding 算子..." << std::endl;
 
+    // ==========================================
+    // 特征提取部分
+    // ==========================================
+    std::cout << "[4/6] 加载特征提取算子 " << std::endl;
+
+    // ==========================================
+    // 大满贯 1: FM 解调 (Demod) - 提取瞬时频率特征
+    // ==========================================
+
+    // 加载黄金数据
+    std::vector<cuFloatComplex> h_analytic = safe_load_complex_npy("../datas/task2/data_analytic_signal.npy", N);
+    // 【核心修复】：由于差分丢失 1 个点，Python 生成的真值实际上只有 N-1 个元素！
+    std::vector<float> h_demod_gt = safe_load_npy("../datas/task2/data_demod_signal.npy", N - 1);
+    std::vector<float> h_demod_out(N, 0.0f);
+
+    std::cout << "\n🚀 执行 Demod FM 解调算子 (复数共轭差分)..." << std::endl;
+    cusignal::core::DeviceArray<cuFloatComplex> d_analytic(N);
+    cusignal::core::DeviceArray<float> d_demod_out(N);
+    d_analytic.to_device(h_analytic);
+    
+    cusignal::demod::fm_demod(d_analytic, d_demod_out);
+    d_demod_out.to_host(h_demod_out);
+
+    // 【核心修复】：强制只对齐前面 N-1 个发生过真实计算的有效点！
+    double rmse_demod = calc_rmse(h_demod_out, h_demod_gt, N - 1);
+    std::cout << ">> [大满贯 1] FM 解调算子 (demod.h)" << std::endl;
+    std::cout << "   - 状态: " << (rmse_demod < 1e-4 ? "✅ PASS" : "❌ FAIL") << " (RMSE: " << rmse_demod << ")" << std::endl;
+
+    // ==========================================
+    // 大满贯 2：时域互相关 (匹配滤波)
+    // ==========================================
+    std::vector<float> h_target = safe_load_npy("../datas/task2/data_target_signal.npy", N);
+    std::vector<float> h_corr_gt = safe_load_npy("../datas/task2/data_corr_signal.npy", N);
+    std::vector<float> h_corr_out(N, 0.0f);
+
+    std::cout << "\n🚀 执行 Correlate 互相关算子 (时域匹配滤波)..." << std::endl;
+    cusignal::core::DeviceArray<float> d_target(N);
+    cusignal::core::DeviceArray<float> d_corr_out(N);
+    d_target.to_device(h_target);
+    
+    // 执行 GPU 算力！(用平滑后的信号和目标波形进行匹配)
+    cusignal::correlate::correlate_same(d_smoothed_out, d_target, d_corr_out);
+    d_corr_out.to_host(h_corr_out);
+
+    double rmse_corr = calc_rmse(h_corr_out, h_corr_gt, N);
+    std::cout << ">> [大满贯 2] 互相关算子 (correlate.h)" << std::endl;
+    std::cout << "   - 状态: " << (rmse_corr < 1e-4 ? "✅ PASS" : "❌ FAIL") << " (RMSE: " << rmse_corr << ")" << std::endl;
+
+    // ==========================================
+    // 大满贯 3：连续小波变换 (CWT)
+    // ==========================================
+    // 注意：输出是 30 行 * 2000 列的巨型矩阵！
+    std::vector<float> h_cwt_gt = safe_load_npy("../datas/task2/data_cwt_matrix.npy", 30 * N);
+    std::vector<float> h_cwt_out(30 * N, 0.0f);
+
+    std::cout << "\n🚀 执行 CWT 连续小波变换 (二维时频联合矩阵硬解)..." << std::endl;
+    cusignal::core::DeviceArray<float> d_cwt_out(30 * N);
+    
+    // 用平滑后的信号提取多尺度特征
+    cusignal::wavelets::cwt_ricker(d_smoothed_out, d_cwt_out, 30);
+    d_cwt_out.to_host(h_cwt_out);
+
+    double rmse_cwt = calc_rmse(h_cwt_out, h_cwt_gt, 30 * N);
+    std::cout << ">> [大满贯 3] CWT 小波变换 (wavelets.h)" << std::endl;
+    std::cout << "   - 状态: " << (rmse_cwt < 1e-4 ? "✅ PASS" : "❌ FAIL") << " (RMSE: " << rmse_cwt << ")" << std::endl;
+
+    // ==========================================
+    // 大满贯 4：谱分析 (Spectrogram / Batched STFT)
+    // ==========================================
+    int nperseg = 128;
+    int noverlap = 64;
+    
+    // 【核心修复】：帧数计算必须是不带 padding 的 30 帧！
+    int num_frames = (N - nperseg) / (nperseg - noverlap) + 1; // 30
+    int n_freqs = nperseg / 2 + 1; // 65
+    
+    // 读取 Sxx 矩阵 (65 * 30 = 1950 个点)
+    std::vector<float> h_sxx_gt = safe_load_npy("../datas/task2/data_sxx_matrix.npy", n_freqs * num_frames);
+    std::vector<float> h_sxx_out(n_freqs * num_frames, 0.0f);
+
+    std::cout << "\n🚀 执行 Spectral 谱分析算子 (cuFFT 批量加速 + Detrend)..." << std::endl;
+    cusignal::core::DeviceArray<float> d_sxx_out(n_freqs * num_frames);
+    
+    // 执行 GPU 算力
+    cusignal::spectral::spectrogram_power(d_smoothed_out, d_sxx_out, 1000.0f, nperseg, noverlap);
+    d_sxx_out.to_host(h_sxx_out);
+
+    // RMSE 对账长度改为 1950
+    double rmse_sxx = calc_rmse(h_sxx_out, h_sxx_gt, n_freqs * num_frames);
+    std::cout << ">> [大满贯 4] Spectral 谱分析 (spectral.h)" << std::endl;
+    std::cout << "   - 状态: " << (rmse_sxx < 1e-4 ? "✅ PASS" : "❌ FAIL") << " (RMSE: " << rmse_sxx << ")" << std::endl;
+    
     // ==========================================
     // 执行 Kalman Filter
     // ==========================================
