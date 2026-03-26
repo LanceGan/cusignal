@@ -60,9 +60,36 @@ public:
     // 5. 核心接口暴露
     T* data() const { return d_data; }
     size_t size() const { return m_size; }
-    
-    // 【新增接口】：获取多维形状！
     const std::vector<size_t>& shape() const { return m_shape; }
+
+    // 6. 移动构造函数 (转移显存所有权)
+    DeviceArray(DeviceArray&& other) noexcept 
+        : d_data(other.d_data), m_size(other.m_size), m_shape(std::move(other.m_shape)) {
+        // 极其重要的一步：剥夺原对象对显存的控制权！
+        // 这样当 other 销毁时，它的析构函数里的 cudaFree(nullptr) 就什么都不会做。
+        other.d_data = nullptr;
+        other.m_size = 0;
+        other.m_shape.clear();
+    }
+
+    // 7. 移动赋值运算符
+    DeviceArray& operator=(DeviceArray&& other) noexcept {
+        if (this != &other) {
+            // 1. 杀掉自己原来持有的显存
+            if (d_data != nullptr) {
+                cudaFree(d_data);
+            }
+            // 2. 窃取对方的资源
+            d_data = other.d_data;
+            m_size = other.m_size;
+            m_shape = std::move(other.m_shape);
+            // 3. 剥夺对方控制权
+            other.d_data = nullptr;
+            other.m_size = 0;
+            other.m_shape.clear();
+        }
+        return *this;
+    }
 };
 
 } // namespace core
