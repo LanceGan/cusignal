@@ -1,9 +1,9 @@
 #pragma once
 #include <cuda_runtime.h>
 #include <vector>
+#include <numeric>
 #include <stdexcept>
 #include <iostream>
-
 
 namespace cusignal {
 namespace core {
@@ -11,22 +11,30 @@ namespace core {
 template <typename T>
 class DeviceArray {
 private:
-    T* d_data;       // 显存裸指针
-    size_t m_size;   // 元素个数
+    T* d_data;                   // 显存裸指针
+    size_t m_size;               // 元素总个数 (Flatten 后的长度)
+    std::vector<size_t> m_shape; // 【核心升级】：记忆多维形状！
 
 public:
-    // 1. 构造函数：对象创建时，自动申请显存
-    explicit DeviceArray(size_t size) : d_data(nullptr), m_size(size) {
-        if (size > 0) {
-            cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_data), size * sizeof(T));
+    // 1. 终极构造函数：传入 shape 向量 (例如 {64, 5000})
+    explicit DeviceArray(const std::vector<size_t>& shape) 
+        : d_data(nullptr), m_shape(shape) {
+        
+        // 利用 STL 算法自动计算总元素个数：64 * 5000 = 320000
+        m_size = std::accumulate(shape.begin(), shape.end(), 1ULL, std::multiplies<size_t>());
+
+        if (m_size > 0) {
+            cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_data), m_size * sizeof(T));
             if (err != cudaSuccess) {
-                // 如果显存爆了，直接抛出异常，防止程序带病运行
-                throw std::runtime_error("CUDA Malloc Failed!"); 
+                throw std::runtime_error("CUDA Malloc Failed! Insufficient VRAM."); 
             }
         }
     }
 
-    // 2. 析构函数：对象离开作用域时，自动释放显存！绝对不漏！
+    // 1.1 兼容旧版的一维构造函数 (向下兼容，防止其他代码报错)
+    explicit DeviceArray(size_t size) : DeviceArray(std::vector<size_t>{size}) {}
+
+    // 2. 析构函数：绝对不漏的显存释放
     ~DeviceArray() {
         if (d_data != nullptr) {
             cudaFree(d_data);
@@ -34,30 +42,27 @@ public:
         }
     }
 
-    // 3. 护城河：禁用拷贝构造和赋值操作
-    // 防止发生“浅拷贝”导致两块指针指向同一片显存，引发致命的 Double Free 错误
+    // 3. 护城河：禁用拷贝
     DeviceArray(const DeviceArray&) = delete;
     DeviceArray& operator=(const DeviceArray&) = delete;
 
-    // 4. 数据搬运：Host (std::vector) -> Device (显存)
+    // 4. 数据搬运 (Host <-> Device) 保持不变
     void to_device(const std::vector<T>& h_data) {
-        if (h_data.size() != m_size) {
-            throw std::runtime_error("Host and Device array size mismatch!");
-        }
+        if (h_data.size() != m_size) throw std::runtime_error("Size mismatch!");
         cudaMemcpy(d_data, h_data.data(), m_size * sizeof(T), cudaMemcpyHostToDevice);
     }
 
-    // 5. 数据搬运：Device (显存) -> Host (std::vector)
     void to_host(std::vector<T>& h_data) const {
-        if (h_data.size() != m_size) {
-            h_data.resize(m_size); // 自动调整 Host 内存大小
-        }
+        if (h_data.size() != m_size) h_data.resize(m_size);
         cudaMemcpy(h_data.data(), d_data, m_size * sizeof(T), cudaMemcpyDeviceToHost);
     }
 
-    // 6. 获取裸指针：供 cuFFT、cuBLAS 或自定义 Kernel 调用
+    // 5. 核心接口暴露
     T* data() const { return d_data; }
     size_t size() const { return m_size; }
+    
+    // 【新增接口】：获取多维形状！
+    const std::vector<size_t>& shape() const { return m_shape; }
 };
 
 } // namespace core
