@@ -9,22 +9,33 @@ import matplotlib.pyplot as plt
 # ==========================================
 def fixed_pulse_doppler(x, window='hamming', nfft=None):
     """
-    正确的脉冲多普勒(MTD)处理逻辑：
-    1. 在慢时间维（脉冲维，axis=0）加窗
-    2. 在慢时间维做 FFT
+    Doppler processing (MTD)
+
+    Parameters
+    ----------
+    x : cp.ndarray
+        shape (num_pulses, samples_per_pulse)
     """
+
     num_pulses = x.shape[0]
+
     if nfft is None:
         nfft = num_pulses
-        
-    # 【核心修改】：强制转换为 float32，防止后续矩阵被隐式升维到 complex128
-    win = cusignal.get_window(window, num_pulses).astype(cp.float32)
-    
-    # 利用 CuPy 的广播机制将窗函数应用到每一列（快时间采样点）上
-    windowed_x = x * win[:, cp.newaxis]
-    
-    # 沿慢时间维度 (axis=0) 执行 FFT
-    return cp.fft.fft(windowed_x, n=nfft, axis=0)
+
+    # window
+    if window is not None:
+        if isinstance(window, cp.ndarray):
+            win = window
+        else:
+            win = cusignal.get_window(window, num_pulses)
+
+        win = cp.asarray(win, dtype=x.dtype)
+        x = x * win[:, None]
+
+    # Doppler FFT
+    Xd = cp.fft.fft(x, n=nfft, axis=0)
+
+    return Xd
 
 # 动态替换掉有 bug 的原函数！
 cusignal.pulse_doppler = fixed_pulse_doppler
@@ -36,20 +47,21 @@ cusignal.pulse_doppler = fixed_pulse_doppler
 c = 3e8                   # 光速 (m/s)
 fc = 10e9                 # 载波频率 (10 GHz, X波段)
 fs = 50e6                 # 采样率 (50 MHz)
-prf = 10e3                # 脉冲重复频率 (10 kHz)
-pulse_width = 10e-6       # 脉冲宽度 (10 us)
+prf = 10e3                # 脉冲重复频率 (10 kHz)，也就是雷达一秒钟发射 10000 个脉冲，
+pulse_width = 10e-6       # 脉冲宽度 (10 us)，雷达发射一次的脉冲信号的时间宽度。
 bandwidth = 5e6           # 调频带宽 (5 MHz)
-num_pulses = 64           # 脉冲积累数 (慢时间维度)
+num_pulses = 64           # 脉冲积累数 (慢时间维度)，雷达连续发射并接收 64 个脉冲作为一组进行处理（相干积累）。这个数字通常是 2 的整数次幂（方便做 FFT）。
 samples_per_pulse = int(fs / prf) # 每个脉冲的采样点数 (快时间维度)
 
 # 目标参数
-target_range = 8000.0     # 目标距离 5km
-target_velocity = 150.0   # 目标径向速度 150m/s (远离雷达)
+target_range = 8000.0     # 目标距离 8km
+target_velocity = 50  # 目标径向速度 50m/s 
 
 # ==========================================
 # (一) 接收信号模拟与波形生成
 # ==========================================
-# 1. 生成发射波形 (线性调频脉冲 LFM / Chirp)
+# 1. 生成发射波形 (线性调频脉冲 LFM / Chirp) 
+# 500个点
 t_pulse = cp.arange(int(pulse_width * fs)) / fs
 # 使用 cusignal 的 chirp 生成波形 (对应任务2的波形生成要求之一)
 waveform = cusignal.chirp(t_pulse, f0=-bandwidth/2, t1=pulse_width, f1=bandwidth/2)
@@ -57,6 +69,7 @@ waveform = cusignal.chirp(t_pulse, f0=-bandwidth/2, t1=pulse_width, f1=bandwidth
 # 2. 模拟回波矩阵 (快时间 x 慢时间)
 echo_matrix = cp.zeros((num_pulses, samples_per_pulse), dtype=cp.complex64)
 
+#计算目标的物理特征
 delay = 2 * target_range / c                     # 距离延迟
 fd = 2 * target_velocity / (c / fc)              # 多普勒频移
 delay_samples = int(delay * fs)
@@ -134,7 +147,7 @@ detections[:margin] = False
 detections[-margin:] = False
 
 # ==========================================
-# 【新增】：目标凝聚 (非极大值抑制 NMS)
+# 【新增】：目标凝聚 (非极大值抑制 NMS) 把目标点周围那些超过预警线的“目标”给抹除
 # ==========================================
 # 将数据转到 CPU 上进行逻辑循环处理更高效
 det_idx_cpu = cp.asnumpy(cp.where(detections)[0])
@@ -233,11 +246,15 @@ plt.legend()
 
 # 2. 距离-多普勒热力图 (R-D Map)
 plt.subplot(2, 2, 2)
-# R-D map 通常需要将零频移到中间，这里为了简化直接绘制
-plt.imshow(10 * np.log10(power_np), aspect='auto', 
-           extent=[range_axis[0], range_axis[-1], velocity_axis[-1], velocity_axis[0]],
-           cmap='jet')
-plt.title('Range-Doppler Map (MTD)')
+
+# 【核心修复】：使用 fftshift 将负频率搬回左边，让 0 m/s 居中对齐坐标轴！
+power_shifted_np = np.fft.fftshift(power_np, axes=0)
+
+# 绘制 (注意 origin='lower' 确保 y 轴从下到上是负到正)
+plt.imshow(10 * np.log10(power_shifted_np), aspect='auto', 
+           extent=[range_axis[0], range_axis[-1], velocity_axis[0], velocity_axis[-1]],
+           cmap='jet', origin='lower')
+plt.title('Range-Doppler Map (MTD - Shifted)')
 plt.xlabel('Range (m)')
 plt.ylabel('Velocity (m/s)')
 plt.colorbar(label='Power (dB)')
