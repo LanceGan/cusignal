@@ -19,11 +19,10 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_compression(
 // 脉冲多普勒处理 (MTD)
 // input: 脉冲压缩后的矩阵 (num_pulses x samples_per_pulse)
 // out: 输出的多普勒矩阵 (大小与 input 相同)
-void pulse_doppler(
-    const cusignal::core::DeviceArray<cuFloatComplex>& input,
-    cusignal::core::DeviceArray<cuFloatComplex>& out,
-    int num_pulses,
-    int samples_per_pulse);
+cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
+    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    const std::string& window = "hamming", 
+    int nfft = 0);
 
 
 // 计算 CA-CFAR 的乘子 Alpha
