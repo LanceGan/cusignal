@@ -1,38 +1,94 @@
 #include "cusignal/radartools.h"
 #include <cufft.h>
+#include <cuComplex.h>
 #include <stdexcept>
 #include <iostream>
+#include <cmath>
 
 namespace cusignal {
 namespace radartools {
 
 // ==========================================
-// 1. 自定义 CUDA Kernel: 频域逐元素相乘与缩放
+// Kernel 1: 准备发射波形 (加窗、补零、计算能量)
+// ==========================================
+__global__ void prepare_template_kernel(
+    cuFloatComplex* padded_waveform,
+    const cuFloatComplex* waveform,
+    const float* window,
+    int waveform_len,
+    float* d_energy) 
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    
+    if (idx < waveform_len) {
+        cuFloatComplex val = waveform[idx];
+        
+        // 1. 如果传入了窗函数，执行旁瓣抑制
+        if (window != nullptr) {
+            float w = window[idx];
+            val.x *= w;
+            val.y *= w;
+        }
+        
+        // 2. 写入显存 (外部已初始化为0，这里直接覆盖头部，等同于补零)
+        padded_waveform[idx] = val;
+        
+        // 3. 如果需要归一化，使用原子加法 (atomicAdd) 在 GPU 上极速累加能量
+        if (d_energy != nullptr) {
+            float e = val.x * val.x + val.y * val.y;
+            atomicAdd(d_energy, e);
+        }
+    }
+}
+
+// ==========================================
+// Kernel 2: 回波矩阵动态补零 (解决循环卷积首尾串音)
+// ==========================================
+__global__ void pad_echo_kernel(
+    cuFloatComplex* padded_echo,
+    const cuFloatComplex* echo,
+    int num_pulses,
+    int samples_per_pulse,
+    int actual_nfft)
+{
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+
+    if (row < num_pulses && col < actual_nfft) {
+        int out_idx = row * actual_nfft + col;
+        if (col < samples_per_pulse) {
+            padded_echo[out_idx] = echo[row * samples_per_pulse + col];
+        } else {
+            padded_echo[out_idx] = make_cuFloatComplex(0.0f, 0.0f); // 尾部补零
+        }
+    }
+}
+
+// ==========================================
+// Kernel 3: 频域共轭相乘与终极缩放
 // ==========================================
 __global__ void complex_multiply_conjugate_kernel(
     cuFloatComplex* d_out, 
     const cuFloatComplex* d_echo_fft, 
     const cuFloatComplex* d_waveform_fft, 
-    int samples_per_pulse, 
+    int actual_nfft, 
     int total_elements,
     float scale) 
 {
-    // 获取当前线程负责计算的全局索引
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     
     if (idx < total_elements) {
-        // 利用取模运算，实现波形在不同脉冲(行)之间的“广播”
-        int wf_idx = idx % samples_per_pulse; 
+        int wf_idx = idx % actual_nfft; // 广播魔法
         
         cuFloatComplex a = d_echo_fft[idx];
         cuFloatComplex b = d_waveform_fft[wf_idx];
         
-        // 频域相乘：回波 FFT * 波形 FFT 的共轭 (b.x - i*b.y)
+        // 频域共轭相乘
         cuFloatComplex res;
         res.x = (a.x * b.x) - (a.y * (-b.y)); 
         res.y = (a.x * (-b.y)) + (a.y * b.x);
         
-        // cuFFT 的 IFFT 不会自动除以 N，我们需要手动缩放
+        // 乘以 IFFT 缩放因子 (以及可能的归一化因子)
         res.x *= scale;
         res.y *= scale;
         
@@ -41,69 +97,123 @@ __global__ void complex_multiply_conjugate_kernel(
 }
 
 // ==========================================
-// 2. C++ Host 端控制逻辑: 调度 cuFFT 引擎
+// Kernel 4: 结果截断 (从 nfft 大小恢复到原始物理尺寸)
+// ==========================================
+__global__ void truncate_output_kernel(
+    cuFloatComplex* out,
+    const cuFloatComplex* padded_out,
+    int num_pulses,
+    int samples_per_pulse,
+    int actual_nfft)
+{
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+
+    if (row < num_pulses && col < samples_per_pulse) {
+        out[row * samples_per_pulse + col] = padded_out[row * actual_nfft + col];
+    }
+}
+
+// ==========================================
+// Host 端：完美对齐官方 API 的主调度函数
 // ==========================================
 void pulse_compression(
-    const cusignal::core::DeviceArray<cuFloatComplex>& echo,
-    const cusignal::core::DeviceArray<cuFloatComplex>& waveform,
+    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    const cusignal::core::DeviceArray<cuFloatComplex>& template_,
     cusignal::core::DeviceArray<cuFloatComplex>& out,
-    int num_pulses, 
-    int samples_per_pulse, 
-    int waveform_len)
+    bool normalize,
+    const cusignal::core::DeviceArray<float>* window,
+    int nfft)
 {
-    // 1. 准备补零后的波形显存 (与回波的快时间维度对齐)
-    cusignal::core::DeviceArray<cuFloatComplex> padded_waveform(samples_per_pulse);
-    // 初始化为 0 (cudaMemset)
-    cudaMemset(padded_waveform.data(), 0, samples_per_pulse * sizeof(cuFloatComplex));
-    // 将短波形拷贝到头部完成补零
-    cudaMemcpy(padded_waveform.data(), waveform.data(), waveform_len * sizeof(cuFloatComplex), cudaMemcpyDeviceToDevice);
+    // 1. 唤醒维度记忆，拒绝外部传参！
+    if (x.shape().size() != 2) {
+        throw std::invalid_argument("Input 'x' must be a 2D array.");
+    }
+    int num_pulses = x.shape()[0];
+    int samples_per_pulse = x.shape()[1];
+    int template_len = template_.size();
 
-    // 2. 准备中间变量存放 FFT 结果
-    int total_elements = num_pulses * samples_per_pulse;
-    cusignal::core::DeviceArray<cuFloatComplex> echo_fft(total_elements);
-    cusignal::core::DeviceArray<cuFloatComplex> waveform_fft(samples_per_pulse);
+    // 2. 动态决定 FFT 物理网格大小
+    int actual_nfft = (nfft > 0) ? nfft : samples_per_pulse;
+    if (actual_nfft < samples_per_pulse || actual_nfft < template_len) {
+        throw std::invalid_argument("nfft must be >= samples_per_pulse and template_len");
+    }
 
-    // ==========================================
-    // 3. 启动 cuFFT 引擎 (算力压榨开始)
-    // ==========================================
-    cufftHandle plan_1d;          // 用于处理单个波形
-    cufftHandle plan_batch;       // 用于批量处理 64 个脉冲
+    // 3. 能量归一化准备
+    float* d_energy = nullptr;
+    if (normalize) {
+        cudaMalloc((void**)&d_energy, sizeof(float));
+        cudaMemset(d_energy, 0, sizeof(float));
+    }
+
+    // 4. 准备波形 (加窗、补零、算能量并线执行)
+    cusignal::core::DeviceArray<cuFloatComplex> padded_waveform(std::vector<size_t>{(size_t)actual_nfft});
+    cudaMemset(padded_waveform.data(), 0, actual_nfft * sizeof(cuFloatComplex));
     
-    // 创建针对 5000 个点的 1D FFT 计划
-    cufftPlan1d(&plan_1d, samples_per_pulse, CUFFT_C2C, 1);
-    // 创建针对 5000 个点，批量执行 64 次的计划 (极大提升并行效率！)
-    cufftPlan1d(&plan_batch, samples_per_pulse, CUFFT_C2C, num_pulses);
+    int blockSize = 256;
+    int gridSize = (template_len + blockSize - 1) / blockSize;
+    const float* win_ptr = (window != nullptr) ? window->data() : nullptr;
+    
+    prepare_template_kernel<<<gridSize, blockSize>>>(
+        padded_waveform.data(), template_.data(), win_ptr, template_len, d_energy
+    );
 
-    // 执行正向 FFT (CUFFT_FORWARD)
-    cufftExecC2C(plan_batch, echo.data(), echo_fft.data(), CUFFT_FORWARD);
+    // 5. 计算终极缩放因子
+    float scale = 1.0f / actual_nfft; // 抵消 cuFFT 的 IFFT 放大效应
+    if (normalize) {
+        float h_energy = 0.0f;
+        cudaMemcpy(&h_energy, d_energy, sizeof(float), cudaMemcpyDeviceToHost);
+        cudaFree(d_energy);
+        if (h_energy > 0) {
+            scale /= std::sqrt(h_energy); // L2 范数归一化
+        }
+    }
+
+    // 6. 准备回波矩阵 (抗混叠扩展)
+    cuFloatComplex* d_echo_ready = x.data();
+    cusignal::core::DeviceArray<cuFloatComplex>* padded_echo_ptr = nullptr;
+    
+    if (actual_nfft > samples_per_pulse) {
+        padded_echo_ptr = new cusignal::core::DeviceArray<cuFloatComplex>(std::vector<size_t>{(size_t)num_pulses, (size_t)actual_nfft});
+        dim3 block(16, 16);
+        dim3 grid((actual_nfft + block.x - 1) / block.x, (num_pulses + block.y - 1) / block.y);
+        pad_echo_kernel<<<grid, block>>>(padded_echo_ptr->data(), x.data(), num_pulses, samples_per_pulse, actual_nfft);
+        d_echo_ready = padded_echo_ptr->data();
+    }
+
+    // 7. 启动 cuFFT 算力引擎
+    int total_elements = num_pulses * actual_nfft;
+    cusignal::core::DeviceArray<cuFloatComplex> echo_fft(std::vector<size_t>{(size_t)total_elements});
+    cusignal::core::DeviceArray<cuFloatComplex> waveform_fft(std::vector<size_t>{(size_t)actual_nfft});
+
+    cufftHandle plan_1d, plan_batch;
+    cufftPlan1d(&plan_1d, actual_nfft, CUFFT_C2C, 1);
+    cufftPlan1d(&plan_batch, actual_nfft, CUFFT_C2C, num_pulses);
+
+    cufftExecC2C(plan_batch, d_echo_ready, echo_fft.data(), CUFFT_FORWARD);
     cufftExecC2C(plan_1d, padded_waveform.data(), waveform_fft.data(), CUFFT_FORWARD);
 
-    // ==========================================
-    // 4. 调用自定义 Kernel 执行频域共轭相乘
-    // ==========================================
-    // 典型的 CUDA 线程块划分：每块 256 个线程，计算出需要的网格数
-    int blockSize = 256;
-    int gridSize = (total_elements + blockSize - 1) / blockSize;
-    float scale = 1.0f / samples_per_pulse; // IFFT 归一化系数
-
-    // 发射 Kernel 到 GPU！
+    // 8. 频域暴力对撞
+    gridSize = (total_elements + blockSize - 1) / blockSize;
     complex_multiply_conjugate_kernel<<<gridSize, blockSize>>>(
-        echo_fft.data(),      // 复用 echo_fft 显存存放相乘结果，节省内存
-        echo_fft.data(), 
-        waveform_fft.data(), 
-        samples_per_pulse, 
-        total_elements, 
-        scale
+        echo_fft.data(), echo_fft.data(), waveform_fft.data(), actual_nfft, total_elements, scale
     );
-    // 强制 CPU 等待 GPU 算完
-    cudaDeviceSynchronize();
 
-    // ==========================================
-    // 5. 执行逆向 FFT (CUFFT_INVERSE) 回到时域
-    // ==========================================
-    cufftExecC2C(plan_batch, echo_fft.data(), out.data(), CUFFT_INVERSE);
+    // 9. IFFT 回到时域
+    cufftExecC2C(plan_batch, echo_fft.data(), echo_fft.data(), CUFFT_INVERSE);
 
-    // 6. 销毁执行计划，释放资源
+    // 10. 结果回收与清理
+    if (actual_nfft == samples_per_pulse) {
+        // 无扩展，直接显存拷贝回 out
+        cudaMemcpy(out.data(), echo_fft.data(), total_elements * sizeof(cuFloatComplex), cudaMemcpyDeviceToDevice);
+    } else {
+        // 从扩展网格中截取出有效的部分
+        dim3 block(16, 16);
+        dim3 grid((samples_per_pulse + block.x - 1) / block.x, (num_pulses + block.y - 1) / block.y);
+        truncate_output_kernel<<<grid, block>>>(out.data(), echo_fft.data(), num_pulses, samples_per_pulse, actual_nfft);
+        delete padded_echo_ptr;
+    }
+
     cufftDestroy(plan_1d);
     cufftDestroy(plan_batch);
 }
