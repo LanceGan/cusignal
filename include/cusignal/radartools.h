@@ -36,9 +36,9 @@ float cfar_alpha(float pfa, int n);
 // num_guard_cells: 单侧保护单元数
 // num_train_cells: 单侧参考单元数
 // pfa: 虚警概率
-void ca_cfar(
-    const cusignal::core::DeviceArray<float>& input_power,
-    cusignal::core::DeviceArray<float>& out_threshold,
+std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<bool>>
+ca_cfar(
+    const cusignal::core::DeviceArray<float>& x,
     int num_guard_cells,
     int num_train_cells,
     float pfa);
@@ -51,10 +51,13 @@ void ca_cfar(
 // input_waveform: 一维发射波形 (长度为 N)
 // out_ambg: 输出的二维模糊函数矩阵，大小为 (2N-1) * N
 // N: 波形长度
-void ambgfun(
-    const cusignal::core::DeviceArray<cuFloatComplex>& input_waveform,
-    cusignal::core::DeviceArray<cuFloatComplex>& out_ambg,
-    int N);
+cusignal::core::DeviceArray<cuFloatComplex> ambgfun(
+    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    float fs = 1.0f,
+    float prf = 1.0f,
+    const cusignal::core::DeviceArray<cuFloatComplex>* y = nullptr, // 互模糊支持
+    const std::string& cut = "2d",                                  // 剖面选项
+    float cutValue = 0.0f) ;
 
 } // namespace radartools
 } // namespace cusignal
