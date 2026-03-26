@@ -9,13 +9,12 @@ namespace radartools {
 // echo: 回波矩阵 (num_pulses x samples_per_pulse)
 // waveform: 发射波形 (长度为 waveform_len)
 // out: 输出的脉冲压缩矩阵 (大小与 echo 相同)
-void pulse_compression(
-    const cusignal::core::DeviceArray<cuFloatComplex>& echo,
-    const cusignal::core::DeviceArray<cuFloatComplex>& waveform,
-    cusignal::core::DeviceArray<cuFloatComplex>& out,
-    int num_pulses, 
-    int samples_per_pulse, 
-    int waveform_len);
+cusignal::core::DeviceArray<cuFloatComplex> pulse_compression(
+    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    const cusignal::core::DeviceArray<cuFloatComplex>& template_,
+    bool normalize = false,
+    const cusignal::core::DeviceArray<float>* window = nullptr,
+    int nfft = 0);
 
 // 脉冲多普勒处理 (MTD)
 // input: 脉冲压缩后的矩阵 (num_pulses x samples_per_pulse)

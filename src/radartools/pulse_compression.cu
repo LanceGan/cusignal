@@ -117,14 +117,19 @@ __global__ void truncate_output_kernel(
 // ==========================================
 // Host 端：完美对齐官方 API 的主调度函数
 // ==========================================
-void pulse_compression(
+cusignal::core::DeviceArray<cuFloatComplex> pulse_compression(
     const cusignal::core::DeviceArray<cuFloatComplex>& x,
     const cusignal::core::DeviceArray<cuFloatComplex>& template_,
-    cusignal::core::DeviceArray<cuFloatComplex>& out,
-    bool normalize,
-    const cusignal::core::DeviceArray<float>* window,
-    int nfft)
+    bool normalize = false,
+    const cusignal::core::DeviceArray<float>* window = nullptr,
+    int nfft = 0)
+    //Parameters
+    //-----------------------------------
+    //x : 回波信号矩阵[num_pulses, sample_per_pulse]，一定要确保是二维
+    //template_:发射波形，一定要确保是一维
+    //out:输出参数，返回脉冲压缩后的结果
 {
+
     // 1. 唤醒维度记忆，拒绝外部传参！
     if (x.shape().size() != 2) {
         throw std::invalid_argument("Input 'x' must be a 2D array.");
@@ -132,6 +137,9 @@ void pulse_compression(
     int num_pulses = x.shape()[0];
     int samples_per_pulse = x.shape()[1];
     int template_len = template_.size();
+
+    // 【新增】：在函数内部动态创建我们要返回的容器
+    cusignal::core::DeviceArray<cuFloatComplex> out(std::vector<size_t>{(size_t)num_pulses, (size_t)samples_per_pulse});
 
     // 2. 动态决定 FFT 物理网格大小
     int actual_nfft = (nfft > 0) ? nfft : samples_per_pulse;
@@ -204,10 +212,8 @@ void pulse_compression(
 
     // 10. 结果回收与清理
     if (actual_nfft == samples_per_pulse) {
-        // 无扩展，直接显存拷贝回 out
         cudaMemcpy(out.data(), echo_fft.data(), total_elements * sizeof(cuFloatComplex), cudaMemcpyDeviceToDevice);
     } else {
-        // 从扩展网格中截取出有效的部分
         dim3 block(16, 16);
         dim3 grid((samples_per_pulse + block.x - 1) / block.x, (num_pulses + block.y - 1) / block.y);
         truncate_output_kernel<<<grid, block>>>(out.data(), echo_fft.data(), num_pulses, samples_per_pulse, actual_nfft);
@@ -216,6 +222,8 @@ void pulse_compression(
 
     cufftDestroy(plan_1d);
     cufftDestroy(plan_batch);
+
+    return out;
 }
 
 } // namespace radartools
