@@ -1,100 +1,141 @@
 #include "cusignal/radartools.h"
 #include <cufft.h>
+#include <stdexcept>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <cctype>
 
 namespace cusignal {
 namespace radartools {
 
-// 1. Kernel A: 延迟相乘 (Lagged Product)
-// 负责计算波形与自身延迟副本的共轭乘积
+// 辅助函数：字符串转小写
+std::string to_lower_ambg(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](unsigned char c){ return std::tolower(c); });
+    return s;
+}
+
+// ==========================================
+// Kernel 1: 升级支持“互模糊” (Cross-Ambiguity)
+// 物理意义：x[n] * conj(y[n - tau])
+// ==========================================
 __global__ void compute_lagged_product_kernel(
     cuFloatComplex* d_out, 
-    const cuFloatComplex* d_in, 
-    int N)
+    const cuFloatComplex* d_x, 
+    const cuFloatComplex* d_y, // 【新增】：独立的 y 阵列指针
+    int N) 
 {
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    int n = blockIdx.x * blockDim.x + threadIdx.x;
+    int tau_idx = blockIdx.y * blockDim.y + threadIdx.y; 
+
     int num_delays = 2 * N - 1;
-    int total_elements = num_delays * N;
-    
-    if (idx < total_elements) {
-        int m_idx = idx / N; // 延迟维度索引 0 到 2N-2
-        int n = idx % N;     // 时间维度索引 0 到 N-1
+
+    if (n < N && tau_idx < num_delays) {
+        int tau = tau_idx - (N - 1); 
+        int n_minus_tau = n - tau;
         
-        // 映射到实际的延迟量: -(N-1) 到 (N-1)
-        int m = m_idx - (N - 1); 
-        int n_minus_m = n - m;
-        
-        // 如果延迟后的索引还在波形范围内，则相乘；否则补零
-        if (n_minus_m >= 0 && n_minus_m < N) {
-            cuFloatComplex x_n = d_in[n];
-            cuFloatComplex x_n_m = d_in[n_minus_m];
+        cuFloatComplex val = make_cuFloatComplex(0.0f, 0.0f);
+
+        if (n_minus_tau >= 0 && n_minus_tau < N) {
+            cuFloatComplex x_n = d_x[n];
+            // 【核心变更】：从 d_y 中读取延迟数据
+            cuFloatComplex y_n_tau = d_y[n_minus_tau]; 
             
-            // 复数乘法: x[n] * conj(x[n-m])
-            cuFloatComplex val;
-            val.x = x_n.x * x_n_m.x + x_n.y * x_n_m.y;
-            val.y = x_n.y * x_n_m.x - x_n.x * x_n_m.y;
-            d_out[idx] = val;
-        } else {
-            d_out[idx] = {0.0f, 0.0f};
+            // 复数乘法: x[n] * conj(y[n-tau])
+            val.x = x_n.x * y_n_tau.x + x_n.y * y_n_tau.y;
+            val.y = x_n.y * y_n_tau.x - x_n.x * y_n_tau.y;
         }
+
+        int out_idx = tau_idx * N + n;
+        d_out[out_idx] = val;
     }
 }
 
-// 2. Kernel B: 零频移位 (FFT Shift)
-// 将多普勒维度的零频移到矩阵中间
-__global__ void fftshift_doppler_kernel(
+// ==========================================
+// Kernel 2: 二维矩阵的转置与多普勒 FFT Shift
+// 将 (2N-1)xN 矩阵转置为 Nx(2N-1)，同时把零频拨回中心
+// ==========================================
+__global__ void transpose_and_fftshift_kernel(
     cuFloatComplex* d_out,
     const cuFloatComplex* d_in,
     int num_delays,
     int N)
 {
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
-    int total_elements = num_delays * N;
-    
-    if (idx < total_elements) {
-        int m_idx = idx / N;
-        int k = idx % N;
-        
-        int shifted_k = (k + N / 2) % N;
-        int original_idx = m_idx * N + k;
-        int shifted_idx = m_idx * N + shifted_k;
-        
-        d_out[shifted_idx] = d_in[original_idx];
+    int col = blockIdx.x * blockDim.x + threadIdx.x;  // 对应原来的 n (长度 N)
+    int row = blockIdx.y * blockDim.y + threadIdx.y;  // 对应原来的 tau_idx (长度 num_delays)
+
+    if (col < N && row < num_delays) {
+        // 1. 读取执行过 FFT 后的原始数据
+        int in_idx = row * N + col;
+        cuFloatComplex val = d_in[in_idx];
+
+        // 2. 执行 FFT Shift：把 0 频从边缘搬到中间
+        // 在长度为 N 的多普勒频域上，把前半段和后半段对调
+        int shifted_col = (col + N / 2) % N;
+
+        // 3. 转置写入输出矩阵：输出形状为 (N 行，num_delays 列)
+        // 这对应了 Python 中 (多普勒, 延迟) 的排列顺序
+        int out_idx = shifted_col * num_delays + row;
+        d_out[out_idx] = val;
     }
 }
 
-// 3. 调度逻辑
-void ambgfun(
-    const cusignal::core::DeviceArray<cuFloatComplex>& input_waveform,
-    cusignal::core::DeviceArray<cuFloatComplex>& out_ambg,
-    int N)
+// ==========================================
+// Host 端：100% 像素级对齐 cusignal 官方 API
+// ==========================================
+cusignal::core::DeviceArray<cuFloatComplex> ambgfun(
+    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    float fs = 1.0f,
+    float prf = 1.0f,
+    const cusignal::core::DeviceArray<cuFloatComplex>* y = nullptr, // 互模糊支持
+    const std::string& cut = "2d",                                  // 剖面选项
+    float cutValue = 0.0f)                                          // 剖面值
 {
+    int N = x.size();
+    if (N == 0) {
+        throw std::invalid_argument("Input waveform cannot be empty.");
+    }
+
+    // 1. 拦截未实现的 1D 切片请求 (防爆雷机制)
+    std::string cut_lower = to_lower_ambg(cut);
+    if (cut_lower != "2d") {
+        throw std::invalid_argument("Currently only cut='2d' is supported in this C++ acceleration port.");
+    }
+
+    // 2. 互模糊逻辑路由
+    // 如果没有传 y，那么 d_y 的指针就指向 x 的显存地址，自动回退到"自模糊"！
+    const cuFloatComplex* d_y_ptr = (y != nullptr) ? y->data() : x.data();
+
     int num_delays = 2 * N - 1;
-    int total_elements = num_delays * N;
-    
-    int blockSize = 256;
-    int gridSize = (total_elements + blockSize - 1) / blockSize;
+    cusignal::core::DeviceArray<cuFloatComplex> d_temp(
+        std::vector<size_t>{(size_t)num_delays, (size_t)N});
 
-    // 申请临时显存
-    cusignal::core::DeviceArray<cuFloatComplex> d_temp(total_elements);
+    dim3 block_dim(16, 16);
+    dim3 grid_dim((N + block_dim.x - 1) / block_dim.x, 
+                  (num_delays + block_dim.y - 1) / block_dim.y);
 
-    // 步骤一：计算延迟共轭相乘矩阵
-    compute_lagged_product_kernel<<<gridSize, blockSize>>>(
-        d_temp.data(), input_waveform.data(), N
+    // 3. 将分离的 x 和 y 指针推入算力引擎
+    compute_lagged_product_kernel<<<grid_dim, block_dim>>>(
+        d_temp.data(), x.data(), d_y_ptr, N
     );
     cudaDeviceSynchronize();
 
-    // 步骤二：沿着多普勒维度 (大小为 N) 执行批量 1D FFT
     cufftHandle plan;
     cufftPlan1d(&plan, N, CUFFT_C2C, num_delays);
     cufftExecC2C(plan, d_temp.data(), d_temp.data(), CUFFT_FORWARD);
     cufftDestroy(plan);
     cudaDeviceSynchronize();
 
-    // 步骤三：执行 FFT Shift
-    fftshift_doppler_kernel<<<gridSize, blockSize>>>(
+    cusignal::core::DeviceArray<cuFloatComplex> out_ambg(
+        std::vector<size_t>{(size_t)N, (size_t)num_delays});
+
+    transpose_and_fftshift_kernel<<<grid_dim, block_dim>>>(
         out_ambg.data(), d_temp.data(), num_delays, N
     );
     cudaDeviceSynchronize();
+
+    return out_ambg;
 }
 
 } // namespace radartools
