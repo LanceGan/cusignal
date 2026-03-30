@@ -86,11 +86,11 @@ __global__ void transpose_and_fftshift_kernel(
 // ==========================================
 cusignal::core::DeviceArray<cuFloatComplex> ambgfun(
     const cusignal::core::DeviceArray<cuFloatComplex>& x,
-    float fs = 1.0f,
-    float prf = 1.0f,
-    const cusignal::core::DeviceArray<cuFloatComplex>* y = nullptr, // 互模糊支持
-    const std::string& cut = "2d",                                  // 剖面选项
-    float cutValue = 0.0f)                                          // 剖面值
+    float fs,                                                       // 删掉 = 1.0f
+    float prf,                                                      // 删掉 = 1.0f
+    const cusignal::core::DeviceArray<cuFloatComplex>* y,           // 删掉 = nullptr
+    const std::string& cut,                                         // 删掉 = "2d"
+    float cutValue)                                        // 剖面值
 {
     int N = x.size();
     if (N == 0) {

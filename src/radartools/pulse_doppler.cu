@@ -99,8 +99,8 @@ std::string to_lower(std::string s) {
 // ==========================================
 cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
     const cusignal::core::DeviceArray<cuFloatComplex>& x,
-    const std::string& window = "hamming", 
-    int nfft = 0)
+    const std::string& window,   // 删掉 = "hamming"
+    int nfft)
 {
     if (x.shape().size() != 2) {
         throw std::invalid_argument("Input 'x' must be a 2D array.");

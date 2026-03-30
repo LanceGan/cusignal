@@ -120,9 +120,9 @@ __global__ void truncate_output_kernel(
 cusignal::core::DeviceArray<cuFloatComplex> pulse_compression(
     const cusignal::core::DeviceArray<cuFloatComplex>& x,
     const cusignal::core::DeviceArray<cuFloatComplex>& template_,
-    bool normalize = false,
-    const cusignal::core::DeviceArray<float>* window = nullptr,
-    int nfft = 0)
+    bool normalize,                                          // 删掉 = false
+    const cusignal::core::DeviceArray<float>* window,        // 删掉 = nullptr
+    int nfft)
     //Parameters
     //-----------------------------------
     //x : 回波信号矩阵[num_pulses, sample_per_pulse]，一定要确保是二维
