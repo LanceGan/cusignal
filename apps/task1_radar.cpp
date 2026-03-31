@@ -162,9 +162,8 @@ int main() {
     // ==========================================
     std::cout << "[5/5] 启动 GPU 算子 3: CA-CFAR 动态滑窗检测..." << std::endl;
     cusignal::core::DeviceArray<float> d_signal_to_detect(std::vector<size_t>{(size_t)samples_per_pulse});
-    d_signal_to_detect.to_device(h_signal_to_detect);
+    d_signal_to_detect.to_device(h_signal_to_detect);//搬运到GPU
 
-    // 【全新接口】：C++17 结构化绑定，同时获取阈值数组和掩码数组
     auto [d_cfar_thresh_out, d_cfar_mask] = cusignal::radartools::ca_cfar(d_signal_to_detect, num_guard_cells, num_train_cells, pfa);
 
     std::vector<float> h_cfar_out(samples_per_pulse);
