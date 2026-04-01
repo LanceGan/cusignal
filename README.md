@@ -8,15 +8,12 @@ conda create -n cusignal python=3.9
 conda install -c rapidsai-nightly -c conda-forge -c nvidia     cusignal python=3.9 cudatoolkit=11.7
 ```
 ## 任务一 雷达目标检测与多普勒分析算法
-+ step1: ❌ 模拟的目标回波信号依旧用的是python代码生成的波形数据
-+ step2: ✅ 
-+ step3: ✅ 
-+ step4: ✅ 
-+ step5: ❌ 几乎已经完成，目前就只有cpp结果绘制的模糊函数图像还有一点问题。
++ 波形还是用的python数据，想办法重新弄
++ CPU版本还没实现
 ## 任务二 多域特征提取定位算法
-+ step1: ❌目前用的是python代码生成的波形数据，没有构建waveform库，感觉后期应该加上
-+ step2: ❌只实现了filtering，没有实现filter_design和windows
-+ step3: 
++ 把附录中很多算子都实现了
++ 还没有检查所有算子的接口
++ CPU版本还没实现
 
 ## 项目文件树
 ```bash
