@@ -23,17 +23,23 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/cnpy) # 引入 cnpy 头文�
 
 # cusignal 核心kernel库
 add_library(cuSignal_core STATIC 
+            #任务一相关算子
             src/radartools/pulse_compression.cu
             src/radartools/pulse_doppler.cu
             src/radartools/ca_cfar.cu
             src/radartools/ambgfun.cu
-            src/filtering/firfilter.cu
+            #任务二相关算子
+            src/waveforms/waveforms.cu
+            src/filtering/filtering.cu
             src/bsplines/bsplines.cu
-            src/estimation/kalmanfilter.cu
             src/demod/demod.cu
             src/correlate/correlate.cu
-            src/wavelets/wavelets.cu
             src/spectral/spectral.cu
+            src/wavelets/wavelets.cu
+            src/peak_finding/peak_finding.cu
+            src/estimation/kalmanfilter.cu
+            #工具
+            src/utils/utility.cu
             ) 
 
 # cnpy 库

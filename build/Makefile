@@ -312,29 +312,53 @@ src/estimation/kalmanfilter.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s
 .PHONY : src/estimation/kalmanfilter.cu.s
 
-src/filtering/firfilter.o: src/filtering/firfilter.cu.o
-.PHONY : src/filtering/firfilter.o
+src/filtering/filtering.o: src/filtering/filtering.cu.o
+.PHONY : src/filtering/filtering.o
 
 # target to build an object file
-src/filtering/firfilter.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.o
-.PHONY : src/filtering/firfilter.cu.o
+src/filtering/filtering.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o
+.PHONY : src/filtering/filtering.cu.o
 
-src/filtering/firfilter.i: src/filtering/firfilter.cu.i
-.PHONY : src/filtering/firfilter.i
+src/filtering/filtering.i: src/filtering/filtering.cu.i
+.PHONY : src/filtering/filtering.i
 
 # target to preprocess a source file
-src/filtering/firfilter.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.i
-.PHONY : src/filtering/firfilter.cu.i
+src/filtering/filtering.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.i
+.PHONY : src/filtering/filtering.cu.i
 
-src/filtering/firfilter.s: src/filtering/firfilter.cu.s
-.PHONY : src/filtering/firfilter.s
+src/filtering/filtering.s: src/filtering/filtering.cu.s
+.PHONY : src/filtering/filtering.s
 
 # target to generate assembly for a file
-src/filtering/firfilter.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/firfilter.cu.s
-.PHONY : src/filtering/firfilter.cu.s
+src/filtering/filtering.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.s
+.PHONY : src/filtering/filtering.cu.s
+
+src/peak_finding/peak_finding.o: src/peak_finding/peak_finding.cu.o
+.PHONY : src/peak_finding/peak_finding.o
+
+# target to build an object file
+src/peak_finding/peak_finding.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o
+.PHONY : src/peak_finding/peak_finding.cu.o
+
+src/peak_finding/peak_finding.i: src/peak_finding/peak_finding.cu.i
+.PHONY : src/peak_finding/peak_finding.i
+
+# target to preprocess a source file
+src/peak_finding/peak_finding.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.i
+.PHONY : src/peak_finding/peak_finding.cu.i
+
+src/peak_finding/peak_finding.s: src/peak_finding/peak_finding.cu.s
+.PHONY : src/peak_finding/peak_finding.s
+
+# target to generate assembly for a file
+src/peak_finding/peak_finding.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.s
+.PHONY : src/peak_finding/peak_finding.cu.s
 
 src/radartools/ambgfun.o: src/radartools/ambgfun.cu.o
 .PHONY : src/radartools/ambgfun.o
@@ -456,6 +480,54 @@ src/spectral/spectral.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.s
 .PHONY : src/spectral/spectral.cu.s
 
+src/utils/utility.o: src/utils/utility.cu.o
+.PHONY : src/utils/utility.o
+
+# target to build an object file
+src/utils/utility.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o
+.PHONY : src/utils/utility.cu.o
+
+src/utils/utility.i: src/utils/utility.cu.i
+.PHONY : src/utils/utility.i
+
+# target to preprocess a source file
+src/utils/utility.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.i
+.PHONY : src/utils/utility.cu.i
+
+src/utils/utility.s: src/utils/utility.cu.s
+.PHONY : src/utils/utility.s
+
+# target to generate assembly for a file
+src/utils/utility.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.s
+.PHONY : src/utils/utility.cu.s
+
+src/waveforms/waveforms.o: src/waveforms/waveforms.cu.o
+.PHONY : src/waveforms/waveforms.o
+
+# target to build an object file
+src/waveforms/waveforms.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o
+.PHONY : src/waveforms/waveforms.cu.o
+
+src/waveforms/waveforms.i: src/waveforms/waveforms.cu.i
+.PHONY : src/waveforms/waveforms.i
+
+# target to preprocess a source file
+src/waveforms/waveforms.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.i
+.PHONY : src/waveforms/waveforms.cu.i
+
+src/waveforms/waveforms.s: src/waveforms/waveforms.cu.s
+.PHONY : src/waveforms/waveforms.s
+
+# target to generate assembly for a file
+src/waveforms/waveforms.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.s
+.PHONY : src/waveforms/waveforms.cu.s
+
 src/wavelets/wavelets.o: src/wavelets/wavelets.cu.o
 .PHONY : src/wavelets/wavelets.o
 
@@ -534,9 +606,12 @@ help:
 	@echo "... src/estimation/kalmanfilter.o"
 	@echo "... src/estimation/kalmanfilter.i"
 	@echo "... src/estimation/kalmanfilter.s"
-	@echo "... src/filtering/firfilter.o"
-	@echo "... src/filtering/firfilter.i"
-	@echo "... src/filtering/firfilter.s"
+	@echo "... src/filtering/filtering.o"
+	@echo "... src/filtering/filtering.i"
+	@echo "... src/filtering/filtering.s"
+	@echo "... src/peak_finding/peak_finding.o"
+	@echo "... src/peak_finding/peak_finding.i"
+	@echo "... src/peak_finding/peak_finding.s"
 	@echo "... src/radartools/ambgfun.o"
 	@echo "... src/radartools/ambgfun.i"
 	@echo "... src/radartools/ambgfun.s"
@@ -552,6 +627,12 @@ help:
 	@echo "... src/spectral/spectral.o"
 	@echo "... src/spectral/spectral.i"
 	@echo "... src/spectral/spectral.s"
+	@echo "... src/utils/utility.o"
+	@echo "... src/utils/utility.i"
+	@echo "... src/utils/utility.s"
+	@echo "... src/waveforms/waveforms.o"
+	@echo "... src/waveforms/waveforms.i"
+	@echo "... src/waveforms/waveforms.s"
 	@echo "... src/wavelets/wavelets.o"
 	@echo "... src/wavelets/wavelets.i"
 	@echo "... src/wavelets/wavelets.s"

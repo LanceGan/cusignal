@@ -4,17 +4,21 @@
 namespace cusignal {
 namespace bsplines {
 
-// 生成 B 样条的高斯近似核 (Gauss Spline) 并进行平滑滤波 (mode='same')
-// in: 输入的带噪信号 (经 FIR 滤波后)
-// out: 输出的平滑包络信号
-// n: B 样条的阶数 (默认 3 阶)
-// radius: 核的计算半径 (默认 10, 即采样范围 [-10, 10])
-void gauss_spline_filter(
-    const cusignal::core::DeviceArray<float>& in,
-    cusignal::core::DeviceArray<float>& out,
-    int n = 3,
-    int radius = 10
-);
+// 1. 三次 B 样条
+// 100% 对齐 cusignal.bsplines.bsplines.cubic(x)
+cusignal::core::DeviceArray<float> cubic(
+    const cusignal::core::DeviceArray<float>& x);
+
+// 2. 二次 B 样条
+// 100% 对齐 cusignal.bsplines.bsplines.quadratic(x)
+cusignal::core::DeviceArray<float> quadratic(
+    const cusignal::core::DeviceArray<float>& x);
+
+// 3. 高斯近似 B 样条
+// 100% 对齐 cusignal.bsplines.bsplines.gauss_spline(x, n)
+cusignal::core::DeviceArray<float> gauss_spline(
+    const cusignal::core::DeviceArray<float>& x,
+    int n);
 
 } // namespace bsplines
 } // namespace cusignal

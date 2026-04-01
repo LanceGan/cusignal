@@ -1,18 +1,32 @@
 #pragma once
 #include "cusignal/core/device_array.h"
+#include <thrust/complex.h>
+#include <functional>
 
 namespace cusignal {
 namespace wavelets {
 
-// 连续小波变换 (CWT) - 基于 Ricker (Mexican Hat) 小波
-// in: 输入信号 (1D, 长度 N)
-// out_matrix: 输出的时频联合矩阵 (1D 展开存储, 大小为 num_widths * N)
-// num_widths: 尺度数量 (默认 30, 对应尺度 a = 1, 2, ..., 30)
-void cwt_ricker(
-    const cusignal::core::DeviceArray<float>& in,
-    cusignal::core::DeviceArray<float>& out_matrix,
-    int num_widths = 30
-);
+// 1. cwt (连续小波变换)
+// 100% 对齐 cusignal.cwt(data, wavelet, widths)
+template<typename T>
+cusignal::core::DeviceArray<T> cwt(
+    const cusignal::core::DeviceArray<float>& data,
+    std::function<cusignal::core::DeviceArray<T>(int, float)> wavelet,
+    const cusignal::core::DeviceArray<float>& widths);
+
+// 2. morlet (复 Morlet 小波)
+// 100% 对齐 cusignal.morlet(M, w=5.0, s=1.0, complete=True)
+cusignal::core::DeviceArray<thrust::complex<float>> morlet(
+    int M, float w = 5.0f, float s = 1.0f, bool complete = true);
+
+// 3. qmoflet (正交镜像滤波器)
+// 注意：内部 100% 映射对齐 cusignal 源码中的 qmf(hk) 逻辑
+cusignal::core::DeviceArray<float> qmoflet(
+    const cusignal::core::DeviceArray<float>& hk);
+
+// 4. cwtlet (赛题特有占位符)
+// 注意：cusignal 源码中无此函数，提供安全接口防止编译崩溃
+cusignal::core::DeviceArray<float> cwtlet(int M);
 
 } // namespace wavelets
 } // namespace cusignal

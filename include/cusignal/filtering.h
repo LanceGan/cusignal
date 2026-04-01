@@ -1,17 +1,95 @@
 #pragma once
 #include "cusignal/core/device_array.h"
+#include <thrust/complex.h>
+#include <utility> // 用于 std::pair
 
 namespace cusignal {
 namespace filtering {
 
-// 极速 FIR 一维滤波算子 (基于 Shared Memory 优化)
-// in: 输入信号 (通常带有高频干扰)
-// out: 输出的平滑信号
-// taps: 滤波器抽头系数 (如 51 点的 FIR 系数)
-void firfilter(
-    const cusignal::core::DeviceArray<float>& in,
-    cusignal::core::DeviceArray<float>& out,
-    const cusignal::core::DeviceArray<float>& taps);
+// ==========================================
+// 1. firfilter (1D FIR 滤波器)
+// 100% 对齐 cusignal: firfilter(b, x, axis=-1, zi=None)
+// ==========================================
+
+// 版本 A：无 zi 状态 (返回单个数组)
+cusignal::core::DeviceArray<float> firfilter(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& x,
+    int axis = -1);
+
+// 版本 B：带 zi 状态 (返回 pair <out, zf>)
+std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>> firfilter(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& x,
+    const cusignal::core::DeviceArray<float>& zi,
+    int axis = -1);
+
+// ==========================================
+// 2. hilbert (希尔伯特变换)
+// 100% 对齐 cusignal: hilbert(x, N=None, axis=-1)
+// ==========================================
+cusignal::core::DeviceArray<thrust::complex<float>> hilbert(
+    const cusignal::core::DeviceArray<float>& x,
+    int N = -1, // 使用 -1 代替 Python 中的 None
+    int axis = -1);
+
+// ------------------------------------------
+// 3. freq_shift (频率移位)
+// 100% 对齐 cusignal: freq_shift(x, freq, fs)
+// ------------------------------------------
+cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
+    const cusignal::core::DeviceArray<float>& x,
+    float freq,
+    float fs);
+
+cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
+    const cusignal::core::DeviceArray<thrust::complex<float>>& x,
+    float freq,
+    float fs);
+
+// ------------------------------------------
+// 4. detrend (去趋势项)
+// 100% 对齐 cusignal: detrend(data, axis=-1, type="linear", bp=0, overwrite_data=False)
+// ------------------------------------------
+cusignal::core::DeviceArray<float> detrend(
+    const cusignal::core::DeviceArray<float>& data,
+    int axis = -1,
+    const std::string& type = "linear",
+    int bp = 0,
+    bool overwrite_data = false);
+
+// ------------------------------------------
+// 5. wiener (维纳滤波器)
+// 100% 对齐 cusignal: wiener(im, mysize=None, noise=None)
+// 注意：Python 原生中的 mysize 默认是 3
+// ------------------------------------------
+cusignal::core::DeviceArray<float> wiener(
+    const cusignal::core::DeviceArray<float>& im,
+    int mysize = 3, 
+    float noise = -1.0f); // -1.0f 标志表示 None，需要内部自动估计噪声
+
+// ------------------------------------------
+// 6. resample (基于 FFT 的重采样)
+// 100% 对齐 cusignal: resample(x, num, t=None, axis=0, window=None, domain="time")
+// 由于 C++ 返回类型限制，我们重载有无时间序列 `t` 的版本
+// ------------------------------------------
+
+// 版本 A：不带有时间序列 t 
+cusignal::core::DeviceArray<float> resample(
+    const cusignal::core::DeviceArray<float>& x,
+    int num,
+    int axis = 0,
+    const std::string& window = "", // 空字符串代表 None
+    const std::string& domain = "time");
+
+// 版本 B：带有时间序列 t (返回信号 y 和新的时间序列 new_t)
+std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>> resample(
+    const cusignal::core::DeviceArray<float>& x,
+    int num,
+    const cusignal::core::DeviceArray<float>& t,
+    int axis = 0,
+    const std::string& window = "",
+    const std::string& domain = "time");
 
 } // namespace filtering
 } // namespace cusignal

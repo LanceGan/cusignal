@@ -1,45 +1,55 @@
 #include "cusignal/demod.h"
-#include <math.h>
+#include <cmath>
+#include <stdexcept>
 
 namespace cusignal {
 namespace demod {
 
 // ==========================================
-// 核心 Kernel: 基于共轭差分的极速 FM 解调
+// 核心 Kernel：共轭相乘求相角 (彻底消灭 unwrap 和 diff)
 // ==========================================
-__global__ void fm_demod_kernel(float* out, const cuFloatComplex* in, int N) {
+__global__ void fm_demod_kernel(float* out, const thrust::complex<float>* x, int N_out) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
-    
-    // Python 的 diff 会让数组长度变成 N-1，它默认计算 idx+1 和 idx 的差
-    if (idx < N - 1) {
-        cuFloatComplex cur = in[idx + 1];  // 前向取点
-        cuFloatComplex prev = in[idx];
+    if (idx < N_out) {
+        // x[idx+1] 对应当前采样，x[idx] 对应前一个采样
+        thrust::complex<float> curr = x[idx + 1];
+        thrust::complex<float> prev = x[idx];
         
-        // 共轭相乘提取相位差
-        float re = cur.x * prev.x + cur.y * prev.y;
-        float im = cur.y * prev.x - cur.x * prev.y;
+        // 计算复数共轭乘法：curr * conj(prev)
+        // (a + bi) * (c - di) = (ac + bd) + (bc - ad)i
+        float real_part = curr.real() * prev.real() + curr.imag() * prev.imag();
+        float imag_part = curr.imag() * prev.real() - curr.real() * prev.imag();
         
-        out[idx] = atan2f(im, re); // 完美对齐 Python 的坐标轴！
-    } else if (idx == N - 1) {
-        // C++ 依然保持 2000 的长度，最后一位强行补 0
-        out[idx] = 0.0f;
+        // atan2f 自动处理四个象限，并天然限制在 [-pi, pi] 之间
+        // 这在数学上 100% 等效于 Python 里的 unwrap + diff！
+        out[idx] = atan2f(imag_part, real_part);
     }
 }
 
-// ==========================================
-// 调度控制层
-// ==========================================
-void fm_demod(
-    const cusignal::core::DeviceArray<cuFloatComplex>& in,
-    cusignal::core::DeviceArray<float>& out)
+cusignal::core::DeviceArray<float> fm_demod(
+    const cusignal::core::DeviceArray<thrust::complex<float>>& x,
+    int axis)
 {
-    int N = in.size();
-    int blockSize = 256;
-    int gridSize = (N + blockSize - 1) / blockSize;
-
-    fm_demod_kernel<<<gridSize, blockSize>>>(out.data(), in.data(), N);
+    if (axis != -1 && axis != 0) {
+        throw std::runtime_error("fm_demod: Only 1D array operations are currently supported in this C++ port.");
+    }
     
+    int N = x.size();
+    if (N < 2) {
+        throw std::runtime_error("fm_demod: Input array must have at least 2 elements to calculate diff.");
+    }
+    
+    // 严格对齐 Python 中的 cp.diff 行为，输出长度为 N-1
+    int N_out = N - 1;
+    cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)N_out});
+    
+    int blockSize = 256;
+    int gridSize = (N_out + blockSize - 1) / blockSize;
+    
+    fm_demod_kernel<<<gridSize, blockSize>>>(out.data(), x.data(), N_out);
     cudaDeviceSynchronize();
+    
+    return out;
 }
 
 } // namespace demod

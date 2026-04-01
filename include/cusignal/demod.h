@@ -1,17 +1,17 @@
 #pragma once
 #include "cusignal/core/device_array.h"
-#include <cuComplex.h> // 引入 CUDA 官方的复数数学库
+#include <thrust/complex.h>
 
 namespace cusignal {
 namespace demod {
 
-// FM 解调算子 (提取瞬时频率特征)
-// in: 输入的复基带解析信号 (I/Q 两路)
-// out: 输出的实数解调信号 (瞬时频率)
-void fm_demod(
-    const cusignal::core::DeviceArray<cuFloatComplex>& in,
-    cusignal::core::DeviceArray<float>& out
-);
+// ------------------------------------------
+// fm_demod (FM 信号解调)
+// 100% 对齐 cusignal.demod.fm_demod(x, axis=-1)
+// ------------------------------------------
+cusignal::core::DeviceArray<float> fm_demod(
+    const cusignal::core::DeviceArray<thrust::complex<float>>& x,
+    int axis = -1);
 
 } // namespace demod
 } // namespace cusignal
