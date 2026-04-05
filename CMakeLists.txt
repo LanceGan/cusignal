@@ -53,5 +53,8 @@ target_link_libraries(cuSignal_core PRIVATE CUDA::cufft) # 链接 cuFFT 给核�
 add_executable(task1_radar apps/task1_radar.cpp)
 target_link_libraries(task1_radar PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)
 
+add_executable(task1_radar_cpu apps/task1_radar_cpu.cpp)
+target_link_libraries(task1_radar_cpu PRIVATE cnpy_lib)
+
 add_executable(task2_feature apps/task2_feature.cpp)
 target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart CUDA::cufft)

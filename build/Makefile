@@ -156,6 +156,19 @@ task1_radar/fast:
 .PHONY : task1_radar/fast
 
 #=============================================================================
+# Target rules for targets named task1_radar_cpu
+
+# Build rule for target.
+task1_radar_cpu: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task1_radar_cpu
+.PHONY : task1_radar_cpu
+
+# fast build rule for target.
+task1_radar_cpu/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/build
+.PHONY : task1_radar_cpu/fast
+
+#=============================================================================
 # Target rules for targets named task2_feature
 
 # Build rule for target.
@@ -191,6 +204,30 @@ apps/task1_radar.s: apps/task1_radar.cpp.s
 apps/task1_radar.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
 .PHONY : apps/task1_radar.cpp.s
+
+apps/task1_radar_cpu.o: apps/task1_radar_cpu.cpp.o
+.PHONY : apps/task1_radar_cpu.o
+
+# target to build an object file
+apps/task1_radar_cpu.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o
+.PHONY : apps/task1_radar_cpu.cpp.o
+
+apps/task1_radar_cpu.i: apps/task1_radar_cpu.cpp.i
+.PHONY : apps/task1_radar_cpu.i
+
+# target to preprocess a source file
+apps/task1_radar_cpu.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.i
+.PHONY : apps/task1_radar_cpu.cpp.i
+
+apps/task1_radar_cpu.s: apps/task1_radar_cpu.cpp.s
+.PHONY : apps/task1_radar_cpu.s
+
+# target to generate assembly for a file
+apps/task1_radar_cpu.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.s
+.PHONY : apps/task1_radar_cpu.cpp.s
 
 apps/task2_feature.o: apps/task2_feature.cpp.o
 .PHONY : apps/task2_feature.o
@@ -587,10 +624,14 @@ help:
 	@echo "... cnpy_lib"
 	@echo "... cuSignal_core"
 	@echo "... task1_radar"
+	@echo "... task1_radar_cpu"
 	@echo "... task2_feature"
 	@echo "... apps/task1_radar.o"
 	@echo "... apps/task1_radar.i"
 	@echo "... apps/task1_radar.s"
+	@echo "... apps/task1_radar_cpu.o"
+	@echo "... apps/task1_radar_cpu.i"
+	@echo "... apps/task1_radar_cpu.s"
 	@echo "... apps/task2_feature.o"
 	@echo "... apps/task2_feature.i"
 	@echo "... apps/task2_feature.s"

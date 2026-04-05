@@ -81,6 +81,11 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar_cpu.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar_cpu.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp"
 }

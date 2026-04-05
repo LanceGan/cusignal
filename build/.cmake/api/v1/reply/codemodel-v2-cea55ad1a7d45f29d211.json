@@ -18,7 +18,8 @@
 						0,
 						1,
 						2,
-						3
+						3,
+						4
 					]
 				}
 			],
@@ -36,7 +37,8 @@
 						0,
 						1,
 						2,
-						3
+						3,
+						4
 					]
 				}
 			],
@@ -65,8 +67,15 @@
 				},
 				{
 					"directoryIndex" : 0,
+					"id" : "task1_radar_cpu::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task1_radar_cpu-Debug-7f4438538f862779e067.json",
+					"name" : "task1_radar_cpu",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
 					"id" : "task2_feature::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-task2_feature-Debug-18fb6c86f0480e80a3b7.json",
+					"jsonFile" : "target-task2_feature-Debug-2049f1d80fbf5b7b6d63.json",
 					"name" : "task2_feature",
 					"projectIndex" : 0
 				}
