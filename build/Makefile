@@ -220,6 +220,19 @@ task1_operator_consistency/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/build
 .PHONY : task1_operator_consistency/fast
 
+#=============================================================================
+# Target rules for targets named task2_operator_consistency
+
+# Build rule for target.
+task2_operator_consistency: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task2_operator_consistency
+.PHONY : task2_operator_consistency
+
+# fast build rule for target.
+task2_operator_consistency/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/build
+.PHONY : task2_operator_consistency/fast
+
 apps/task1_radar.o: apps/task1_radar.cpp.o
 .PHONY : apps/task1_radar.o
 
@@ -1084,6 +1097,30 @@ tests/task1_operator_consistency.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/tests/task1_operator_consistency.cpp.s
 .PHONY : tests/task1_operator_consistency.cpp.s
 
+tests/task2_operator_consistency.o: tests/task2_operator_consistency.cpp.o
+.PHONY : tests/task2_operator_consistency.o
+
+# target to build an object file
+tests/task2_operator_consistency.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o
+.PHONY : tests/task2_operator_consistency.cpp.o
+
+tests/task2_operator_consistency.i: tests/task2_operator_consistency.cpp.i
+.PHONY : tests/task2_operator_consistency.i
+
+# target to preprocess a source file
+tests/task2_operator_consistency.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.i
+.PHONY : tests/task2_operator_consistency.cpp.i
+
+tests/task2_operator_consistency.s: tests/task2_operator_consistency.cpp.s
+.PHONY : tests/task2_operator_consistency.s
+
+# target to generate assembly for a file
+tests/task2_operator_consistency.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.s
+.PHONY : tests/task2_operator_consistency.cpp.s
+
 third_party/cnpy/cnpy.o: third_party/cnpy/cnpy.cpp.o
 .PHONY : third_party/cnpy/cnpy.o
 
@@ -1124,6 +1161,7 @@ help:
 	@echo "... task1_radar_cpu"
 	@echo "... task2_feature"
 	@echo "... task2_feature_cpu"
+	@echo "... task2_operator_consistency"
 	@echo "... apps/task1_radar.o"
 	@echo "... apps/task1_radar.i"
 	@echo "... apps/task1_radar.s"
@@ -1232,6 +1270,9 @@ help:
 	@echo "... tests/task1_operator_consistency.o"
 	@echo "... tests/task1_operator_consistency.i"
 	@echo "... tests/task1_operator_consistency.s"
+	@echo "... tests/task2_operator_consistency.o"
+	@echo "... tests/task2_operator_consistency.i"
+	@echo "... tests/task2_operator_consistency.s"
 	@echo "... third_party/cnpy/cnpy.o"
 	@echo "... third_party/cnpy/cnpy.i"
 	@echo "... third_party/cnpy/cnpy.s"

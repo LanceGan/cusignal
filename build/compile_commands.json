@@ -183,5 +183,10 @@
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task1_operator_consistency.dir/tests/task1_operator_consistency.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/tests/task1_operator_consistency.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/tests/task1_operator_consistency.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp"
 }
 ]

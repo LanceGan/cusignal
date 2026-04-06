@@ -60,4 +60,5 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/task2_feature.dir/DependInfo.cmake"
   "CMakeFiles/task2_feature_cpu.dir/DependInfo.cmake"
   "CMakeFiles/task1_operator_consistency.dir/DependInfo.cmake"
+  "CMakeFiles/task2_operator_consistency.dir/DependInfo.cmake"
   )

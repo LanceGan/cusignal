@@ -76,6 +76,9 @@ cusignal::core::HostArray<float> gausspulse(
 cusignal::core::HostArray<float> square(
     const cusignal::core::HostArray<float>& t,
     float duty) {
+    if (duty < 0.0f || duty > 1.0f) {
+        throw std::invalid_argument("square duty must be in [0, 1]");
+    }
     std::vector<float> out(t.size(), 0.0f);
     for (size_t i = 0; i < t.size(); ++i) {
         float phase = std::fmod(t[i], 2.0f * kPi);
@@ -84,6 +87,40 @@ cusignal::core::HostArray<float> square(
         }
         out[i] = (phase < 2.0f * kPi * duty) ? 1.0f : -1.0f;
     }
+    return to_host_array_1d(out);
+}
+
+cusignal::core::HostArray<float> sawtooth(
+    const cusignal::core::HostArray<float>& t,
+    float width) {
+    if (width < 0.0f || width > 1.0f) {
+        throw std::invalid_argument("sawtooth width must be in [0, 1]");
+    }
+    std::vector<float> out(t.size(), 0.0f);
+    for (size_t i = 0; i < t.size(); ++i) {
+        float phase = std::fmod(t[i], 2.0f * kPi);
+        if (phase < 0.0f) {
+            phase += 2.0f * kPi;
+        }
+        const float t_norm = phase / (2.0f * kPi);
+        if (t_norm < width) {
+            out[i] = (width <= 0.0f) ? 1.0f : -1.0f + 2.0f * t_norm / width;
+        } else {
+            out[i] = (width >= 1.0f) ? -1.0f : 1.0f - 2.0f * (t_norm - width) / (1.0f - width);
+        }
+    }
+    return to_host_array_1d(out);
+}
+
+cusignal::core::HostArray<float> unit_pulse(int num_samples, int idx) {
+    if (num_samples <= 0) {
+        throw std::invalid_argument("unit_pulse requires num_samples > 0");
+    }
+    if (idx < 0 || idx >= num_samples) {
+        throw std::invalid_argument("unit_pulse idx out of range");
+    }
+    std::vector<float> out(static_cast<size_t>(num_samples), 0.0f);
+    out[static_cast<size_t>(idx)] = 1.0f;
     return to_host_array_1d(out);
 }
 

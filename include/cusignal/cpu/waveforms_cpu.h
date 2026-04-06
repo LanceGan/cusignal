@@ -28,7 +28,14 @@ cusignal::core::HostArray<float> square(
     const cusignal::core::HostArray<float>& t,
     float duty = 0.5f);
 
+cusignal::core::HostArray<float> sawtooth(
+    const cusignal::core::HostArray<float>& t,
+    float width = 1.0f);
+
+cusignal::core::HostArray<float> unit_pulse(
+    int num_samples,
+    int idx = 0);
+
 }  // namespace waveforms
 }  // namespace cpu
 }  // namespace cusignal
-

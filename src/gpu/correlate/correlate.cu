@@ -17,11 +17,11 @@ __global__ void correlate_1d_kernel(
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < out_size) {
         float sum = 0.0f;
-        // 核心数学公式：out[idx] = sum_j (in1[idx + j - shift] * in2[j])
+        // 互相关需要对第二个输入执行翻转；实数场景下共轭不改变数值
         for (int j = 0; j < M; ++j) {
             int in1_idx = idx + j - shift;
             if (in1_idx >= 0 && in1_idx < N) {
-                sum += in1[in1_idx] * in2[j]; // 实数信号的共轭等于其本身
+                sum += in1[in1_idx] * in2[M - 1 - j];
             }
         }
         out[idx] = sum;
@@ -90,7 +90,7 @@ __global__ void correlate_2d_kernel(
                     val1 = in1[r * N2 + c];
                 }
                 
-                sum += val1 * in2[i * M2 + j];
+                sum += val1 * in2[(M1 - 1 - i) * M2 + (M2 - 1 - j)];
             }
         }
         out[y * out_N2 + x] = sum;

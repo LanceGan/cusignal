@@ -6,5 +6,6 @@
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/task2_feature.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/task2_feature_cpu.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/task1_operator_consistency.dir
+/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/task2_operator_consistency.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/edit_cache.dir
 /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles/rebuild_cache.dir

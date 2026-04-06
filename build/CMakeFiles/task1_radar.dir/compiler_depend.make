@@ -316,10 +316,10 @@ CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o: ../apps/task1_radar.cpp \
   /usr/local/cuda-11.7/include/driver_functions.h \
   /usr/local/cuda-11.7/include/vector_functions.h \
   /usr/local/cuda-11.7/include/vector_functions.hpp \
-  ../include/cusignal/radartools.h
+  ../include/cusignal/gpu/radartools.h
 
 
-../include/cusignal/radartools.h:
+../include/cusignal/gpu/radartools.h:
 
 /usr/local/cuda-11.7/include/driver_functions.h:
 

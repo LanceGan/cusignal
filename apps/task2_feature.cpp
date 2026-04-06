@@ -6,6 +6,7 @@
 #include <chrono>
 #include <limits>
 #include <filesystem>
+#include <iomanip>
 #include <thrust/complex.h>
 #include "cnpy.h"
 
@@ -318,18 +319,21 @@ int main() {
     float cwt_peak = cwt_column_max.empty() ? 0.0f : *std::max_element(cwt_column_max.begin(), cwt_column_max.end());
     float sxx_peak = sxx_host.empty() ? 0.0f : *std::max_element(sxx_host.begin(), sxx_host.end());
 
-    std::cout << "      -> 显著峰值个数: " << peak_indices_host.size() << std::endl;
+    std::cout << std::fixed << std::setprecision(6);
+    std::cout << "\n================ TASK2 GPU 对账报告 ================" << std::endl;
+    std::cout << "显著峰值个数: " << peak_indices_host.size() << std::endl;
     if (peak_time_s >= 0.0f) {
-        std::cout << "      -> 首个显著特征点位置: " << peak_indices_host.front()
+        std::cout << "首个显著特征点位置: " << peak_indices_host.front()
                   << " (t=" << peak_time_s << " s)" << std::endl;
     }
-    std::cout << "      -> 频谱图尺寸: " << sxx_shape[0] << " x " << sxx_shape[1] << std::endl;
-    std::cout << "      -> 小波矩阵尺寸: " << cwt_shape[0] << " x " << cwt_shape[1] << std::endl;
-    std::cout << "      -> Kalman 跟踪均值: " << tracked_mean << " Hz" << std::endl;
-    std::cout << "      -> Spectrogram 最大能量: " << sxx_peak << std::endl;
-    std::cout << "      -> CWT 最大响应幅值: " << cwt_peak << std::endl;
+    std::cout << "频谱图尺寸: " << sxx_shape[0] << " x " << sxx_shape[1] << std::endl;
+    std::cout << "小波矩阵尺寸: " << cwt_shape[0] << " x " << cwt_shape[1] << std::endl;
+    std::cout << "Kalman 跟踪均值: " << tracked_mean << " Hz" << std::endl;
+    std::cout << "Spectrogram 最大能量: " << sxx_peak << std::endl;
+    std::cout << "CWT 最大响应幅值: " << cwt_peak << std::endl;
+    std::cout << "===================================================" << std::endl;
 
-    std::cout << "\n================ [TASK 2] 阶段耗时统计 ================" << std::endl;
+    std::cout << "\n================ [TASK 2][GPU] 阶段耗时统计 ================" << std::endl;
     std::cout << "波形生成与回波模拟: " << t1 << " ms" << std::endl;
     std::cout << "滤波器设计与去噪: " << t2 << " ms" << std::endl;
     std::cout << "B 样条平滑: " << t3 << " ms" << std::endl;
@@ -337,7 +341,7 @@ int main() {
     std::cout << "峰值定位: " << t5 << " ms" << std::endl;
     std::cout << "Kalman 参数估计: " << t6 << " ms" << std::endl;
     std::cout << "总耗时: " << total_ms << " ms" << std::endl;
-    std::cout << "======================================================" << std::endl;
+    std::cout << "===========================================================" << std::endl;
 
     std::filesystem::create_directories("../datas/task2");
     auto sxx_freqs_host = to_host(freqs);

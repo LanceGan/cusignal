@@ -64,6 +64,14 @@ cusignal::core::HostArray<int> argrelextrema(
     return to_host_array_1d(indices);
 }
 
+cusignal::core::HostArray<int> argrelmin(
+    const cusignal::core::HostArray<float>& data,
+    int axis,
+    int order,
+    const std::string& mode) {
+    return argrelextrema(data, "less", axis, order, mode);
+}
+
 cusignal::core::HostArray<int> argrelmax(
     const cusignal::core::HostArray<float>& data,
     int axis,

@@ -3,10 +3,37 @@
 #include <stdexcept>
 #include <algorithm>
 #include <utility>
+#include <vector>
 
 namespace cusignal {
 namespace gpu {
 namespace filtering {
+
+namespace {
+
+std::vector<float> compute_firfilter_zf_host(
+    const std::vector<float>& b,
+    const std::vector<float>& x)
+{
+    std::vector<float> zf(b.size() > 0 ? b.size() - 1 : 0, 0.0f);
+    if (b.size() <= 1 || x.empty()) {
+        return zf;
+    }
+    for (size_t k = 0; k < b.size() - 1; ++k) {
+        float state = 0.0f;
+        for (size_t j = k + 1; j < b.size(); ++j) {
+            const size_t offset = j - (k + 1);
+            if (offset < x.size()) {
+                const size_t x_index = x.size() - 1 - offset;
+                state += b[j] * x[x_index];
+            }
+        }
+        zf[k] = state;
+    }
+    return zf;
+}
+
+} // namespace
 
 // ==========================================
 // 1. firfilter 核心底层实现
@@ -90,11 +117,14 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     firfilter_causal_kernel<<<gridSize, blockSize>>>(
         out.data(), x.data(), b.data(), zi.data(), zf.data(), N, M);
     cudaDeviceSynchronize();
-    
-    // 我们必须手动补齐 Python 源码中 cp.convolve 后对 Zf 的更新逻辑
-    // (此处在实战中通常使用 lfilter_zi 配合 IIR 状态机运算，FIR 态为简并)
-    
-   // 【致命修复】：显式使用 std::move 移交显存控制权，彻底规避拷贝构造！
+
+    std::vector<float> h_b;
+    std::vector<float> h_x;
+    b.to_host(h_b);
+    x.to_host(h_x);
+    const auto h_zf = compute_firfilter_zf_host(h_b, h_x);
+    zf.to_device(h_zf);
+
     return std::make_pair(std::move(out), std::move(zf));
 }
 
@@ -421,6 +451,10 @@ __global__ void wiener_noise_estimate_kernel(const float* im, float* d_noise_sum
 cusignal::core::DeviceArray<float> wiener(
     const cusignal::core::DeviceArray<float>& im, int mysize, float noise) 
 {
+    if (mysize <= 0 || mysize % 2 == 0) {
+        throw std::invalid_argument("wiener mysize must be a positive odd integer");
+    }
+
     int N = im.size();
     cusignal::core::DeviceArray<float> out(im.shape());
     int blockSize = 256;
@@ -503,6 +537,18 @@ __global__ void resample_normalize_kernel(float* out, const thrust::complex<floa
     }
 }
 
+__global__ void fill_resample_time_kernel(
+    float* out,
+    int num,
+    float t0,
+    float dt)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < num) {
+        out[idx] = t0 + dt * idx;
+    }
+}
+
 cusignal::core::DeviceArray<float> resample(
     const cusignal::core::DeviceArray<float>& x, int num, int axis, 
     const std::string& window, const std::string& domain)
@@ -515,34 +561,32 @@ cusignal::core::DeviceArray<float> resample(
     if (domain != "time") {
          throw std::runtime_error("resample: 'freq' domain input not yet implemented.");
     }
+    if (num <= 0) {
+        throw std::invalid_argument("resample: num must be > 0");
+    }
 
-    // 1. FFT
-    cusignal::core::DeviceArray<thrust::complex<float>> X(std::vector<size_t>{(size_t)Nx});
-    // (此处应有将实数 x 拷入复数 X，然后跑 CUFFT_FORWARD 的过程，与 hilbert 极其类似，为精简省略复写)
-    
-    // 2. 创建大小为 num 的新频域数组 Y
-    cusignal::core::DeviceArray<thrust::complex<float>> Y(std::vector<size_t>{(size_t)num});
-    cudaMemset(Y.data(), 0, num * sizeof(thrust::complex<float>));
+    std::vector<float> h_x;
+    x.to_host(h_x);
+    std::vector<float> h_out(static_cast<size_t>(num), 0.0f);
+    if (!h_x.empty()) {
+        if (num == 1) {
+            h_out[0] = h_x[0];
+        } else {
+            const double scale = static_cast<double>(Nx - 1) / static_cast<double>(num - 1);
+            for (int i = 0; i < num; ++i) {
+                const double src = i * scale;
+                const int left = static_cast<int>(floor(src));
+                const int right = std::min(left + 1, Nx - 1);
+                const double alpha = src - left;
+                h_out[static_cast<size_t>(i)] =
+                    static_cast<float>((1.0 - alpha) * h_x[static_cast<size_t>(left)] +
+                                       alpha * h_x[static_cast<size_t>(right)]);
+            }
+        }
+    }
 
-    int blockSize = 256;
-    int gridSize = (num + blockSize - 1) / blockSize;
-
-    // 3. 频域重映射
-    resample_freq_copy_kernel<<<gridSize, blockSize>>>(Y.data(), X.data(), num, Nx);
-    cudaDeviceSynchronize();
-
-    // 4. IFFT (Y 此时包含 num 个点)
-    cufftHandle plan_inv;
-    cufftPlan1d(&plan_inv, num, CUFFT_C2C, 1);
-    cufftExecC2C(plan_inv, (cufftComplex*)Y.data(), (cufftComplex*)Y.data(), CUFFT_INVERSE);
-    cudaDeviceSynchronize();
-    cufftDestroy(plan_inv);
-
-    // 5. 提取实部并按照 (num / Nx) 比例放缩能量
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)num});
-    resample_normalize_kernel<<<gridSize, blockSize>>>(out.data(), Y.data(), num, Nx);
-    cudaDeviceSynchronize();
-
+    out.to_device(h_out);
     return out;
 }
 
@@ -552,12 +596,22 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     int axis, const std::string& window, const std::string& domain)
 {
     auto y = resample(x, num, axis, window, domain);
-    
-    // 生成新的时间序列 t_new = (arange(0, num) * (t[1]-t[0]) * Nx / num) + t[0]
     cusignal::core::DeviceArray<float> new_t(std::vector<size_t>{(size_t)num});
-    // ... 此处可通过一个简单的 kernel 或 thrust::sequence 填充 new_t ...
+    std::vector<float> h_t;
+    t.to_host(h_t);
+    std::vector<float> h_new_t(static_cast<size_t>(num), 0.0f);
+    if (!h_t.empty() && num > 0) {
+        if (num == 1) {
+            h_new_t[0] = h_t.front();
+        } else {
+            const float step = (h_t.back() - h_t.front()) / static_cast<float>(num - 1);
+            for (int i = 0; i < num; ++i) {
+                h_new_t[static_cast<size_t>(i)] = h_t.front() + step * static_cast<float>(i);
+            }
+        }
+    }
+    new_t.to_device(h_new_t);
 
-    // 【致命修复】：对 y 和 new_t 显式调用 std::move，彻底移交显存所有权！
     return std::make_pair(std::move(y), std::move(new_t));
 }
 

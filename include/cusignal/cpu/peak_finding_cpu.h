@@ -15,6 +15,12 @@ cusignal::core::HostArray<int> argrelextrema(
     int order = 1,
     const std::string& mode = "clip");
 
+cusignal::core::HostArray<int> argrelmin(
+    const cusignal::core::HostArray<float>& data,
+    int axis = 0,
+    int order = 1,
+    const std::string& mode = "clip");
+
 cusignal::core::HostArray<int> argrelmax(
     const cusignal::core::HostArray<float>& data,
     int axis = 0,
@@ -24,4 +30,3 @@ cusignal::core::HostArray<int> argrelmax(
 }  // namespace peak_finding
 }  // namespace cpu
 }  // namespace cusignal
-

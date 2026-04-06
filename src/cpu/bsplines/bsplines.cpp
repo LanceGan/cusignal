@@ -20,6 +20,36 @@ namespace cusignal {
 namespace cpu {
 namespace bsplines {
 
+cusignal::core::HostArray<float> cubic(
+    const cusignal::core::HostArray<float>& x) {
+    std::vector<float> out(x.size(), 0.0f);
+    for (size_t i = 0; i < x.size(); ++i) {
+        const float abs_x = std::fabs(x[i]);
+        if (abs_x <= 1.0f) {
+            out[i] = 2.0f / 3.0f - abs_x * abs_x + 0.5f * abs_x * abs_x * abs_x;
+        } else if (abs_x <= 2.0f) {
+            const float val = 2.0f - abs_x;
+            out[i] = (1.0f / 6.0f) * val * val * val;
+        }
+    }
+    return to_host_array_1d(out);
+}
+
+cusignal::core::HostArray<float> quadratic(
+    const cusignal::core::HostArray<float>& x) {
+    std::vector<float> out(x.size(), 0.0f);
+    for (size_t i = 0; i < x.size(); ++i) {
+        const float abs_x = std::fabs(x[i]);
+        if (abs_x <= 0.5f) {
+            out[i] = 0.75f - abs_x * abs_x;
+        } else if (abs_x <= 1.5f) {
+            const float val = 1.5f - abs_x;
+            out[i] = 0.5f * val * val;
+        }
+    }
+    return to_host_array_1d(out);
+}
+
 cusignal::core::HostArray<float> gauss_spline(
     const cusignal::core::HostArray<float>& x,
     int n) {

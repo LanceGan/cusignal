@@ -71,6 +71,7 @@ all: CMakeFiles/task1_radar_cpu.dir/all
 all: CMakeFiles/task2_feature.dir/all
 all: CMakeFiles/task2_feature_cpu.dir/all
 all: CMakeFiles/task1_operator_consistency.dir/all
+all: CMakeFiles/task2_operator_consistency.dir/all
 .PHONY : all
 
 # The main recursive "preinstall" target.
@@ -86,6 +87,7 @@ clean: CMakeFiles/task1_radar_cpu.dir/clean
 clean: CMakeFiles/task2_feature.dir/clean
 clean: CMakeFiles/task2_feature_cpu.dir/clean
 clean: CMakeFiles/task1_operator_consistency.dir/clean
+clean: CMakeFiles/task2_operator_consistency.dir/clean
 .PHONY : clean
 
 #=============================================================================
@@ -301,6 +303,34 @@ task1_operator_consistency: CMakeFiles/task1_operator_consistency.dir/rule
 CMakeFiles/task1_operator_consistency.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/clean
 .PHONY : CMakeFiles/task1_operator_consistency.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/task2_operator_consistency.dir
+
+# All Build rule for target.
+CMakeFiles/task2_operator_consistency.dir/all: CMakeFiles/cuSignal_core.dir/all
+CMakeFiles/task2_operator_consistency.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
+CMakeFiles/task2_operator_consistency.dir/all: CMakeFiles/cnpy_lib.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=46,47 "Built target task2_operator_consistency"
+.PHONY : CMakeFiles/task2_operator_consistency.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/task2_operator_consistency.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 37
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task2_operator_consistency.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
+.PHONY : CMakeFiles/task2_operator_consistency.dir/rule
+
+# Convenience name for target.
+task2_operator_consistency: CMakeFiles/task2_operator_consistency.dir/rule
+.PHONY : task2_operator_consistency
+
+# clean rule for target.
+CMakeFiles/task2_operator_consistency.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/clean
+.PHONY : CMakeFiles/task2_operator_consistency.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.

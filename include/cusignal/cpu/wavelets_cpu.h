@@ -15,6 +15,11 @@ cusignal::core::HostArray<std::complex<float>> morlet(
     float s = 1.0f,
     bool complete = true);
 
+cusignal::core::HostArray<float> qmoflet(
+    const cusignal::core::HostArray<float>& hk);
+
+cusignal::core::HostArray<float> cwtlet(int M);
+
 template <typename T>
 cusignal::core::HostArray<T> cwt(
     const cusignal::core::HostArray<float>& data,
@@ -24,4 +29,3 @@ cusignal::core::HostArray<T> cwt(
 }  // namespace wavelets
 }  // namespace cpu
 }  // namespace cusignal
-

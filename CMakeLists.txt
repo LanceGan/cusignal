@@ -83,3 +83,6 @@ target_link_libraries(task2_feature_cpu PRIVATE cuSignal_cpu_core cnpy_lib)
 
 add_executable(task1_operator_consistency tests/task1_operator_consistency.cpp)
 target_link_libraries(task1_operator_consistency PRIVATE cuSignal_core cuSignal_cpu_core cnpy_lib CUDA::cudart CUDA::cufft)
+
+add_executable(task2_operator_consistency tests/task2_operator_consistency.cpp)
+target_link_libraries(task2_operator_consistency PRIVATE cuSignal_core cuSignal_cpu_core cnpy_lib CUDA::cudart CUDA::cufft)

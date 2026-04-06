@@ -4,6 +4,7 @@
 #include <cmath>
 #include <complex>
 #include <functional>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -49,6 +50,21 @@ cusignal::core::HostArray<std::complex<float>> morlet(
         out[static_cast<size_t>(i)] = temp * std::exp(-0.5f * x * x) * std::pow(kPi, -0.25f);
     }
     return to_host_array_1d(out);
+}
+
+cusignal::core::HostArray<float> qmoflet(
+    const cusignal::core::HostArray<float>& hk) {
+    std::vector<float> out(hk.size(), 0.0f);
+    for (size_t i = 0; i < hk.size(); ++i) {
+        const float sign = (i % 2 == 0) ? 1.0f : -1.0f;
+        out[i] = hk[hk.size() - 1 - i] * sign;
+    }
+    return to_host_array_1d(out);
+}
+
+cusignal::core::HostArray<float> cwtlet(int M) {
+    (void)M;
+    throw std::runtime_error("cwtlet is not implemented in the original cusignal wavelets module.");
 }
 
 template <typename T>
