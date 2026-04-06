@@ -26,13 +26,13 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 56,
+				"line" : 62,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 57,
+				"line" : 63,
 				"parent" : 0
 			},
 			{
@@ -91,6 +91,10 @@
 	[
 		{
 			"backtrace" : 2,
+			"id" : "cuSignal_cpu_core::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 2,
 			"id" : "cnpy_lib::@6890427a1f51a3e7e1df"
 		}
 	],
@@ -106,6 +110,11 @@
 			{
 				"fragment" : "",
 				"role" : "flags"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "libcuSignal_cpu_core.a",
+				"role" : "libraries"
 			},
 			{
 				"backtrace" : 2,

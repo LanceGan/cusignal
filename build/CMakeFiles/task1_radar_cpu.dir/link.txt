@@ -1,1 +1,1 @@
-/usr/bin/g++-10 -g CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o -o task1_radar_cpu  libcnpy_lib.a /usr/lib/x86_64-linux-gnu/libz.so 
+/usr/bin/g++-10 -g CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o -o task1_radar_cpu  libcuSignal_cpu_core.a libcnpy_lib.a /usr/lib/x86_64-linux-gnu/libz.so 

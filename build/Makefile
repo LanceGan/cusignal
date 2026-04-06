@@ -130,6 +130,19 @@ cuSignal_core/fast:
 .PHONY : cuSignal_core/fast
 
 #=============================================================================
+# Target rules for targets named cuSignal_cpu_core
+
+# Build rule for target.
+cuSignal_cpu_core: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 cuSignal_cpu_core
+.PHONY : cuSignal_cpu_core
+
+# fast build rule for target.
+cuSignal_cpu_core/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/build
+.PHONY : cuSignal_cpu_core/fast
+
+#=============================================================================
 # Target rules for targets named cnpy_lib
 
 # Build rule for target.
@@ -493,6 +506,102 @@ src/radartools/pulse_doppler.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.s
 .PHONY : src/radartools/pulse_doppler.cu.s
 
+src/radartools_cpu/ambgfun.o: src/radartools_cpu/ambgfun.cpp.o
+.PHONY : src/radartools_cpu/ambgfun.o
+
+# target to build an object file
+src/radartools_cpu/ambgfun.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o
+.PHONY : src/radartools_cpu/ambgfun.cpp.o
+
+src/radartools_cpu/ambgfun.i: src/radartools_cpu/ambgfun.cpp.i
+.PHONY : src/radartools_cpu/ambgfun.i
+
+# target to preprocess a source file
+src/radartools_cpu/ambgfun.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.i
+.PHONY : src/radartools_cpu/ambgfun.cpp.i
+
+src/radartools_cpu/ambgfun.s: src/radartools_cpu/ambgfun.cpp.s
+.PHONY : src/radartools_cpu/ambgfun.s
+
+# target to generate assembly for a file
+src/radartools_cpu/ambgfun.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.s
+.PHONY : src/radartools_cpu/ambgfun.cpp.s
+
+src/radartools_cpu/ca_cfar.o: src/radartools_cpu/ca_cfar.cpp.o
+.PHONY : src/radartools_cpu/ca_cfar.o
+
+# target to build an object file
+src/radartools_cpu/ca_cfar.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o
+.PHONY : src/radartools_cpu/ca_cfar.cpp.o
+
+src/radartools_cpu/ca_cfar.i: src/radartools_cpu/ca_cfar.cpp.i
+.PHONY : src/radartools_cpu/ca_cfar.i
+
+# target to preprocess a source file
+src/radartools_cpu/ca_cfar.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.i
+.PHONY : src/radartools_cpu/ca_cfar.cpp.i
+
+src/radartools_cpu/ca_cfar.s: src/radartools_cpu/ca_cfar.cpp.s
+.PHONY : src/radartools_cpu/ca_cfar.s
+
+# target to generate assembly for a file
+src/radartools_cpu/ca_cfar.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.s
+.PHONY : src/radartools_cpu/ca_cfar.cpp.s
+
+src/radartools_cpu/pulse_compression.o: src/radartools_cpu/pulse_compression.cpp.o
+.PHONY : src/radartools_cpu/pulse_compression.o
+
+# target to build an object file
+src/radartools_cpu/pulse_compression.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o
+.PHONY : src/radartools_cpu/pulse_compression.cpp.o
+
+src/radartools_cpu/pulse_compression.i: src/radartools_cpu/pulse_compression.cpp.i
+.PHONY : src/radartools_cpu/pulse_compression.i
+
+# target to preprocess a source file
+src/radartools_cpu/pulse_compression.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.i
+.PHONY : src/radartools_cpu/pulse_compression.cpp.i
+
+src/radartools_cpu/pulse_compression.s: src/radartools_cpu/pulse_compression.cpp.s
+.PHONY : src/radartools_cpu/pulse_compression.s
+
+# target to generate assembly for a file
+src/radartools_cpu/pulse_compression.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.s
+.PHONY : src/radartools_cpu/pulse_compression.cpp.s
+
+src/radartools_cpu/pulse_doppler.o: src/radartools_cpu/pulse_doppler.cpp.o
+.PHONY : src/radartools_cpu/pulse_doppler.o
+
+# target to build an object file
+src/radartools_cpu/pulse_doppler.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o
+.PHONY : src/radartools_cpu/pulse_doppler.cpp.o
+
+src/radartools_cpu/pulse_doppler.i: src/radartools_cpu/pulse_doppler.cpp.i
+.PHONY : src/radartools_cpu/pulse_doppler.i
+
+# target to preprocess a source file
+src/radartools_cpu/pulse_doppler.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.i
+.PHONY : src/radartools_cpu/pulse_doppler.cpp.i
+
+src/radartools_cpu/pulse_doppler.s: src/radartools_cpu/pulse_doppler.cpp.s
+.PHONY : src/radartools_cpu/pulse_doppler.s
+
+# target to generate assembly for a file
+src/radartools_cpu/pulse_doppler.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.s
+.PHONY : src/radartools_cpu/pulse_doppler.cpp.s
+
 src/spectral/spectral.o: src/spectral/spectral.cu.o
 .PHONY : src/spectral/spectral.o
 
@@ -623,6 +732,7 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... cnpy_lib"
 	@echo "... cuSignal_core"
+	@echo "... cuSignal_cpu_core"
 	@echo "... task1_radar"
 	@echo "... task1_radar_cpu"
 	@echo "... task2_feature"
@@ -665,6 +775,18 @@ help:
 	@echo "... src/radartools/pulse_doppler.o"
 	@echo "... src/radartools/pulse_doppler.i"
 	@echo "... src/radartools/pulse_doppler.s"
+	@echo "... src/radartools_cpu/ambgfun.o"
+	@echo "... src/radartools_cpu/ambgfun.i"
+	@echo "... src/radartools_cpu/ambgfun.s"
+	@echo "... src/radartools_cpu/ca_cfar.o"
+	@echo "... src/radartools_cpu/ca_cfar.i"
+	@echo "... src/radartools_cpu/ca_cfar.s"
+	@echo "... src/radartools_cpu/pulse_compression.o"
+	@echo "... src/radartools_cpu/pulse_compression.i"
+	@echo "... src/radartools_cpu/pulse_compression.s"
+	@echo "... src/radartools_cpu/pulse_doppler.o"
+	@echo "... src/radartools_cpu/pulse_doppler.i"
+	@echo "... src/radartools_cpu/pulse_doppler.s"
 	@echo "... src/spectral/spectral.o"
 	@echo "... src/spectral/spectral.i"
 	@echo "... src/spectral/spectral.s"

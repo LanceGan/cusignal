@@ -53,6 +53,7 @@ set(CMAKE_MAKEFILE_PRODUCTS
 # Dependency information for all targets:
 set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/cuSignal_core.dir/DependInfo.cmake"
+  "CMakeFiles/cuSignal_cpu_core.dir/DependInfo.cmake"
   "CMakeFiles/cnpy_lib.dir/DependInfo.cmake"
   "CMakeFiles/task1_radar.dir/DependInfo.cmake"
   "CMakeFiles/task1_radar_cpu.dir/DependInfo.cmake"

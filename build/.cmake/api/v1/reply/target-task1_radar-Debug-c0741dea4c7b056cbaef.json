@@ -2,7 +2,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "task2_feature"
+			"path" : "task1_radar"
 		}
 	],
 	"backtrace" : 1,
@@ -103,7 +103,7 @@
 			"id" : "cnpy_lib::@6890427a1f51a3e7e1df"
 		}
 	],
-	"id" : "task2_feature::@6890427a1f51a3e7e1df",
+	"id" : "task1_radar::@6890427a1f51a3e7e1df",
 	"link" : 
 	{
 		"commandFragments" : 
@@ -144,12 +144,12 @@
 			},
 			{
 				"backtrace" : 2,
-				"fragment" : "/usr/local/cuda-11.7/lib64/libcudart.so",
+				"fragment" : "/usr/local/cuda-11.7/lib64/libcufft.so",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 2,
-				"fragment" : "/usr/local/cuda-11.7/lib64/libcufft.so",
+				"fragment" : "/usr/local/cuda-11.7/lib64/libcudart.so",
 				"role" : "libraries"
 			},
 			{
@@ -179,8 +179,8 @@
 		],
 		"language" : "CXX"
 	},
-	"name" : "task2_feature",
-	"nameOnDisk" : "task2_feature",
+	"name" : "task1_radar",
+	"nameOnDisk" : "task1_radar",
 	"paths" : 
 	{
 		"build" : ".",
@@ -201,7 +201,7 @@
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
-			"path" : "apps/task2_feature.cpp",
+			"path" : "apps/task1_radar.cpp",
 			"sourceGroupIndex" : 0
 		}
 	],

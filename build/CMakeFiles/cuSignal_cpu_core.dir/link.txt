@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcuSignal_cpu_core.a CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o
+/usr/bin/ranlib libcuSignal_cpu_core.a

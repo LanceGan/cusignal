@@ -71,6 +71,26 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_compression.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_compression.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_doppler.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_doppler.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ca_cfar.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ca_cfar.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ambgfun.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ambgfun.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp"
 },

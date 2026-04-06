@@ -92,6 +92,7 @@ task1_radar_cpu_EXTERNAL_OBJECTS =
 
 task1_radar_cpu: CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o
 task1_radar_cpu: CMakeFiles/task1_radar_cpu.dir/build.make
+task1_radar_cpu: libcuSignal_cpu_core.a
 task1_radar_cpu: libcnpy_lib.a
 task1_radar_cpu: /usr/lib/x86_64-linux-gnu/libz.so
 task1_radar_cpu: CMakeFiles/task1_radar_cpu.dir/link.txt
