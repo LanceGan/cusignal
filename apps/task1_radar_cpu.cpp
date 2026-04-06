@@ -5,16 +5,15 @@
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
-#include <string>
 #include <vector>
 
 #include "cnpy.h"
+#include "cusignal/core/host_array.h"
+#include "cusignal/radartools_cpu.h"
 
 namespace {
 
 using Complex = std::complex<float>;
-
-constexpr float kPi = 3.14159265358979323846f;
 
 std::vector<int> apply_nms(const std::vector<uint8_t>& mask, const std::vector<float>& power, int cluster_tol) {
     std::vector<int> target_indices;
@@ -90,119 +89,6 @@ std::vector<Complex> to_complex_vector(const Complex* data, size_t count) {
     return out;
 }
 
-std::vector<Complex> pulse_compression_cpu(
-    const std::vector<Complex>& echo,
-    const std::vector<Complex>& waveform,
-    int num_pulses,
-    int samples_per_pulse) {
-    const int waveform_len = static_cast<int>(waveform.size());
-    std::vector<Complex> out(static_cast<size_t>(num_pulses) * samples_per_pulse, Complex(0.0f, 0.0f));
-
-    for (int pulse = 0; pulse < num_pulses; ++pulse) {
-        const int row_offset = pulse * samples_per_pulse;
-        for (int sample = 0; sample < samples_per_pulse; ++sample) {
-            Complex acc(0.0f, 0.0f);
-            for (int tap = 0; tap < waveform_len; ++tap) {
-                const int echo_idx = row_offset + ((sample + tap) % samples_per_pulse);
-                acc += echo[echo_idx] * std::conj(waveform[tap]);
-            }
-            out[row_offset + sample] = acc;
-        }
-    }
-
-    return out;
-}
-
-float window_value(const std::string& window, int index, int num_pulses) {
-    if (window == "hamming") {
-        return 0.54f - 0.46f * std::cos((2.0f * kPi * index) / num_pulses);
-    }
-    if (window == "hann" || window == "hanning") {
-        return 0.5f - 0.5f * std::cos((2.0f * kPi * index) / num_pulses);
-    }
-    if (window == "blackman") {
-        const float phase = (2.0f * kPi * index) / num_pulses;
-        return 0.42f - 0.5f * std::cos(phase) + 0.08f * std::cos(2.0f * phase);
-    }
-    return 1.0f;
-}
-
-std::vector<Complex> pulse_doppler_cpu(
-    const std::vector<Complex>& compressed,
-    int num_pulses,
-    int samples_per_pulse,
-    const std::string& window) {
-    std::vector<Complex> out(static_cast<size_t>(num_pulses) * samples_per_pulse, Complex(0.0f, 0.0f));
-
-    for (int sample = 0; sample < samples_per_pulse; ++sample) {
-        for (int freq_bin = 0; freq_bin < num_pulses; ++freq_bin) {
-            Complex acc(0.0f, 0.0f);
-            for (int pulse = 0; pulse < num_pulses; ++pulse) {
-                const float w = window_value(window, pulse, num_pulses);
-                const float angle = -2.0f * kPi * freq_bin * pulse / num_pulses;
-                const Complex twiddle(std::cos(angle), std::sin(angle));
-                acc += compressed[pulse * samples_per_pulse + sample] * w * twiddle;
-            }
-            out[freq_bin * samples_per_pulse + sample] = acc;
-        }
-    }
-
-    return out;
-}
-
-std::pair<std::vector<float>, std::vector<uint8_t>> ca_cfar_cpu(
-    const std::vector<float>& signal,
-    int num_guard_cells,
-    int num_train_cells,
-    float pfa) {
-    const int size = static_cast<int>(signal.size());
-    const int margin = num_guard_cells + num_train_cells;
-    const int train_count = 2 * num_train_cells;
-    const float alpha = train_count * (std::pow(pfa, -1.0f / train_count) - 1.0f);
-
-    std::vector<float> threshold(size, 1e30f);
-    std::vector<uint8_t> mask(size, 0);
-
-    for (int index = margin; index < size - margin; ++index) {
-        float sum = 0.0f;
-        for (int offset = 1; offset <= num_train_cells; ++offset) {
-            sum += signal[index - num_guard_cells - offset];
-            sum += signal[index + num_guard_cells + offset];
-        }
-        threshold[index] = (sum / train_count) * alpha;
-        mask[index] = signal[index] > threshold[index] ? 1 : 0;
-    }
-
-    return {threshold, mask};
-}
-
-std::vector<Complex> ambgfun_cpu(const std::vector<Complex>& waveform) {
-    const int n = static_cast<int>(waveform.size());
-    const int num_delays = 2 * n - 1;
-    std::vector<Complex> out(static_cast<size_t>(n) * num_delays, Complex(0.0f, 0.0f));
-
-    for (int tau_idx = 0; tau_idx < num_delays; ++tau_idx) {
-        const int tau = tau_idx - (n - 1);
-        for (int doppler = 0; doppler < n; ++doppler) {
-            Complex acc(0.0f, 0.0f);
-            for (int sample = 0; sample < n; ++sample) {
-                const int shifted = sample - tau;
-                if (shifted < 0 || shifted >= n) {
-                    continue;
-                }
-                const Complex lagged = waveform[sample] * std::conj(waveform[shifted]);
-                const float angle = -2.0f * kPi * doppler * sample / n;
-                const Complex twiddle(std::cos(angle), std::sin(angle));
-                acc += lagged * twiddle;
-            }
-            const int shifted_doppler = (doppler + n / 2) % n;
-            out[shifted_doppler * num_delays + tau_idx] = acc;
-        }
-    }
-
-    return out;
-}
-
 }  // namespace
 
 int main() {
@@ -231,15 +117,25 @@ int main() {
     const std::vector<Complex> doppler_gt = to_complex_vector(arr_doppler_gt.data<Complex>(), total_elements);
     const std::vector<float> cfar_gt(arr_cfar_gt.data<float>(), arr_cfar_gt.data<float>() + samples_per_pulse);
 
+    cusignal::core::HostArray<Complex> echo_array(
+        std::vector<size_t>{static_cast<size_t>(num_pulses), static_cast<size_t>(samples_per_pulse)});
+    cusignal::core::HostArray<Complex> waveform_array(std::vector<size_t>{static_cast<size_t>(waveform_len)});
+    echo_array.from_host(echo);
+    waveform_array.from_host(waveform);
+
     std::cout << "[2/5] CPU 脉冲压缩..." << std::endl;
     const auto pulse_start = std::chrono::steady_clock::now();
-    const std::vector<Complex> compressed = pulse_compression_cpu(echo, waveform, num_pulses, samples_per_pulse);
+    auto compressed_array = cusignal::cpu::radartools::pulse_compression(echo_array, waveform_array);
     const auto pulse_end = std::chrono::steady_clock::now();
+    std::vector<Complex> compressed;
+    compressed_array.to_host(compressed);
 
     std::cout << "[3/5] CPU 多普勒处理..." << std::endl;
     const auto doppler_start = std::chrono::steady_clock::now();
-    const std::vector<Complex> doppler = pulse_doppler_cpu(compressed, num_pulses, samples_per_pulse, "hamming");
+    auto doppler_array = cusignal::cpu::radartools::pulse_doppler(compressed_array, "hamming");
     const auto doppler_end = std::chrono::steady_clock::now();
+    std::vector<Complex> doppler;
+    doppler_array.to_host(doppler);
 
     std::vector<float> power_matrix(total_elements, 0.0f);
     int target_doppler_bin = 0;
@@ -262,15 +158,24 @@ int main() {
     }
 
     std::cout << "[4/5] CPU CA-CFAR + NMS..." << std::endl;
+    cusignal::core::HostArray<float> signal_array(std::vector<size_t>{static_cast<size_t>(samples_per_pulse)});
+    signal_array.from_host(signal_to_detect);
     const auto cfar_start = std::chrono::steady_clock::now();
-    const auto [cfar_threshold, cfar_mask] = ca_cfar_cpu(signal_to_detect, num_guard_cells, num_train_cells, pfa);
-    const std::vector<int> final_targets = apply_nms(cfar_mask, signal_to_detect, waveform_len / 2);
+    auto [cfar_threshold_array, cfar_mask_array] = cusignal::cpu::radartools::ca_cfar(
+        signal_array, num_guard_cells, num_train_cells, pfa);
     const auto cfar_end = std::chrono::steady_clock::now();
+    std::vector<float> cfar_threshold;
+    std::vector<uint8_t> cfar_mask;
+    cfar_threshold_array.to_host(cfar_threshold);
+    cfar_mask_array.to_host(cfar_mask);
+    const std::vector<int> final_targets = apply_nms(cfar_mask, signal_to_detect, waveform_len / 2);
 
     std::cout << "[5/5] CPU 模糊函数..." << std::endl;
     const auto ambg_start = std::chrono::steady_clock::now();
-    const std::vector<Complex> ambg = ambgfun_cpu(waveform);
+    auto ambg_array = cusignal::cpu::radartools::ambgfun(waveform_array);
     const auto ambg_end = std::chrono::steady_clock::now();
+    std::vector<Complex> ambg;
+    ambg_array.to_host(ambg);
 
     const double rmse_pc = calc_rmse_complex(compressed, pc_gt);
     const double rmse_doppler = calc_rmse_complex(doppler, doppler_gt);

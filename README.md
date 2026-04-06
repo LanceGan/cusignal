@@ -5,7 +5,7 @@ Ubuntu22.04+RTX3060
 //创建环境
 conda create -n cusignal python=3.9
 //安装cusignal和cupy
-conda install -c rapidsai-nightly -c conda-forge -c nvidia     cusignal python=3.9 cudatoolkit=11.7
+conda install -c rapidsai-nightly -c conda-forge -c nvidia   cusignal python=3.9 cudatoolkit=11.7
 ```
 ## 任务一 雷达目标检测与多普勒分析算法
 + 波形还是用的python数据，想办法重新弄

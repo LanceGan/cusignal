@@ -2,6 +2,7 @@
 #include "cusignal/core/device_array.h"
 
 namespace cusignal {
+namespace gpu {
 namespace utility {
 
 // 注入特定频率的高频干扰噪声
@@ -12,4 +13,5 @@ void add_noise(
     float noise_freq);
 
 } // namespace utility
+} // namespace gpu
 } // namespace cusignal

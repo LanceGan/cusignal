@@ -6,6 +6,7 @@
 #include <cmath>
 
 namespace cusignal {
+namespace gpu {
 namespace radartools {
 
 // ==========================================
@@ -227,4 +228,5 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_compression(
 }
 
 } // namespace radartools
+} // namespace gpu
 } // namespace cusignal

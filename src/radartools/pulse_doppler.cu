@@ -7,6 +7,7 @@
 #include <cctype>
 
 namespace cusignal {
+namespace gpu {
 namespace radartools {
 
 #define PI 3.14159265358979323846f
@@ -155,4 +156,5 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
 }
 
 } // namespace radartools
+} // namespace gpu
 } // namespace cusignal

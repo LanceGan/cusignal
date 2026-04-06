@@ -5,6 +5,7 @@
 #include <utility>
 
 namespace cusignal {
+namespace gpu {
 namespace filtering {
 
 // ==========================================
@@ -561,4 +562,5 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
 }
 
 } // namespace filtering
+} // namespace gpu
 } // namespace cusignal

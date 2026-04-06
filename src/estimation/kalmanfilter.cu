@@ -3,6 +3,7 @@
 #include <iostream>
 
 namespace cusignal {
+namespace gpu {
 namespace estimation {
 
 // 辅助函数：生成批量的单位矩阵 (Identity)
@@ -167,4 +168,5 @@ void KalmanFilter::update(
 }
 
 } // namespace estimation
+} // namespace gpu
 } // namespace cusignal

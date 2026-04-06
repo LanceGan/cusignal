@@ -5,6 +5,7 @@
 #include <string>
 
 namespace cusignal {
+namespace gpu {
 namespace spectral {
 
 // 1. spectrogram (时频分析 / 声谱图)
@@ -95,4 +96,5 @@ std::tuple<float, float> vectorstrength(
     float period);
 
 } // namespace spectral
+} // namespace gpu
 } // namespace cusignal

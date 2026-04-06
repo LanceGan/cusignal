@@ -2,6 +2,7 @@
 #include <cmath>
 
 namespace cusignal {
+namespace gpu {
 namespace waveforms {
 
 // ==========================================
@@ -152,4 +153,5 @@ cusignal::core::DeviceArray<float> unit_pulse(int num_samples, int target_idx)
 }
 
 } // namespace waveforms
+} // namespace gpu
 } // namespace cusignal

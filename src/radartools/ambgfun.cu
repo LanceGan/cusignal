@@ -7,6 +7,7 @@
 #include <cctype>
 
 namespace cusignal {
+namespace gpu {
 namespace radartools {
 
 // 辅助函数：字符串转小写
@@ -139,4 +140,5 @@ cusignal::core::DeviceArray<cuFloatComplex> ambgfun(
 }
 
 } // namespace radartools
+} // namespace gpu
 } // namespace cusignal

@@ -2,6 +2,7 @@
 #include "cusignal/core/device_array.h"
 
 namespace cusignal {
+namespace gpu {
 namespace waveforms {
 
 // 1.线性调频信号 (Chirp)
@@ -38,4 +39,5 @@ cusignal::core::DeviceArray<float> unit_pulse(
     int idx = 0); // 默认在第 0 个点产生冲激
 
 } // namespace waveforms
+} // namespace gpu
 } // namespace cusignal

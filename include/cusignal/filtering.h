@@ -4,6 +4,7 @@
 #include <utility> // 用于 std::pair
 
 namespace cusignal {
+namespace gpu {
 namespace filtering {
 
 // ==========================================
@@ -92,4 +93,5 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     const std::string& domain = "time");
 
 } // namespace filtering
+} // namespace gpu
 } // namespace cusignal

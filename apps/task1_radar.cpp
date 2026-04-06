@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iomanip>
 #include <algorithm>
+#include <chrono>
 #include <cstdint> 
 #include "cnpy.h"
 #include <cuComplex.h>
@@ -112,6 +113,7 @@ int main() {
     // 3. GPU 阶段一：二维频域矩阵狂飙
     // ==========================================
     std::cout << "[2/5] 启动 GPU 算子 1: 脉冲压缩..." << std::endl;
+    const auto pulse_start = std::chrono::steady_clock::now();
     // 【全新架构】：显式声明二维结构，唤醒 DeviceArray 维度记忆
     cusignal::core::DeviceArray<cuFloatComplex> d_echo(std::vector<size_t>{(size_t)num_pulses, (size_t)samples_per_pulse});
     cusignal::core::DeviceArray<cuFloatComplex> d_wf(std::vector<size_t>{(size_t)waveform_len});
@@ -120,10 +122,13 @@ int main() {
     d_wf.to_device(h_wf);
 
     // 【全新接口】：告别外部传参，函数式完美调用，移动语义零拷贝返回！
-    auto d_pc_out = cusignal::radartools::pulse_compression(d_echo, d_wf);
+    auto d_pc_out = cusignal::gpu::radartools::pulse_compression(d_echo, d_wf);
+    const auto pulse_end = std::chrono::steady_clock::now();
 
     std::cout << "[3/5] 启动 GPU 算子 2: 脉冲多普勒处理..." << std::endl;
-    auto d_doppler_out = cusignal::radartools::pulse_doppler(d_pc_out, "hamming");
+    const auto doppler_start = std::chrono::steady_clock::now();
+    auto d_doppler_out = cusignal::gpu::radartools::pulse_doppler(d_pc_out, "hamming");
+    const auto doppler_end = std::chrono::steady_clock::now();
 
     // ==========================================
     // 4. CPU 阶段：调度与逻辑判断 (寻找最强通道)
@@ -161,10 +166,11 @@ int main() {
     // 5.1 GPU 阶段二：恒虚警检测
     // ==========================================
     std::cout << "[5/5] 启动 GPU 算子 3: CA-CFAR 动态滑窗检测..." << std::endl;
+    const auto cfar_start = std::chrono::steady_clock::now();
     cusignal::core::DeviceArray<float> d_signal_to_detect(std::vector<size_t>{(size_t)samples_per_pulse});
     d_signal_to_detect.to_device(h_signal_to_detect);//搬运到GPU
 
-    auto [d_cfar_thresh_out, d_cfar_mask] = cusignal::radartools::ca_cfar(d_signal_to_detect, num_guard_cells, num_train_cells, pfa);
+    auto [d_cfar_thresh_out, d_cfar_mask] = cusignal::gpu::radartools::ca_cfar(d_signal_to_detect, num_guard_cells, num_train_cells, pfa);
 
     std::vector<float> h_cfar_out(samples_per_pulse);
     d_cfar_thresh_out.to_host(h_cfar_out);
@@ -177,6 +183,7 @@ int main() {
     // ==========================================
     int cluster_tol = waveform_len / 2;
     std::vector<int> final_targets = apply_nms(h_cfar_mask, h_signal_to_detect, cluster_tol);
+    const auto cfar_end = std::chrono::steady_clock::now();
     std::cout << "   >> [雷达警报] NMS 目标凝聚完成，检测到目标数量: " << final_targets.size() << std::endl;
     for (int t_idx : final_targets) {
         // 假设采样率 50MHz
@@ -187,8 +194,9 @@ int main() {
     // 5.3 GPU 阶段三：模糊函数 (Ambiguity Function) 评估
     // ==========================================
     std::cout << "[5.5/6] 启动 GPU 算子 4: 模糊函数 (AF) 评估计算..." << std::endl;
+    const auto ambg_start = std::chrono::steady_clock::now();
     // 【全新接口】：极简调用，动态 NMS 数组申请在内部完成
-    auto d_ambg_out = cusignal::radartools::ambgfun(d_wf);
+    auto d_ambg_out = cusignal::gpu::radartools::ambgfun(d_wf);
 
     int total_ambg_elements = d_ambg_out.size();
     std::vector<cuFloatComplex> h_ambg_out(total_ambg_elements);
@@ -199,6 +207,7 @@ int main() {
         float mag = cuCabsf(h_ambg_out[i]);
         ambg_db[i] = mag; 
     }
+    const auto ambg_end = std::chrono::steady_clock::now();
 
     // ==========================================
     // 6. 终极对账结果打印
@@ -209,6 +218,11 @@ int main() {
     double rmse_pc = calc_rmse_complex(h_pc_out, h_pc_gt, total_elements);
     double rmse_doppler = calc_rmse_complex(h_doppler_out, h_doppler_gt, total_elements);
     double rmse_cfar = calc_rmse_cfar(h_cfar_out, h_cfar_gt, samples_per_pulse, margin);
+
+    const auto pulse_ms = std::chrono::duration_cast<std::chrono::milliseconds>(pulse_end - pulse_start).count();
+    const auto doppler_ms = std::chrono::duration_cast<std::chrono::milliseconds>(doppler_end - doppler_start).count();
+    const auto cfar_ms = std::chrono::duration_cast<std::chrono::milliseconds>(cfar_end - cfar_start).count();
+    const auto ambg_ms = std::chrono::duration_cast<std::chrono::milliseconds>(ambg_end - ambg_start).count();
 
     std::cout << "\n================ 🏆 任务一: 终极通关报告 🏆 ================" << std::endl;
     std::cout << std::fixed << std::setprecision(8);
@@ -223,6 +237,26 @@ int main() {
     std::cout << "   - 锁定目标通道: 行索引 [" << target_doppler_bin << "]" << std::endl;
     std::cout << "   - 精度对齐 (RMSE): " << rmse_cfar << "  " << (rmse_cfar < 1e-4 ? "✅ PASS" : "❌ FAIL") << std::endl;
     std::cout << "==============================================================" << std::endl;
+
+    std::cout << "\n================ GPU 对账报告 ================" << std::endl;
+    std::cout << "脉冲压缩 RMSE: " << rmse_pc << std::endl;
+    std::cout << "多普勒处理 RMSE: " << rmse_doppler << std::endl;
+    std::cout << "CA-CFAR RMSE: " << rmse_cfar << std::endl;
+    std::cout << "目标通道索引: " << target_doppler_bin << std::endl;
+    std::cout << "检测目标数量: " << final_targets.size() << std::endl;
+    for (int target_index : final_targets) {
+        std::cout << "  - 距离索引: " << target_index
+                  << " | 物理距离: " << target_index * (3e8 / (2 * 50e6))
+                  << " 米" << std::endl;
+    }
+    std::cout << "=============================================" << std::endl;
+
+    std::cout << "\nGPU 耗时统计(ms):"
+              << " pulse_compression=" << pulse_ms
+              << ", pulse_doppler=" << doppler_ms
+              << ", ca_cfar+nms=" << cfar_ms
+              << ", ambgfun=" << ambg_ms
+              << std::endl;
 
     // ==========================================
     // 7. C++ 算力结果导出 (供 Python 渲染，完美对齐基线 4 图)

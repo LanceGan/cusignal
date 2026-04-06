@@ -1,6 +1,6 @@
 # 任务一 GPU/CPU 对比报告
 
-- 生成时间: `2026-04-05 21:29:19`
+- 生成时间: `2026-04-06 10:08:52`
 - 仓库根目录: `/home/lancegan/Datas/Codes/Python/cusignal`
 - 报告文件: `/home/lancegan/Datas/Codes/Python/cusignal/tests/task1_comparison_report.md`
 
@@ -8,23 +8,23 @@
 
 | 版本 | 状态 | 退出码 | 进程总耗时(s) | 备注 |
 | --- | --- | ---: | ---: | --- |
-| GPU | passed | 0 | 0.432 | - |
-| CPU | passed | 0 | 18.522 | - |
+| GPU | passed | 0 | 0.482 | - |
+| CPU | passed | 0 | 18.861 | - |
 
 ## 2. 应用程序输出指标
 
 | 指标 | GPU | CPU |
 | --- | ---: | ---: |
-| 进程总耗时(s) | 0.43169588 | 18.52196773 |
+| 进程总耗时(s) | 0.48171328 | 18.86137323 |
 | 脉冲压缩 RMSE | 0.00000166 | 0.00000319 |
 | 多普勒处理 RMSE | 0.00001027 | 0.00021765 |
 | CA-CFAR RMSE | 0.00000093 | 0.00000160 |
 | 目标通道索引 | 21 | 21 |
 | 检测目标数量 | 2 | 2 |
-| pulse_compression 耗时(ms) | 280 | 7259 |
-| pulse_doppler 耗时(ms) | 1 | 1229 |
+| pulse_compression 耗时(ms) | 333 | 7534 |
+| pulse_doppler 耗时(ms) | 0 | 1202 |
 | ca_cfar+nms 耗时(ms) | 0 | 0 |
-| ambgfun 耗时(ms) | 9 | 9968 |
+| ambgfun 耗时(ms) | 9 | 10011 |
 
 ## 3. 检测结果对比
 
@@ -55,7 +55,7 @@
 - CPU 版本成功运行。
 - GPU/CPU 检测目标通道和最终检测索引一致。
 - 已比较 6 组导出数据，当前最大绝对差出现在 doppler_power_matrix，值为 32.50000000。
-- 按应用输出统计的 CPU/GPU 速度比: pulse_compression≈25.93x, pulse_doppler≈1229.00x, ambgfun≈1107.56x。
+- 按应用输出统计的 CPU/GPU 速度比: pulse_compression≈22.62x, ambgfun≈1112.33x。
 
 ## 6. 原始程序输出
 
@@ -96,7 +96,7 @@ CA-CFAR RMSE: 0.00000093
   - 距离索引: 4536 | 物理距离: 13608.00000000 米
 =============================================
 
-GPU 耗时统计(ms): pulse_compression=280, pulse_doppler=1, ca_cfar+nms=0, ambgfun=9
+GPU 耗时统计(ms): pulse_compression=333, pulse_doppler=0, ca_cfar+nms=0, ambgfun=9
 
 [6/6] 正在导出 C++ 计算结果为 .npy 文件...
 >> 💾 完美对齐的雷达数据已成功导出！
@@ -123,7 +123,7 @@ CA-CFAR RMSE: 0.00000160
   - 距离索引: 4536 | 物理距离: 13608.00000000 米
 =============================================
 
-CPU 耗时统计(ms): pulse_compression=7259, pulse_doppler=1229, ca_cfar+nms=0, ambgfun=9968
+CPU 耗时统计(ms): pulse_compression=7534, pulse_doppler=1202, ca_cfar+nms=0, ambgfun=10011
 
 导出 CPU 结果...
 ```

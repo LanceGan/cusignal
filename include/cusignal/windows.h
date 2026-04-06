@@ -3,6 +3,7 @@
 #include <vector>
 
 namespace cusignal {
+namespace gpu {
 namespace windows {
 
 // 核心母体：广义余弦窗
@@ -28,4 +29,5 @@ cusignal::core::DeviceArray<float> parzen(int M, bool sym = true);
 cusignal::core::DeviceArray<float> triang(int M, bool sym = true);
 
 } // namespace windows
+} // namespace gpu
 } // namespace cusignal

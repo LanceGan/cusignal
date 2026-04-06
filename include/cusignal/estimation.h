@@ -3,6 +3,7 @@
 #include <memory>
 
 namespace cusignal {
+namespace gpu {
 namespace estimation {
 
 // 100% 对齐 cusignal.estimation.filters.KalmanFilter
@@ -43,4 +44,5 @@ public:
 };
 
 } // namespace estimation
+} // namespace gpu
 } // namespace cusignal

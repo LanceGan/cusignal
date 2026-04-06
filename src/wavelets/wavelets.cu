@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 namespace cusignal {
+namespace gpu {
 namespace wavelets {
 
 // ==========================================
@@ -139,4 +140,5 @@ cusignal::core::DeviceArray<float> cwtlet(int M) {
 }
 
 } // namespace wavelets
+} // namespace gpu
 } // namespace cusignal

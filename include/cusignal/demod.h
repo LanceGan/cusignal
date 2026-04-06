@@ -3,6 +3,7 @@
 #include <thrust/complex.h>
 
 namespace cusignal {
+namespace gpu {
 namespace demod {
 
 // ------------------------------------------
@@ -14,4 +15,5 @@ cusignal::core::DeviceArray<float> fm_demod(
     int axis = -1);
 
 } // namespace demod
+} // namespace gpu
 } // namespace cusignal

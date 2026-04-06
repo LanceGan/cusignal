@@ -2,6 +2,7 @@
 #include <cmath>
 
 namespace cusignal {
+namespace gpu {
 namespace utility {
 
 // 底层 CUDA Kernel：注入特定频率的干扰噪声
@@ -24,4 +25,5 @@ void add_noise(cusignal::core::DeviceArray<float>& sig, const cusignal::core::De
 }
 
 } // namespace utility
+} // namespace gpu
 } // namespace cusignal

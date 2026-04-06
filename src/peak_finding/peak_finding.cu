@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 namespace cusignal {
+namespace gpu {
 namespace peak_finding {
 
 // 定义用于底层的比较器枚举
@@ -161,4 +162,5 @@ cusignal::core::DeviceArray<int> argrelmax(
 }
 
 } // namespace peak_finding
+} // namespace gpu
 } // namespace cusignal

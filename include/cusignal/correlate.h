@@ -3,6 +3,7 @@
 #include <string>
 
 namespace cusignal {
+namespace gpu {
 namespace correlate {
 
 // 1. 1D 互相关
@@ -31,4 +32,5 @@ cusignal::core::DeviceArray<int> correlation_lags(
     const std::string& mode = "full");
 
 } // namespace correlate
+} // namespace gpu
 } // namespace cusignal

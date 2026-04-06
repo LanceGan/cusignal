@@ -2,6 +2,7 @@
 #include <cmath>
 
 namespace cusignal {
+namespace gpu {
 namespace bsplines {
 
 // ==========================================
@@ -95,4 +96,5 @@ cusignal::core::DeviceArray<float> gauss_spline(const cusignal::core::DeviceArra
 }
 
 } // namespace bsplines
+} // namespace gpu
 } // namespace cusignal

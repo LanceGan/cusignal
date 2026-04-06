@@ -4,6 +4,7 @@
 #include <functional>
 
 namespace cusignal {
+namespace gpu {
 namespace wavelets {
 
 // 1. cwt (连续小波变换)
@@ -29,4 +30,5 @@ cusignal::core::DeviceArray<float> qmoflet(
 cusignal::core::DeviceArray<float> cwtlet(int M);
 
 } // namespace wavelets
+} // namespace gpu
 } // namespace cusignal

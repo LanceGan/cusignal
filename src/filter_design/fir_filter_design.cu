@@ -6,16 +6,17 @@
 #include <iostream>
 
 namespace cusignal {
+namespace gpu {
 namespace filter_design {
 
 // ... [保留上一版中的 get_window, apply_window_kernel, scale_taps_kernel] ...
 
 cusignal::core::DeviceArray<float> get_window(const std::string& window, int M) {
-    if (window == "hamming") return cusignal::windows::hamming(M);
-    if (window == "hanning" || window == "hann") return cusignal::windows::hanning(M);
-    if (window == "blackman") return cusignal::windows::blackman(M);
-    if (window == "triang") return cusignal::windows::triang(M);
-    if (window == "parzen") return cusignal::windows::parzen(M);
+    if (window == "hamming") return cusignal::gpu::windows::hamming(M);
+    if (window == "hanning" || window == "hann") return cusignal::gpu::windows::hanning(M);
+    if (window == "blackman") return cusignal::gpu::windows::blackman(M);
+    if (window == "triang") return cusignal::gpu::windows::triang(M);
+    if (window == "parzen") return cusignal::gpu::windows::parzen(M);
     return cusignal::core::DeviceArray<float>(std::vector<size_t>{0});
 }
 
@@ -207,4 +208,5 @@ cusignal::core::DeviceArray<float> firwin2(
 }
 
 } // namespace filter_design
+} // namespace gpu
 } // namespace cusignal

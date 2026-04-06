@@ -4,6 +4,7 @@
 #include <vector>
 
 namespace cusignal {
+namespace gpu {
 namespace correlate {
 
 // ==========================================
@@ -183,4 +184,5 @@ cusignal::core::DeviceArray<int> correlation_lags(
 }
 
 } // namespace correlate
+} // namespace gpu
 } // namespace cusignal

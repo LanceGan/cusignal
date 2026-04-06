@@ -2,6 +2,7 @@
 #include "cusignal/core/device_array.h"
 
 namespace cusignal {
+namespace gpu {
 namespace bsplines {
 
 // 1. 三次 B 样条
@@ -21,4 +22,5 @@ cusignal::core::DeviceArray<float> gauss_spline(
     int n);
 
 } // namespace bsplines
+} // namespace gpu
 } // namespace cusignal

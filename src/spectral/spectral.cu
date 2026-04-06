@@ -4,6 +4,7 @@
 #include <cmath>
 
 namespace cusignal {
+namespace gpu {
 namespace spectral {
 
 // ==========================================
@@ -222,4 +223,5 @@ std::tuple<float, float> vectorstrength(const cusignal::core::DeviceArray<float>
 }
 
 } // namespace spectral
+} // namespace gpu
 } // namespace cusignal

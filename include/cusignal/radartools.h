@@ -4,6 +4,7 @@
 #include <cstdint> // 【新增】：为了使用 uint8_t 避开 vector<bool> 陷阱
 
 namespace cusignal {
+namespace gpu {
 namespace radartools {
 
 // 1. 脉冲压缩核心算子 (补回了默认参数)
@@ -41,4 +42,5 @@ cusignal::core::DeviceArray<cuFloatComplex> ambgfun(
     float cutValue = 0.0f);
 
 } // namespace radartools
+} // namespace gpu
 } // namespace cusignal

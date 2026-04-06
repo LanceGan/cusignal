@@ -4,6 +4,7 @@
 #include <iostream>
 
 namespace cusignal {
+namespace gpu {
 namespace windows {
 
 // ==========================================
@@ -177,4 +178,5 @@ cusignal::core::DeviceArray<float> triang(int M, bool sym) {
 }
 
 } // namespace windows
+} // namespace gpu
 } // namespace cusignal

@@ -3,6 +3,7 @@
 #include <string>
 
 namespace cusignal {
+namespace gpu {
 namespace peak_finding {
 
 // 1. argrelmin (寻找局部极小值)
@@ -31,4 +32,5 @@ cusignal::core::DeviceArray<int> argrelextrema(
     const std::string& mode = "clip");
 
 } // namespace peak_finding
+} // namespace gpu
 } // namespace cusignal

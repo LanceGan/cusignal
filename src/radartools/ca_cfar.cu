@@ -5,6 +5,7 @@
 #include <cstdint> // 引入 uint8_t
 
 namespace cusignal {
+namespace gpu {
 namespace radartools {
 
 inline float cfar_alpha(float pfa, int N) {
@@ -83,4 +84,5 @@ ca_cfar(
 }
 
 } // namespace radartools
+} // namespace gpu
 } // namespace cusignal

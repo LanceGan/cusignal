@@ -4,6 +4,7 @@
 #include <string>
 
 namespace cusignal {
+namespace gpu {
 namespace filter_design {
 
 // 1. firwin (多频带数组版 - 100% 对齐原生接口)
@@ -40,4 +41,5 @@ cusignal::core::DeviceArray<float> firwin2(
     float fs = -1.0f);                    // 对应 Python 的 fs=None
 
 } // namespace filter_design
+} // namespace gpu
 } // namespace cusignal

@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 namespace cusignal {
+namespace gpu {
 namespace demod {
 
 // ==========================================
@@ -53,4 +54,5 @@ cusignal::core::DeviceArray<float> fm_demod(
 }
 
 } // namespace demod
+} // namespace gpu
 } // namespace cusignal
