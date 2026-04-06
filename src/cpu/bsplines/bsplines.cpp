@@ -1,0 +1,37 @@
+#include "cusignal/cpu/bsplines_cpu.h"
+
+#include <cmath>
+#include <vector>
+
+namespace {
+
+constexpr float kPi = 3.14159265358979323846f;
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
+    cusignal::core::HostArray<T> out(std::vector<size_t>{values.size()});
+    out.from_host(values);
+    return out;
+}
+
+}  // namespace
+
+namespace cusignal {
+namespace cpu {
+namespace bsplines {
+
+cusignal::core::HostArray<float> gauss_spline(
+    const cusignal::core::HostArray<float>& x,
+    int n) {
+    std::vector<float> out(x.size(), 0.0f);
+    const float sigma_sq = (n + 1.0f) / 12.0f;
+    const float norm = 1.0f / std::sqrt(2.0f * kPi * sigma_sq);
+    for (size_t i = 0; i < x.size(); ++i) {
+        out[i] = norm * std::exp(-(x[i] * x[i]) / (2.0f * sigma_sq));
+    }
+    return to_host_array_1d(out);
+}
+
+}  // namespace bsplines
+}  // namespace cpu
+}  // namespace cusignal

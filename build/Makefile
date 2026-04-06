@@ -194,6 +194,32 @@ task2_feature/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/build
 .PHONY : task2_feature/fast
 
+#=============================================================================
+# Target rules for targets named task2_feature_cpu
+
+# Build rule for target.
+task2_feature_cpu: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task2_feature_cpu
+.PHONY : task2_feature_cpu
+
+# fast build rule for target.
+task2_feature_cpu/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/build
+.PHONY : task2_feature_cpu/fast
+
+#=============================================================================
+# Target rules for targets named task1_operator_consistency
+
+# Build rule for target.
+task1_operator_consistency: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task1_operator_consistency
+.PHONY : task1_operator_consistency
+
+# fast build rule for target.
+task1_operator_consistency/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/build
+.PHONY : task1_operator_consistency/fast
+
 apps/task1_radar.o: apps/task1_radar.cpp.o
 .PHONY : apps/task1_radar.o
 
@@ -266,437 +292,797 @@ apps/task2_feature.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s
 .PHONY : apps/task2_feature.cpp.s
 
-src/bsplines/bsplines.o: src/bsplines/bsplines.cu.o
-.PHONY : src/bsplines/bsplines.o
+apps/task2_feature_cpu.o: apps/task2_feature_cpu.cpp.o
+.PHONY : apps/task2_feature_cpu.o
 
 # target to build an object file
-src/bsplines/bsplines.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
-.PHONY : src/bsplines/bsplines.cu.o
+apps/task2_feature_cpu.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.o
+.PHONY : apps/task2_feature_cpu.cpp.o
 
-src/bsplines/bsplines.i: src/bsplines/bsplines.cu.i
-.PHONY : src/bsplines/bsplines.i
+apps/task2_feature_cpu.i: apps/task2_feature_cpu.cpp.i
+.PHONY : apps/task2_feature_cpu.i
 
 # target to preprocess a source file
-src/bsplines/bsplines.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i
-.PHONY : src/bsplines/bsplines.cu.i
+apps/task2_feature_cpu.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.i
+.PHONY : apps/task2_feature_cpu.cpp.i
 
-src/bsplines/bsplines.s: src/bsplines/bsplines.cu.s
-.PHONY : src/bsplines/bsplines.s
+apps/task2_feature_cpu.s: apps/task2_feature_cpu.cpp.s
+.PHONY : apps/task2_feature_cpu.s
 
 # target to generate assembly for a file
-src/bsplines/bsplines.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s
-.PHONY : src/bsplines/bsplines.cu.s
+apps/task2_feature_cpu.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.s
+.PHONY : apps/task2_feature_cpu.cpp.s
 
-src/correlate/correlate.o: src/correlate/correlate.cu.o
-.PHONY : src/correlate/correlate.o
+src/cpu/bsplines/bsplines.o: src/cpu/bsplines/bsplines.cpp.o
+.PHONY : src/cpu/bsplines/bsplines.o
 
 # target to build an object file
-src/correlate/correlate.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o
-.PHONY : src/correlate/correlate.cu.o
+src/cpu/bsplines/bsplines.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o
+.PHONY : src/cpu/bsplines/bsplines.cpp.o
 
-src/correlate/correlate.i: src/correlate/correlate.cu.i
-.PHONY : src/correlate/correlate.i
+src/cpu/bsplines/bsplines.i: src/cpu/bsplines/bsplines.cpp.i
+.PHONY : src/cpu/bsplines/bsplines.i
 
 # target to preprocess a source file
-src/correlate/correlate.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.i
-.PHONY : src/correlate/correlate.cu.i
+src/cpu/bsplines/bsplines.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.i
+.PHONY : src/cpu/bsplines/bsplines.cpp.i
 
-src/correlate/correlate.s: src/correlate/correlate.cu.s
-.PHONY : src/correlate/correlate.s
+src/cpu/bsplines/bsplines.s: src/cpu/bsplines/bsplines.cpp.s
+.PHONY : src/cpu/bsplines/bsplines.s
 
 # target to generate assembly for a file
-src/correlate/correlate.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.s
-.PHONY : src/correlate/correlate.cu.s
+src/cpu/bsplines/bsplines.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.s
+.PHONY : src/cpu/bsplines/bsplines.cpp.s
 
-src/demod/demod.o: src/demod/demod.cu.o
-.PHONY : src/demod/demod.o
+src/cpu/correlate/correlate.o: src/cpu/correlate/correlate.cpp.o
+.PHONY : src/cpu/correlate/correlate.o
 
 # target to build an object file
-src/demod/demod.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o
-.PHONY : src/demod/demod.cu.o
+src/cpu/correlate/correlate.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o
+.PHONY : src/cpu/correlate/correlate.cpp.o
 
-src/demod/demod.i: src/demod/demod.cu.i
-.PHONY : src/demod/demod.i
+src/cpu/correlate/correlate.i: src/cpu/correlate/correlate.cpp.i
+.PHONY : src/cpu/correlate/correlate.i
 
 # target to preprocess a source file
-src/demod/demod.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.i
-.PHONY : src/demod/demod.cu.i
+src/cpu/correlate/correlate.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.i
+.PHONY : src/cpu/correlate/correlate.cpp.i
 
-src/demod/demod.s: src/demod/demod.cu.s
-.PHONY : src/demod/demod.s
+src/cpu/correlate/correlate.s: src/cpu/correlate/correlate.cpp.s
+.PHONY : src/cpu/correlate/correlate.s
 
 # target to generate assembly for a file
-src/demod/demod.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.s
-.PHONY : src/demod/demod.cu.s
+src/cpu/correlate/correlate.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.s
+.PHONY : src/cpu/correlate/correlate.cpp.s
 
-src/estimation/kalmanfilter.o: src/estimation/kalmanfilter.cu.o
-.PHONY : src/estimation/kalmanfilter.o
+src/cpu/demod/demod.o: src/cpu/demod/demod.cpp.o
+.PHONY : src/cpu/demod/demod.o
 
 # target to build an object file
-src/estimation/kalmanfilter.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
-.PHONY : src/estimation/kalmanfilter.cu.o
+src/cpu/demod/demod.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o
+.PHONY : src/cpu/demod/demod.cpp.o
 
-src/estimation/kalmanfilter.i: src/estimation/kalmanfilter.cu.i
-.PHONY : src/estimation/kalmanfilter.i
+src/cpu/demod/demod.i: src/cpu/demod/demod.cpp.i
+.PHONY : src/cpu/demod/demod.i
 
 # target to preprocess a source file
-src/estimation/kalmanfilter.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i
-.PHONY : src/estimation/kalmanfilter.cu.i
+src/cpu/demod/demod.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.i
+.PHONY : src/cpu/demod/demod.cpp.i
 
-src/estimation/kalmanfilter.s: src/estimation/kalmanfilter.cu.s
-.PHONY : src/estimation/kalmanfilter.s
+src/cpu/demod/demod.s: src/cpu/demod/demod.cpp.s
+.PHONY : src/cpu/demod/demod.s
 
 # target to generate assembly for a file
-src/estimation/kalmanfilter.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s
-.PHONY : src/estimation/kalmanfilter.cu.s
+src/cpu/demod/demod.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.s
+.PHONY : src/cpu/demod/demod.cpp.s
 
-src/filtering/filtering.o: src/filtering/filtering.cu.o
-.PHONY : src/filtering/filtering.o
+src/cpu/estimation/kalmanfilter.o: src/cpu/estimation/kalmanfilter.cpp.o
+.PHONY : src/cpu/estimation/kalmanfilter.o
 
 # target to build an object file
-src/filtering/filtering.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o
-.PHONY : src/filtering/filtering.cu.o
+src/cpu/estimation/kalmanfilter.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o
+.PHONY : src/cpu/estimation/kalmanfilter.cpp.o
 
-src/filtering/filtering.i: src/filtering/filtering.cu.i
-.PHONY : src/filtering/filtering.i
+src/cpu/estimation/kalmanfilter.i: src/cpu/estimation/kalmanfilter.cpp.i
+.PHONY : src/cpu/estimation/kalmanfilter.i
 
 # target to preprocess a source file
-src/filtering/filtering.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.i
-.PHONY : src/filtering/filtering.cu.i
+src/cpu/estimation/kalmanfilter.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.i
+.PHONY : src/cpu/estimation/kalmanfilter.cpp.i
 
-src/filtering/filtering.s: src/filtering/filtering.cu.s
-.PHONY : src/filtering/filtering.s
+src/cpu/estimation/kalmanfilter.s: src/cpu/estimation/kalmanfilter.cpp.s
+.PHONY : src/cpu/estimation/kalmanfilter.s
 
 # target to generate assembly for a file
-src/filtering/filtering.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.s
-.PHONY : src/filtering/filtering.cu.s
+src/cpu/estimation/kalmanfilter.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.s
+.PHONY : src/cpu/estimation/kalmanfilter.cpp.s
 
-src/peak_finding/peak_finding.o: src/peak_finding/peak_finding.cu.o
-.PHONY : src/peak_finding/peak_finding.o
+src/cpu/filter_design/fir_filter_design.o: src/cpu/filter_design/fir_filter_design.cpp.o
+.PHONY : src/cpu/filter_design/fir_filter_design.o
 
 # target to build an object file
-src/peak_finding/peak_finding.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o
-.PHONY : src/peak_finding/peak_finding.cu.o
+src/cpu/filter_design/fir_filter_design.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o
+.PHONY : src/cpu/filter_design/fir_filter_design.cpp.o
 
-src/peak_finding/peak_finding.i: src/peak_finding/peak_finding.cu.i
-.PHONY : src/peak_finding/peak_finding.i
+src/cpu/filter_design/fir_filter_design.i: src/cpu/filter_design/fir_filter_design.cpp.i
+.PHONY : src/cpu/filter_design/fir_filter_design.i
 
 # target to preprocess a source file
-src/peak_finding/peak_finding.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.i
-.PHONY : src/peak_finding/peak_finding.cu.i
+src/cpu/filter_design/fir_filter_design.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.i
+.PHONY : src/cpu/filter_design/fir_filter_design.cpp.i
 
-src/peak_finding/peak_finding.s: src/peak_finding/peak_finding.cu.s
-.PHONY : src/peak_finding/peak_finding.s
+src/cpu/filter_design/fir_filter_design.s: src/cpu/filter_design/fir_filter_design.cpp.s
+.PHONY : src/cpu/filter_design/fir_filter_design.s
 
 # target to generate assembly for a file
-src/peak_finding/peak_finding.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.s
-.PHONY : src/peak_finding/peak_finding.cu.s
+src/cpu/filter_design/fir_filter_design.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.s
+.PHONY : src/cpu/filter_design/fir_filter_design.cpp.s
 
-src/radartools/ambgfun.o: src/radartools/ambgfun.cu.o
-.PHONY : src/radartools/ambgfun.o
+src/cpu/filtering/filtering.o: src/cpu/filtering/filtering.cpp.o
+.PHONY : src/cpu/filtering/filtering.o
 
 # target to build an object file
-src/radartools/ambgfun.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o
-.PHONY : src/radartools/ambgfun.cu.o
+src/cpu/filtering/filtering.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o
+.PHONY : src/cpu/filtering/filtering.cpp.o
 
-src/radartools/ambgfun.i: src/radartools/ambgfun.cu.i
-.PHONY : src/radartools/ambgfun.i
+src/cpu/filtering/filtering.i: src/cpu/filtering/filtering.cpp.i
+.PHONY : src/cpu/filtering/filtering.i
 
 # target to preprocess a source file
-src/radartools/ambgfun.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.i
-.PHONY : src/radartools/ambgfun.cu.i
+src/cpu/filtering/filtering.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.i
+.PHONY : src/cpu/filtering/filtering.cpp.i
 
-src/radartools/ambgfun.s: src/radartools/ambgfun.cu.s
-.PHONY : src/radartools/ambgfun.s
+src/cpu/filtering/filtering.s: src/cpu/filtering/filtering.cpp.s
+.PHONY : src/cpu/filtering/filtering.s
 
 # target to generate assembly for a file
-src/radartools/ambgfun.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.s
-.PHONY : src/radartools/ambgfun.cu.s
+src/cpu/filtering/filtering.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.s
+.PHONY : src/cpu/filtering/filtering.cpp.s
 
-src/radartools/ca_cfar.o: src/radartools/ca_cfar.cu.o
-.PHONY : src/radartools/ca_cfar.o
+src/cpu/peak_finding/peak_finding.o: src/cpu/peak_finding/peak_finding.cpp.o
+.PHONY : src/cpu/peak_finding/peak_finding.o
 
 # target to build an object file
-src/radartools/ca_cfar.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o
-.PHONY : src/radartools/ca_cfar.cu.o
+src/cpu/peak_finding/peak_finding.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o
+.PHONY : src/cpu/peak_finding/peak_finding.cpp.o
 
-src/radartools/ca_cfar.i: src/radartools/ca_cfar.cu.i
-.PHONY : src/radartools/ca_cfar.i
+src/cpu/peak_finding/peak_finding.i: src/cpu/peak_finding/peak_finding.cpp.i
+.PHONY : src/cpu/peak_finding/peak_finding.i
 
 # target to preprocess a source file
-src/radartools/ca_cfar.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.i
-.PHONY : src/radartools/ca_cfar.cu.i
+src/cpu/peak_finding/peak_finding.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.i
+.PHONY : src/cpu/peak_finding/peak_finding.cpp.i
 
-src/radartools/ca_cfar.s: src/radartools/ca_cfar.cu.s
-.PHONY : src/radartools/ca_cfar.s
+src/cpu/peak_finding/peak_finding.s: src/cpu/peak_finding/peak_finding.cpp.s
+.PHONY : src/cpu/peak_finding/peak_finding.s
 
 # target to generate assembly for a file
-src/radartools/ca_cfar.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.s
-.PHONY : src/radartools/ca_cfar.cu.s
+src/cpu/peak_finding/peak_finding.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.s
+.PHONY : src/cpu/peak_finding/peak_finding.cpp.s
 
-src/radartools/pulse_compression.o: src/radartools/pulse_compression.cu.o
-.PHONY : src/radartools/pulse_compression.o
+src/cpu/radartools/ambgfun.o: src/cpu/radartools/ambgfun.cpp.o
+.PHONY : src/cpu/radartools/ambgfun.o
 
 # target to build an object file
-src/radartools/pulse_compression.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o
-.PHONY : src/radartools/pulse_compression.cu.o
+src/cpu/radartools/ambgfun.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o
+.PHONY : src/cpu/radartools/ambgfun.cpp.o
 
-src/radartools/pulse_compression.i: src/radartools/pulse_compression.cu.i
-.PHONY : src/radartools/pulse_compression.i
+src/cpu/radartools/ambgfun.i: src/cpu/radartools/ambgfun.cpp.i
+.PHONY : src/cpu/radartools/ambgfun.i
 
 # target to preprocess a source file
-src/radartools/pulse_compression.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.i
-.PHONY : src/radartools/pulse_compression.cu.i
+src/cpu/radartools/ambgfun.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.i
+.PHONY : src/cpu/radartools/ambgfun.cpp.i
 
-src/radartools/pulse_compression.s: src/radartools/pulse_compression.cu.s
-.PHONY : src/radartools/pulse_compression.s
+src/cpu/radartools/ambgfun.s: src/cpu/radartools/ambgfun.cpp.s
+.PHONY : src/cpu/radartools/ambgfun.s
 
 # target to generate assembly for a file
-src/radartools/pulse_compression.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.s
-.PHONY : src/radartools/pulse_compression.cu.s
+src/cpu/radartools/ambgfun.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.s
+.PHONY : src/cpu/radartools/ambgfun.cpp.s
 
-src/radartools/pulse_doppler.o: src/radartools/pulse_doppler.cu.o
-.PHONY : src/radartools/pulse_doppler.o
+src/cpu/radartools/ca_cfar.o: src/cpu/radartools/ca_cfar.cpp.o
+.PHONY : src/cpu/radartools/ca_cfar.o
 
 # target to build an object file
-src/radartools/pulse_doppler.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o
-.PHONY : src/radartools/pulse_doppler.cu.o
+src/cpu/radartools/ca_cfar.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o
+.PHONY : src/cpu/radartools/ca_cfar.cpp.o
 
-src/radartools/pulse_doppler.i: src/radartools/pulse_doppler.cu.i
-.PHONY : src/radartools/pulse_doppler.i
+src/cpu/radartools/ca_cfar.i: src/cpu/radartools/ca_cfar.cpp.i
+.PHONY : src/cpu/radartools/ca_cfar.i
 
 # target to preprocess a source file
-src/radartools/pulse_doppler.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.i
-.PHONY : src/radartools/pulse_doppler.cu.i
+src/cpu/radartools/ca_cfar.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.i
+.PHONY : src/cpu/radartools/ca_cfar.cpp.i
 
-src/radartools/pulse_doppler.s: src/radartools/pulse_doppler.cu.s
-.PHONY : src/radartools/pulse_doppler.s
+src/cpu/radartools/ca_cfar.s: src/cpu/radartools/ca_cfar.cpp.s
+.PHONY : src/cpu/radartools/ca_cfar.s
 
 # target to generate assembly for a file
-src/radartools/pulse_doppler.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.s
-.PHONY : src/radartools/pulse_doppler.cu.s
+src/cpu/radartools/ca_cfar.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.s
+.PHONY : src/cpu/radartools/ca_cfar.cpp.s
 
-src/radartools_cpu/ambgfun.o: src/radartools_cpu/ambgfun.cpp.o
-.PHONY : src/radartools_cpu/ambgfun.o
+src/cpu/radartools/pulse_compression.o: src/cpu/radartools/pulse_compression.cpp.o
+.PHONY : src/cpu/radartools/pulse_compression.o
 
 # target to build an object file
-src/radartools_cpu/ambgfun.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o
-.PHONY : src/radartools_cpu/ambgfun.cpp.o
+src/cpu/radartools/pulse_compression.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o
+.PHONY : src/cpu/radartools/pulse_compression.cpp.o
 
-src/radartools_cpu/ambgfun.i: src/radartools_cpu/ambgfun.cpp.i
-.PHONY : src/radartools_cpu/ambgfun.i
+src/cpu/radartools/pulse_compression.i: src/cpu/radartools/pulse_compression.cpp.i
+.PHONY : src/cpu/radartools/pulse_compression.i
 
 # target to preprocess a source file
-src/radartools_cpu/ambgfun.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.i
-.PHONY : src/radartools_cpu/ambgfun.cpp.i
+src/cpu/radartools/pulse_compression.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.i
+.PHONY : src/cpu/radartools/pulse_compression.cpp.i
 
-src/radartools_cpu/ambgfun.s: src/radartools_cpu/ambgfun.cpp.s
-.PHONY : src/radartools_cpu/ambgfun.s
+src/cpu/radartools/pulse_compression.s: src/cpu/radartools/pulse_compression.cpp.s
+.PHONY : src/cpu/radartools/pulse_compression.s
 
 # target to generate assembly for a file
-src/radartools_cpu/ambgfun.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.s
-.PHONY : src/radartools_cpu/ambgfun.cpp.s
+src/cpu/radartools/pulse_compression.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.s
+.PHONY : src/cpu/radartools/pulse_compression.cpp.s
 
-src/radartools_cpu/ca_cfar.o: src/radartools_cpu/ca_cfar.cpp.o
-.PHONY : src/radartools_cpu/ca_cfar.o
+src/cpu/radartools/pulse_doppler.o: src/cpu/radartools/pulse_doppler.cpp.o
+.PHONY : src/cpu/radartools/pulse_doppler.o
 
 # target to build an object file
-src/radartools_cpu/ca_cfar.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o
-.PHONY : src/radartools_cpu/ca_cfar.cpp.o
+src/cpu/radartools/pulse_doppler.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o
+.PHONY : src/cpu/radartools/pulse_doppler.cpp.o
 
-src/radartools_cpu/ca_cfar.i: src/radartools_cpu/ca_cfar.cpp.i
-.PHONY : src/radartools_cpu/ca_cfar.i
+src/cpu/radartools/pulse_doppler.i: src/cpu/radartools/pulse_doppler.cpp.i
+.PHONY : src/cpu/radartools/pulse_doppler.i
 
 # target to preprocess a source file
-src/radartools_cpu/ca_cfar.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.i
-.PHONY : src/radartools_cpu/ca_cfar.cpp.i
+src/cpu/radartools/pulse_doppler.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.i
+.PHONY : src/cpu/radartools/pulse_doppler.cpp.i
 
-src/radartools_cpu/ca_cfar.s: src/radartools_cpu/ca_cfar.cpp.s
-.PHONY : src/radartools_cpu/ca_cfar.s
+src/cpu/radartools/pulse_doppler.s: src/cpu/radartools/pulse_doppler.cpp.s
+.PHONY : src/cpu/radartools/pulse_doppler.s
 
 # target to generate assembly for a file
-src/radartools_cpu/ca_cfar.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.s
-.PHONY : src/radartools_cpu/ca_cfar.cpp.s
+src/cpu/radartools/pulse_doppler.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.s
+.PHONY : src/cpu/radartools/pulse_doppler.cpp.s
 
-src/radartools_cpu/pulse_compression.o: src/radartools_cpu/pulse_compression.cpp.o
-.PHONY : src/radartools_cpu/pulse_compression.o
+src/cpu/spectral/spectral.o: src/cpu/spectral/spectral.cpp.o
+.PHONY : src/cpu/spectral/spectral.o
 
 # target to build an object file
-src/radartools_cpu/pulse_compression.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o
-.PHONY : src/radartools_cpu/pulse_compression.cpp.o
+src/cpu/spectral/spectral.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o
+.PHONY : src/cpu/spectral/spectral.cpp.o
 
-src/radartools_cpu/pulse_compression.i: src/radartools_cpu/pulse_compression.cpp.i
-.PHONY : src/radartools_cpu/pulse_compression.i
+src/cpu/spectral/spectral.i: src/cpu/spectral/spectral.cpp.i
+.PHONY : src/cpu/spectral/spectral.i
 
 # target to preprocess a source file
-src/radartools_cpu/pulse_compression.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.i
-.PHONY : src/radartools_cpu/pulse_compression.cpp.i
+src/cpu/spectral/spectral.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.i
+.PHONY : src/cpu/spectral/spectral.cpp.i
 
-src/radartools_cpu/pulse_compression.s: src/radartools_cpu/pulse_compression.cpp.s
-.PHONY : src/radartools_cpu/pulse_compression.s
+src/cpu/spectral/spectral.s: src/cpu/spectral/spectral.cpp.s
+.PHONY : src/cpu/spectral/spectral.s
 
 # target to generate assembly for a file
-src/radartools_cpu/pulse_compression.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.s
-.PHONY : src/radartools_cpu/pulse_compression.cpp.s
+src/cpu/spectral/spectral.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.s
+.PHONY : src/cpu/spectral/spectral.cpp.s
 
-src/radartools_cpu/pulse_doppler.o: src/radartools_cpu/pulse_doppler.cpp.o
-.PHONY : src/radartools_cpu/pulse_doppler.o
+src/cpu/waveforms/waveforms.o: src/cpu/waveforms/waveforms.cpp.o
+.PHONY : src/cpu/waveforms/waveforms.o
 
 # target to build an object file
-src/radartools_cpu/pulse_doppler.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o
-.PHONY : src/radartools_cpu/pulse_doppler.cpp.o
+src/cpu/waveforms/waveforms.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o
+.PHONY : src/cpu/waveforms/waveforms.cpp.o
 
-src/radartools_cpu/pulse_doppler.i: src/radartools_cpu/pulse_doppler.cpp.i
-.PHONY : src/radartools_cpu/pulse_doppler.i
+src/cpu/waveforms/waveforms.i: src/cpu/waveforms/waveforms.cpp.i
+.PHONY : src/cpu/waveforms/waveforms.i
 
 # target to preprocess a source file
-src/radartools_cpu/pulse_doppler.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.i
-.PHONY : src/radartools_cpu/pulse_doppler.cpp.i
+src/cpu/waveforms/waveforms.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.i
+.PHONY : src/cpu/waveforms/waveforms.cpp.i
 
-src/radartools_cpu/pulse_doppler.s: src/radartools_cpu/pulse_doppler.cpp.s
-.PHONY : src/radartools_cpu/pulse_doppler.s
+src/cpu/waveforms/waveforms.s: src/cpu/waveforms/waveforms.cpp.s
+.PHONY : src/cpu/waveforms/waveforms.s
 
 # target to generate assembly for a file
-src/radartools_cpu/pulse_doppler.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.s
-.PHONY : src/radartools_cpu/pulse_doppler.cpp.s
+src/cpu/waveforms/waveforms.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.s
+.PHONY : src/cpu/waveforms/waveforms.cpp.s
 
-src/spectral/spectral.o: src/spectral/spectral.cu.o
-.PHONY : src/spectral/spectral.o
+src/cpu/wavelets/wavelets.o: src/cpu/wavelets/wavelets.cpp.o
+.PHONY : src/cpu/wavelets/wavelets.o
 
 # target to build an object file
-src/spectral/spectral.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o
-.PHONY : src/spectral/spectral.cu.o
+src/cpu/wavelets/wavelets.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o
+.PHONY : src/cpu/wavelets/wavelets.cpp.o
 
-src/spectral/spectral.i: src/spectral/spectral.cu.i
-.PHONY : src/spectral/spectral.i
+src/cpu/wavelets/wavelets.i: src/cpu/wavelets/wavelets.cpp.i
+.PHONY : src/cpu/wavelets/wavelets.i
 
 # target to preprocess a source file
-src/spectral/spectral.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.i
-.PHONY : src/spectral/spectral.cu.i
+src/cpu/wavelets/wavelets.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.i
+.PHONY : src/cpu/wavelets/wavelets.cpp.i
 
-src/spectral/spectral.s: src/spectral/spectral.cu.s
-.PHONY : src/spectral/spectral.s
+src/cpu/wavelets/wavelets.s: src/cpu/wavelets/wavelets.cpp.s
+.PHONY : src/cpu/wavelets/wavelets.s
 
 # target to generate assembly for a file
-src/spectral/spectral.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.s
-.PHONY : src/spectral/spectral.cu.s
+src/cpu/wavelets/wavelets.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.s
+.PHONY : src/cpu/wavelets/wavelets.cpp.s
 
-src/utils/utility.o: src/utils/utility.cu.o
-.PHONY : src/utils/utility.o
+src/cpu/windows/windows.o: src/cpu/windows/windows.cpp.o
+.PHONY : src/cpu/windows/windows.o
 
 # target to build an object file
-src/utils/utility.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o
-.PHONY : src/utils/utility.cu.o
+src/cpu/windows/windows.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o
+.PHONY : src/cpu/windows/windows.cpp.o
 
-src/utils/utility.i: src/utils/utility.cu.i
-.PHONY : src/utils/utility.i
+src/cpu/windows/windows.i: src/cpu/windows/windows.cpp.i
+.PHONY : src/cpu/windows/windows.i
 
 # target to preprocess a source file
-src/utils/utility.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.i
-.PHONY : src/utils/utility.cu.i
+src/cpu/windows/windows.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.i
+.PHONY : src/cpu/windows/windows.cpp.i
 
-src/utils/utility.s: src/utils/utility.cu.s
-.PHONY : src/utils/utility.s
+src/cpu/windows/windows.s: src/cpu/windows/windows.cpp.s
+.PHONY : src/cpu/windows/windows.s
 
 # target to generate assembly for a file
-src/utils/utility.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.s
-.PHONY : src/utils/utility.cu.s
+src/cpu/windows/windows.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.s
+.PHONY : src/cpu/windows/windows.cpp.s
 
-src/waveforms/waveforms.o: src/waveforms/waveforms.cu.o
-.PHONY : src/waveforms/waveforms.o
+src/gpu/bsplines/bsplines.o: src/gpu/bsplines/bsplines.cu.o
+.PHONY : src/gpu/bsplines/bsplines.o
 
 # target to build an object file
-src/waveforms/waveforms.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o
-.PHONY : src/waveforms/waveforms.cu.o
+src/gpu/bsplines/bsplines.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o
+.PHONY : src/gpu/bsplines/bsplines.cu.o
 
-src/waveforms/waveforms.i: src/waveforms/waveforms.cu.i
-.PHONY : src/waveforms/waveforms.i
+src/gpu/bsplines/bsplines.i: src/gpu/bsplines/bsplines.cu.i
+.PHONY : src/gpu/bsplines/bsplines.i
 
 # target to preprocess a source file
-src/waveforms/waveforms.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.i
-.PHONY : src/waveforms/waveforms.cu.i
+src/gpu/bsplines/bsplines.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.i
+.PHONY : src/gpu/bsplines/bsplines.cu.i
 
-src/waveforms/waveforms.s: src/waveforms/waveforms.cu.s
-.PHONY : src/waveforms/waveforms.s
+src/gpu/bsplines/bsplines.s: src/gpu/bsplines/bsplines.cu.s
+.PHONY : src/gpu/bsplines/bsplines.s
 
 # target to generate assembly for a file
-src/waveforms/waveforms.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.s
-.PHONY : src/waveforms/waveforms.cu.s
+src/gpu/bsplines/bsplines.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.s
+.PHONY : src/gpu/bsplines/bsplines.cu.s
 
-src/wavelets/wavelets.o: src/wavelets/wavelets.cu.o
-.PHONY : src/wavelets/wavelets.o
+src/gpu/correlate/correlate.o: src/gpu/correlate/correlate.cu.o
+.PHONY : src/gpu/correlate/correlate.o
 
 # target to build an object file
-src/wavelets/wavelets.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o
-.PHONY : src/wavelets/wavelets.cu.o
+src/gpu/correlate/correlate.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o
+.PHONY : src/gpu/correlate/correlate.cu.o
 
-src/wavelets/wavelets.i: src/wavelets/wavelets.cu.i
-.PHONY : src/wavelets/wavelets.i
+src/gpu/correlate/correlate.i: src/gpu/correlate/correlate.cu.i
+.PHONY : src/gpu/correlate/correlate.i
 
 # target to preprocess a source file
-src/wavelets/wavelets.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.i
-.PHONY : src/wavelets/wavelets.cu.i
+src/gpu/correlate/correlate.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.i
+.PHONY : src/gpu/correlate/correlate.cu.i
 
-src/wavelets/wavelets.s: src/wavelets/wavelets.cu.s
-.PHONY : src/wavelets/wavelets.s
+src/gpu/correlate/correlate.s: src/gpu/correlate/correlate.cu.s
+.PHONY : src/gpu/correlate/correlate.s
 
 # target to generate assembly for a file
-src/wavelets/wavelets.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.s
-.PHONY : src/wavelets/wavelets.cu.s
+src/gpu/correlate/correlate.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.s
+.PHONY : src/gpu/correlate/correlate.cu.s
+
+src/gpu/demod/demod.o: src/gpu/demod/demod.cu.o
+.PHONY : src/gpu/demod/demod.o
+
+# target to build an object file
+src/gpu/demod/demod.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o
+.PHONY : src/gpu/demod/demod.cu.o
+
+src/gpu/demod/demod.i: src/gpu/demod/demod.cu.i
+.PHONY : src/gpu/demod/demod.i
+
+# target to preprocess a source file
+src/gpu/demod/demod.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.i
+.PHONY : src/gpu/demod/demod.cu.i
+
+src/gpu/demod/demod.s: src/gpu/demod/demod.cu.s
+.PHONY : src/gpu/demod/demod.s
+
+# target to generate assembly for a file
+src/gpu/demod/demod.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.s
+.PHONY : src/gpu/demod/demod.cu.s
+
+src/gpu/estimation/kalmanfilter.o: src/gpu/estimation/kalmanfilter.cu.o
+.PHONY : src/gpu/estimation/kalmanfilter.o
+
+# target to build an object file
+src/gpu/estimation/kalmanfilter.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o
+.PHONY : src/gpu/estimation/kalmanfilter.cu.o
+
+src/gpu/estimation/kalmanfilter.i: src/gpu/estimation/kalmanfilter.cu.i
+.PHONY : src/gpu/estimation/kalmanfilter.i
+
+# target to preprocess a source file
+src/gpu/estimation/kalmanfilter.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.i
+.PHONY : src/gpu/estimation/kalmanfilter.cu.i
+
+src/gpu/estimation/kalmanfilter.s: src/gpu/estimation/kalmanfilter.cu.s
+.PHONY : src/gpu/estimation/kalmanfilter.s
+
+# target to generate assembly for a file
+src/gpu/estimation/kalmanfilter.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.s
+.PHONY : src/gpu/estimation/kalmanfilter.cu.s
+
+src/gpu/filter_design/fir_filter_design.o: src/gpu/filter_design/fir_filter_design.cu.o
+.PHONY : src/gpu/filter_design/fir_filter_design.o
+
+# target to build an object file
+src/gpu/filter_design/fir_filter_design.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o
+.PHONY : src/gpu/filter_design/fir_filter_design.cu.o
+
+src/gpu/filter_design/fir_filter_design.i: src/gpu/filter_design/fir_filter_design.cu.i
+.PHONY : src/gpu/filter_design/fir_filter_design.i
+
+# target to preprocess a source file
+src/gpu/filter_design/fir_filter_design.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.i
+.PHONY : src/gpu/filter_design/fir_filter_design.cu.i
+
+src/gpu/filter_design/fir_filter_design.s: src/gpu/filter_design/fir_filter_design.cu.s
+.PHONY : src/gpu/filter_design/fir_filter_design.s
+
+# target to generate assembly for a file
+src/gpu/filter_design/fir_filter_design.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.s
+.PHONY : src/gpu/filter_design/fir_filter_design.cu.s
+
+src/gpu/filtering/filtering.o: src/gpu/filtering/filtering.cu.o
+.PHONY : src/gpu/filtering/filtering.o
+
+# target to build an object file
+src/gpu/filtering/filtering.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o
+.PHONY : src/gpu/filtering/filtering.cu.o
+
+src/gpu/filtering/filtering.i: src/gpu/filtering/filtering.cu.i
+.PHONY : src/gpu/filtering/filtering.i
+
+# target to preprocess a source file
+src/gpu/filtering/filtering.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.i
+.PHONY : src/gpu/filtering/filtering.cu.i
+
+src/gpu/filtering/filtering.s: src/gpu/filtering/filtering.cu.s
+.PHONY : src/gpu/filtering/filtering.s
+
+# target to generate assembly for a file
+src/gpu/filtering/filtering.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.s
+.PHONY : src/gpu/filtering/filtering.cu.s
+
+src/gpu/peak_finding/peak_finding.o: src/gpu/peak_finding/peak_finding.cu.o
+.PHONY : src/gpu/peak_finding/peak_finding.o
+
+# target to build an object file
+src/gpu/peak_finding/peak_finding.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o
+.PHONY : src/gpu/peak_finding/peak_finding.cu.o
+
+src/gpu/peak_finding/peak_finding.i: src/gpu/peak_finding/peak_finding.cu.i
+.PHONY : src/gpu/peak_finding/peak_finding.i
+
+# target to preprocess a source file
+src/gpu/peak_finding/peak_finding.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.i
+.PHONY : src/gpu/peak_finding/peak_finding.cu.i
+
+src/gpu/peak_finding/peak_finding.s: src/gpu/peak_finding/peak_finding.cu.s
+.PHONY : src/gpu/peak_finding/peak_finding.s
+
+# target to generate assembly for a file
+src/gpu/peak_finding/peak_finding.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.s
+.PHONY : src/gpu/peak_finding/peak_finding.cu.s
+
+src/gpu/radartools/ambgfun.o: src/gpu/radartools/ambgfun.cu.o
+.PHONY : src/gpu/radartools/ambgfun.o
+
+# target to build an object file
+src/gpu/radartools/ambgfun.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o
+.PHONY : src/gpu/radartools/ambgfun.cu.o
+
+src/gpu/radartools/ambgfun.i: src/gpu/radartools/ambgfun.cu.i
+.PHONY : src/gpu/radartools/ambgfun.i
+
+# target to preprocess a source file
+src/gpu/radartools/ambgfun.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.i
+.PHONY : src/gpu/radartools/ambgfun.cu.i
+
+src/gpu/radartools/ambgfun.s: src/gpu/radartools/ambgfun.cu.s
+.PHONY : src/gpu/radartools/ambgfun.s
+
+# target to generate assembly for a file
+src/gpu/radartools/ambgfun.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.s
+.PHONY : src/gpu/radartools/ambgfun.cu.s
+
+src/gpu/radartools/ca_cfar.o: src/gpu/radartools/ca_cfar.cu.o
+.PHONY : src/gpu/radartools/ca_cfar.o
+
+# target to build an object file
+src/gpu/radartools/ca_cfar.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o
+.PHONY : src/gpu/radartools/ca_cfar.cu.o
+
+src/gpu/radartools/ca_cfar.i: src/gpu/radartools/ca_cfar.cu.i
+.PHONY : src/gpu/radartools/ca_cfar.i
+
+# target to preprocess a source file
+src/gpu/radartools/ca_cfar.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.i
+.PHONY : src/gpu/radartools/ca_cfar.cu.i
+
+src/gpu/radartools/ca_cfar.s: src/gpu/radartools/ca_cfar.cu.s
+.PHONY : src/gpu/radartools/ca_cfar.s
+
+# target to generate assembly for a file
+src/gpu/radartools/ca_cfar.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.s
+.PHONY : src/gpu/radartools/ca_cfar.cu.s
+
+src/gpu/radartools/pulse_compression.o: src/gpu/radartools/pulse_compression.cu.o
+.PHONY : src/gpu/radartools/pulse_compression.o
+
+# target to build an object file
+src/gpu/radartools/pulse_compression.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o
+.PHONY : src/gpu/radartools/pulse_compression.cu.o
+
+src/gpu/radartools/pulse_compression.i: src/gpu/radartools/pulse_compression.cu.i
+.PHONY : src/gpu/radartools/pulse_compression.i
+
+# target to preprocess a source file
+src/gpu/radartools/pulse_compression.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.i
+.PHONY : src/gpu/radartools/pulse_compression.cu.i
+
+src/gpu/radartools/pulse_compression.s: src/gpu/radartools/pulse_compression.cu.s
+.PHONY : src/gpu/radartools/pulse_compression.s
+
+# target to generate assembly for a file
+src/gpu/radartools/pulse_compression.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.s
+.PHONY : src/gpu/radartools/pulse_compression.cu.s
+
+src/gpu/radartools/pulse_doppler.o: src/gpu/radartools/pulse_doppler.cu.o
+.PHONY : src/gpu/radartools/pulse_doppler.o
+
+# target to build an object file
+src/gpu/radartools/pulse_doppler.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o
+.PHONY : src/gpu/radartools/pulse_doppler.cu.o
+
+src/gpu/radartools/pulse_doppler.i: src/gpu/radartools/pulse_doppler.cu.i
+.PHONY : src/gpu/radartools/pulse_doppler.i
+
+# target to preprocess a source file
+src/gpu/radartools/pulse_doppler.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.i
+.PHONY : src/gpu/radartools/pulse_doppler.cu.i
+
+src/gpu/radartools/pulse_doppler.s: src/gpu/radartools/pulse_doppler.cu.s
+.PHONY : src/gpu/radartools/pulse_doppler.s
+
+# target to generate assembly for a file
+src/gpu/radartools/pulse_doppler.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.s
+.PHONY : src/gpu/radartools/pulse_doppler.cu.s
+
+src/gpu/spectral/spectral.o: src/gpu/spectral/spectral.cu.o
+.PHONY : src/gpu/spectral/spectral.o
+
+# target to build an object file
+src/gpu/spectral/spectral.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o
+.PHONY : src/gpu/spectral/spectral.cu.o
+
+src/gpu/spectral/spectral.i: src/gpu/spectral/spectral.cu.i
+.PHONY : src/gpu/spectral/spectral.i
+
+# target to preprocess a source file
+src/gpu/spectral/spectral.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.i
+.PHONY : src/gpu/spectral/spectral.cu.i
+
+src/gpu/spectral/spectral.s: src/gpu/spectral/spectral.cu.s
+.PHONY : src/gpu/spectral/spectral.s
+
+# target to generate assembly for a file
+src/gpu/spectral/spectral.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.s
+.PHONY : src/gpu/spectral/spectral.cu.s
+
+src/gpu/utils/utility.o: src/gpu/utils/utility.cu.o
+.PHONY : src/gpu/utils/utility.o
+
+# target to build an object file
+src/gpu/utils/utility.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
+.PHONY : src/gpu/utils/utility.cu.o
+
+src/gpu/utils/utility.i: src/gpu/utils/utility.cu.i
+.PHONY : src/gpu/utils/utility.i
+
+# target to preprocess a source file
+src/gpu/utils/utility.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i
+.PHONY : src/gpu/utils/utility.cu.i
+
+src/gpu/utils/utility.s: src/gpu/utils/utility.cu.s
+.PHONY : src/gpu/utils/utility.s
+
+# target to generate assembly for a file
+src/gpu/utils/utility.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s
+.PHONY : src/gpu/utils/utility.cu.s
+
+src/gpu/waveforms/waveforms.o: src/gpu/waveforms/waveforms.cu.o
+.PHONY : src/gpu/waveforms/waveforms.o
+
+# target to build an object file
+src/gpu/waveforms/waveforms.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o
+.PHONY : src/gpu/waveforms/waveforms.cu.o
+
+src/gpu/waveforms/waveforms.i: src/gpu/waveforms/waveforms.cu.i
+.PHONY : src/gpu/waveforms/waveforms.i
+
+# target to preprocess a source file
+src/gpu/waveforms/waveforms.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.i
+.PHONY : src/gpu/waveforms/waveforms.cu.i
+
+src/gpu/waveforms/waveforms.s: src/gpu/waveforms/waveforms.cu.s
+.PHONY : src/gpu/waveforms/waveforms.s
+
+# target to generate assembly for a file
+src/gpu/waveforms/waveforms.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.s
+.PHONY : src/gpu/waveforms/waveforms.cu.s
+
+src/gpu/wavelets/wavelets.o: src/gpu/wavelets/wavelets.cu.o
+.PHONY : src/gpu/wavelets/wavelets.o
+
+# target to build an object file
+src/gpu/wavelets/wavelets.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o
+.PHONY : src/gpu/wavelets/wavelets.cu.o
+
+src/gpu/wavelets/wavelets.i: src/gpu/wavelets/wavelets.cu.i
+.PHONY : src/gpu/wavelets/wavelets.i
+
+# target to preprocess a source file
+src/gpu/wavelets/wavelets.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.i
+.PHONY : src/gpu/wavelets/wavelets.cu.i
+
+src/gpu/wavelets/wavelets.s: src/gpu/wavelets/wavelets.cu.s
+.PHONY : src/gpu/wavelets/wavelets.s
+
+# target to generate assembly for a file
+src/gpu/wavelets/wavelets.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.s
+.PHONY : src/gpu/wavelets/wavelets.cu.s
+
+src/gpu/windows/windows.o: src/gpu/windows/windows.cu.o
+.PHONY : src/gpu/windows/windows.o
+
+# target to build an object file
+src/gpu/windows/windows.cu.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o
+.PHONY : src/gpu/windows/windows.cu.o
+
+src/gpu/windows/windows.i: src/gpu/windows/windows.cu.i
+.PHONY : src/gpu/windows/windows.i
+
+# target to preprocess a source file
+src/gpu/windows/windows.cu.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.i
+.PHONY : src/gpu/windows/windows.cu.i
+
+src/gpu/windows/windows.s: src/gpu/windows/windows.cu.s
+.PHONY : src/gpu/windows/windows.s
+
+# target to generate assembly for a file
+src/gpu/windows/windows.cu.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.s
+.PHONY : src/gpu/windows/windows.cu.s
+
+tests/task1_operator_consistency.o: tests/task1_operator_consistency.cpp.o
+.PHONY : tests/task1_operator_consistency.o
+
+# target to build an object file
+tests/task1_operator_consistency.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/tests/task1_operator_consistency.cpp.o
+.PHONY : tests/task1_operator_consistency.cpp.o
+
+tests/task1_operator_consistency.i: tests/task1_operator_consistency.cpp.i
+.PHONY : tests/task1_operator_consistency.i
+
+# target to preprocess a source file
+tests/task1_operator_consistency.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/tests/task1_operator_consistency.cpp.i
+.PHONY : tests/task1_operator_consistency.cpp.i
+
+tests/task1_operator_consistency.s: tests/task1_operator_consistency.cpp.s
+.PHONY : tests/task1_operator_consistency.s
+
+# target to generate assembly for a file
+tests/task1_operator_consistency.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/tests/task1_operator_consistency.cpp.s
+.PHONY : tests/task1_operator_consistency.cpp.s
 
 third_party/cnpy/cnpy.o: third_party/cnpy/cnpy.cpp.o
 .PHONY : third_party/cnpy/cnpy.o
@@ -733,9 +1119,11 @@ help:
 	@echo "... cnpy_lib"
 	@echo "... cuSignal_core"
 	@echo "... cuSignal_cpu_core"
+	@echo "... task1_operator_consistency"
 	@echo "... task1_radar"
 	@echo "... task1_radar_cpu"
 	@echo "... task2_feature"
+	@echo "... task2_feature_cpu"
 	@echo "... apps/task1_radar.o"
 	@echo "... apps/task1_radar.i"
 	@echo "... apps/task1_radar.s"
@@ -745,60 +1133,105 @@ help:
 	@echo "... apps/task2_feature.o"
 	@echo "... apps/task2_feature.i"
 	@echo "... apps/task2_feature.s"
-	@echo "... src/bsplines/bsplines.o"
-	@echo "... src/bsplines/bsplines.i"
-	@echo "... src/bsplines/bsplines.s"
-	@echo "... src/correlate/correlate.o"
-	@echo "... src/correlate/correlate.i"
-	@echo "... src/correlate/correlate.s"
-	@echo "... src/demod/demod.o"
-	@echo "... src/demod/demod.i"
-	@echo "... src/demod/demod.s"
-	@echo "... src/estimation/kalmanfilter.o"
-	@echo "... src/estimation/kalmanfilter.i"
-	@echo "... src/estimation/kalmanfilter.s"
-	@echo "... src/filtering/filtering.o"
-	@echo "... src/filtering/filtering.i"
-	@echo "... src/filtering/filtering.s"
-	@echo "... src/peak_finding/peak_finding.o"
-	@echo "... src/peak_finding/peak_finding.i"
-	@echo "... src/peak_finding/peak_finding.s"
-	@echo "... src/radartools/ambgfun.o"
-	@echo "... src/radartools/ambgfun.i"
-	@echo "... src/radartools/ambgfun.s"
-	@echo "... src/radartools/ca_cfar.o"
-	@echo "... src/radartools/ca_cfar.i"
-	@echo "... src/radartools/ca_cfar.s"
-	@echo "... src/radartools/pulse_compression.o"
-	@echo "... src/radartools/pulse_compression.i"
-	@echo "... src/radartools/pulse_compression.s"
-	@echo "... src/radartools/pulse_doppler.o"
-	@echo "... src/radartools/pulse_doppler.i"
-	@echo "... src/radartools/pulse_doppler.s"
-	@echo "... src/radartools_cpu/ambgfun.o"
-	@echo "... src/radartools_cpu/ambgfun.i"
-	@echo "... src/radartools_cpu/ambgfun.s"
-	@echo "... src/radartools_cpu/ca_cfar.o"
-	@echo "... src/radartools_cpu/ca_cfar.i"
-	@echo "... src/radartools_cpu/ca_cfar.s"
-	@echo "... src/radartools_cpu/pulse_compression.o"
-	@echo "... src/radartools_cpu/pulse_compression.i"
-	@echo "... src/radartools_cpu/pulse_compression.s"
-	@echo "... src/radartools_cpu/pulse_doppler.o"
-	@echo "... src/radartools_cpu/pulse_doppler.i"
-	@echo "... src/radartools_cpu/pulse_doppler.s"
-	@echo "... src/spectral/spectral.o"
-	@echo "... src/spectral/spectral.i"
-	@echo "... src/spectral/spectral.s"
-	@echo "... src/utils/utility.o"
-	@echo "... src/utils/utility.i"
-	@echo "... src/utils/utility.s"
-	@echo "... src/waveforms/waveforms.o"
-	@echo "... src/waveforms/waveforms.i"
-	@echo "... src/waveforms/waveforms.s"
-	@echo "... src/wavelets/wavelets.o"
-	@echo "... src/wavelets/wavelets.i"
-	@echo "... src/wavelets/wavelets.s"
+	@echo "... apps/task2_feature_cpu.o"
+	@echo "... apps/task2_feature_cpu.i"
+	@echo "... apps/task2_feature_cpu.s"
+	@echo "... src/cpu/bsplines/bsplines.o"
+	@echo "... src/cpu/bsplines/bsplines.i"
+	@echo "... src/cpu/bsplines/bsplines.s"
+	@echo "... src/cpu/correlate/correlate.o"
+	@echo "... src/cpu/correlate/correlate.i"
+	@echo "... src/cpu/correlate/correlate.s"
+	@echo "... src/cpu/demod/demod.o"
+	@echo "... src/cpu/demod/demod.i"
+	@echo "... src/cpu/demod/demod.s"
+	@echo "... src/cpu/estimation/kalmanfilter.o"
+	@echo "... src/cpu/estimation/kalmanfilter.i"
+	@echo "... src/cpu/estimation/kalmanfilter.s"
+	@echo "... src/cpu/filter_design/fir_filter_design.o"
+	@echo "... src/cpu/filter_design/fir_filter_design.i"
+	@echo "... src/cpu/filter_design/fir_filter_design.s"
+	@echo "... src/cpu/filtering/filtering.o"
+	@echo "... src/cpu/filtering/filtering.i"
+	@echo "... src/cpu/filtering/filtering.s"
+	@echo "... src/cpu/peak_finding/peak_finding.o"
+	@echo "... src/cpu/peak_finding/peak_finding.i"
+	@echo "... src/cpu/peak_finding/peak_finding.s"
+	@echo "... src/cpu/radartools/ambgfun.o"
+	@echo "... src/cpu/radartools/ambgfun.i"
+	@echo "... src/cpu/radartools/ambgfun.s"
+	@echo "... src/cpu/radartools/ca_cfar.o"
+	@echo "... src/cpu/radartools/ca_cfar.i"
+	@echo "... src/cpu/radartools/ca_cfar.s"
+	@echo "... src/cpu/radartools/pulse_compression.o"
+	@echo "... src/cpu/radartools/pulse_compression.i"
+	@echo "... src/cpu/radartools/pulse_compression.s"
+	@echo "... src/cpu/radartools/pulse_doppler.o"
+	@echo "... src/cpu/radartools/pulse_doppler.i"
+	@echo "... src/cpu/radartools/pulse_doppler.s"
+	@echo "... src/cpu/spectral/spectral.o"
+	@echo "... src/cpu/spectral/spectral.i"
+	@echo "... src/cpu/spectral/spectral.s"
+	@echo "... src/cpu/waveforms/waveforms.o"
+	@echo "... src/cpu/waveforms/waveforms.i"
+	@echo "... src/cpu/waveforms/waveforms.s"
+	@echo "... src/cpu/wavelets/wavelets.o"
+	@echo "... src/cpu/wavelets/wavelets.i"
+	@echo "... src/cpu/wavelets/wavelets.s"
+	@echo "... src/cpu/windows/windows.o"
+	@echo "... src/cpu/windows/windows.i"
+	@echo "... src/cpu/windows/windows.s"
+	@echo "... src/gpu/bsplines/bsplines.o"
+	@echo "... src/gpu/bsplines/bsplines.i"
+	@echo "... src/gpu/bsplines/bsplines.s"
+	@echo "... src/gpu/correlate/correlate.o"
+	@echo "... src/gpu/correlate/correlate.i"
+	@echo "... src/gpu/correlate/correlate.s"
+	@echo "... src/gpu/demod/demod.o"
+	@echo "... src/gpu/demod/demod.i"
+	@echo "... src/gpu/demod/demod.s"
+	@echo "... src/gpu/estimation/kalmanfilter.o"
+	@echo "... src/gpu/estimation/kalmanfilter.i"
+	@echo "... src/gpu/estimation/kalmanfilter.s"
+	@echo "... src/gpu/filter_design/fir_filter_design.o"
+	@echo "... src/gpu/filter_design/fir_filter_design.i"
+	@echo "... src/gpu/filter_design/fir_filter_design.s"
+	@echo "... src/gpu/filtering/filtering.o"
+	@echo "... src/gpu/filtering/filtering.i"
+	@echo "... src/gpu/filtering/filtering.s"
+	@echo "... src/gpu/peak_finding/peak_finding.o"
+	@echo "... src/gpu/peak_finding/peak_finding.i"
+	@echo "... src/gpu/peak_finding/peak_finding.s"
+	@echo "... src/gpu/radartools/ambgfun.o"
+	@echo "... src/gpu/radartools/ambgfun.i"
+	@echo "... src/gpu/radartools/ambgfun.s"
+	@echo "... src/gpu/radartools/ca_cfar.o"
+	@echo "... src/gpu/radartools/ca_cfar.i"
+	@echo "... src/gpu/radartools/ca_cfar.s"
+	@echo "... src/gpu/radartools/pulse_compression.o"
+	@echo "... src/gpu/radartools/pulse_compression.i"
+	@echo "... src/gpu/radartools/pulse_compression.s"
+	@echo "... src/gpu/radartools/pulse_doppler.o"
+	@echo "... src/gpu/radartools/pulse_doppler.i"
+	@echo "... src/gpu/radartools/pulse_doppler.s"
+	@echo "... src/gpu/spectral/spectral.o"
+	@echo "... src/gpu/spectral/spectral.i"
+	@echo "... src/gpu/spectral/spectral.s"
+	@echo "... src/gpu/utils/utility.o"
+	@echo "... src/gpu/utils/utility.i"
+	@echo "... src/gpu/utils/utility.s"
+	@echo "... src/gpu/waveforms/waveforms.o"
+	@echo "... src/gpu/waveforms/waveforms.i"
+	@echo "... src/gpu/waveforms/waveforms.s"
+	@echo "... src/gpu/wavelets/wavelets.o"
+	@echo "... src/gpu/wavelets/wavelets.i"
+	@echo "... src/gpu/wavelets/wavelets.s"
+	@echo "... src/gpu/windows/windows.o"
+	@echo "... src/gpu/windows/windows.i"
+	@echo "... src/gpu/windows/windows.s"
+	@echo "... tests/task1_operator_consistency.o"
+	@echo "... tests/task1_operator_consistency.i"
+	@echo "... tests/task1_operator_consistency.s"
 	@echo "... third_party/cnpy/cnpy.o"
 	@echo "... third_party/cnpy/cnpy.i"
 	@echo "... third_party/cnpy/cnpy.s"

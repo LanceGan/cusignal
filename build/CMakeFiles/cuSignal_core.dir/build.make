@@ -69,239 +69,271 @@ include CMakeFiles/cuSignal_core.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/cuSignal_core.dir/flags.make
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o: ../src/radartools/pulse_compression.cu
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o -MF CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools/pulse_compression.cu -o CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o: ../src/gpu/radartools/pulse_compression.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/pulse_compression.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o: ../src/radartools/pulse_doppler.cu
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o -MF CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools/pulse_doppler.cu -o CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o: ../src/gpu/radartools/pulse_doppler.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/pulse_doppler.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o: ../src/radartools/ca_cfar.cu
-CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o -MF CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools/ca_cfar.cu -o CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o: ../src/gpu/radartools/ca_cfar.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/ca_cfar.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o: ../src/radartools/ambgfun.cu
-CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o -MF CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools/ambgfun.cu -o CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o: ../src/gpu/radartools/ambgfun.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/ambgfun.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o: ../src/waveforms/waveforms.cu
-CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o -MF CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/waveforms/waveforms.cu -o CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o: ../src/gpu/waveforms/waveforms.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/waveforms/waveforms.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o: ../src/filtering/filtering.cu
-CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o -MF CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/filtering/filtering.cu -o CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/windows.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/windows/windows.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: ../src/bsplines/bsplines.cu
-CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o -MF CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/bsplines/bsplines.cu -o CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o: ../src/gpu/filtering/filtering.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/filtering/filtering.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o: ../src/demod/demod.cu
-CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o -MF CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/demod/demod.cu -o CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o: ../src/gpu/filter_design/fir_filter_design.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/filter_design/fir_filter_design.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o: ../src/correlate/correlate.cu
-CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o -MF CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/correlate/correlate.cu -o CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o: ../src/gpu/bsplines/bsplines.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/bsplines/bsplines.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o: ../src/spectral/spectral.cu
-CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o -MF CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/spectral/spectral.cu -o CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o: ../src/gpu/demod/demod.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/demod/demod.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o: ../src/wavelets/wavelets.cu
-CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o -MF CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/wavelets/wavelets.cu -o CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o: ../src/gpu/correlate/correlate.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/correlate/correlate.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o: ../src/peak_finding/peak_finding.cu
-CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o -MF CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/peak_finding/peak_finding.cu -o CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o: ../src/gpu/spectral/spectral.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/spectral/spectral.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: ../src/estimation/kalmanfilter.cu
-CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o -MF CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/estimation/kalmanfilter.cu -o CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o: ../src/gpu/wavelets/wavelets.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/wavelets/wavelets.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o: ../src/utils/utility.cu
-CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o -MF CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/utils/utility.cu -o CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o
+CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o: ../src/gpu/peak_finding/peak_finding.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/peak_finding/peak_finding.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o
 
-CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.i"
+CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.i"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.s"
+CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.s"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o: ../src/gpu/estimation/kalmanfilter.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/estimation/kalmanfilter.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o
+
+CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.i"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.s"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
+CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: ../src/gpu/utils/utility.cu
+CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o"
+	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/utils/utility.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
+
+CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i"
+	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
+
+CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
 # Object files for target cuSignal_core
 cuSignal_core_OBJECTS = \
-"CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o"
+"CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o" \
+"CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o"
 
 # External object files for target cuSignal_core
 cuSignal_core_EXTERNAL_OBJECTS =
 
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/pulse_doppler.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/ca_cfar.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/radartools/ambgfun.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/waveforms/waveforms.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/filtering/filtering.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/bsplines/bsplines.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/demod/demod.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/correlate/correlate.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/spectral/spectral.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/wavelets/wavelets.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/peak_finding/peak_finding.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/estimation/kalmanfilter.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/utils/utility.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ca_cfar.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/radartools/ambgfun.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/filtering/filtering.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/filter_design/fir_filter_design.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/bsplines/bsplines.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o
+libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/build.make
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Linking CUDA static library libcuSignal_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Linking CUDA static library libcuSignal_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/cuSignal_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/cuSignal_core.dir/link.txt --verbose=$(VERBOSE)
 

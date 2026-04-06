@@ -24,29 +24,42 @@ include_directories(${CMAKE_SOURCE_DIR}/third_party/cnpy) # 引入 cnpy 头文�
 # cusignal 核心kernel库
 add_library(cuSignal_core STATIC 
             #任务一相关算子
-            src/radartools/pulse_compression.cu
-            src/radartools/pulse_doppler.cu
-            src/radartools/ca_cfar.cu
-            src/radartools/ambgfun.cu
+            src/gpu/radartools/pulse_compression.cu
+            src/gpu/radartools/pulse_doppler.cu
+            src/gpu/radartools/ca_cfar.cu
+            src/gpu/radartools/ambgfun.cu
             #任务二相关算子
-            src/waveforms/waveforms.cu
-            src/filtering/filtering.cu
-            src/bsplines/bsplines.cu
-            src/demod/demod.cu
-            src/correlate/correlate.cu
-            src/spectral/spectral.cu
-            src/wavelets/wavelets.cu
-            src/peak_finding/peak_finding.cu
-            src/estimation/kalmanfilter.cu
+            src/gpu/waveforms/waveforms.cu
+            src/gpu/windows/windows.cu
+            src/gpu/filtering/filtering.cu
+            src/gpu/filter_design/fir_filter_design.cu
+            src/gpu/bsplines/bsplines.cu
+            src/gpu/demod/demod.cu
+            src/gpu/correlate/correlate.cu
+            src/gpu/spectral/spectral.cu
+            src/gpu/wavelets/wavelets.cu
+            src/gpu/peak_finding/peak_finding.cu
+            src/gpu/estimation/kalmanfilter.cu
             #工具
-            src/utils/utility.cu
+            src/gpu/utils/utility.cu
             ) 
 
 add_library(cuSignal_cpu_core STATIC
-            src/radartools_cpu/pulse_compression.cpp
-            src/radartools_cpu/pulse_doppler.cpp
-            src/radartools_cpu/ca_cfar.cpp
-            src/radartools_cpu/ambgfun.cpp)
+            src/cpu/radartools/pulse_compression.cpp
+            src/cpu/radartools/pulse_doppler.cpp
+            src/cpu/radartools/ca_cfar.cpp
+            src/cpu/radartools/ambgfun.cpp
+            src/cpu/waveforms/waveforms.cpp
+            src/cpu/windows/windows.cpp
+            src/cpu/filter_design/fir_filter_design.cpp
+            src/cpu/filtering/filtering.cpp
+            src/cpu/bsplines/bsplines.cpp
+            src/cpu/demod/demod.cpp
+            src/cpu/correlate/correlate.cpp
+            src/cpu/spectral/spectral.cpp
+            src/cpu/wavelets/wavelets.cpp
+            src/cpu/peak_finding/peak_finding.cpp
+            src/cpu/estimation/kalmanfilter.cpp)
 
 # cnpy 库
 add_library(cnpy_lib STATIC third_party/cnpy/cnpy.cpp)#cnpy 库
@@ -64,3 +77,9 @@ target_link_libraries(task1_radar_cpu PRIVATE cuSignal_cpu_core cnpy_lib)
 
 add_executable(task2_feature apps/task2_feature.cpp)
 target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart CUDA::cufft)
+
+add_executable(task2_feature_cpu apps/task2_feature_cpu.cpp)
+target_link_libraries(task2_feature_cpu PRIVATE cuSignal_cpu_core cnpy_lib)
+
+add_executable(task1_operator_consistency tests/task1_operator_consistency.cpp)
+target_link_libraries(task1_operator_consistency PRIVATE cuSignal_core cuSignal_cpu_core cnpy_lib CUDA::cudart CUDA::cufft)

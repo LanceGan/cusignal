@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Run task2 GPU/CPU apps, compare outputs, and generate a Markdown report."""
+
+from __future__ import annotations
+
+import argparse
+import math
+import re
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import numpy as np
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_BUILD_DIR = ROOT / "build"
+DEFAULT_DATA_DIR = ROOT / "datas" / "task2"
+DEFAULT_REPORT_PATH = ROOT / "tests" / "task2_comparison_report.md"
+
+
+@dataclass
+class RunResult:
+    name: str
+    command: List[str]
+    returncode: int
+    duration_sec: float
+    stdout: str
+    stderr: str
+    metrics: Dict[str, object] = field(default_factory=dict)
+    status: str = "unknown"
+    failure_reason: Optional[str] = None
+
+
+@dataclass
+class ArrayComparison:
+    label: str
+    gpu_exists: bool
+    cpu_exists: bool
+    shape_match: Optional[bool] = None
+    rmse: Optional[float] = None
+    max_abs_diff: Optional[float] = None
+    mean_abs_diff: Optional[float] = None
+    note: Optional[str] = None
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run task2 GPU/CPU apps and generate a comparison report.")
+    parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR)
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT_PATH)
+    parser.add_argument("--timeout", type=int, default=1800)
+    parser.add_argument("--strict", action="store_true")
+    return parser.parse_args()
+
+
+def run_binary(name: str, executable: Path, cwd: Path, timeout_sec: int) -> RunResult:
+    start = time.perf_counter()
+    try:
+        completed = subprocess.run(
+            [str(executable)],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            check=False,
+        )
+        duration_sec = time.perf_counter() - start
+        result = RunResult(
+            name=name,
+            command=[str(executable)],
+            returncode=completed.returncode,
+            duration_sec=duration_sec,
+            stdout=completed.stdout,
+            stderr=completed.stderr,
+        )
+    except subprocess.TimeoutExpired as exc:
+        duration_sec = time.perf_counter() - start
+        result = RunResult(
+            name=name,
+            command=[str(executable)],
+            returncode=124,
+            duration_sec=duration_sec,
+            stdout=exc.stdout or "",
+            stderr=exc.stderr or "",
+            status="failed",
+            failure_reason=f"timeout after {timeout_sec}s",
+        )
+        result.metrics = parse_metrics(result.stdout)
+        return result
+
+    result.metrics = parse_metrics(result.stdout)
+    if result.returncode == 0:
+        result.status = "passed"
+    else:
+        result.status = "failed"
+        result.failure_reason = extract_failure_reason(result.stdout, result.stderr)
+    return result
+
+
+def extract_failure_reason(stdout: str, stderr: str) -> str:
+    text = "\n".join([part for part in [stdout, stderr] if part]).strip()
+    if not text:
+        return "unknown failure"
+    patterns = [
+        r"what\(\):\s*(.+)",
+        r"CUDA Malloc Failed![^\n]*",
+        r"terminate called after throwing an instance of '.+?'\s+what\(\):\s*(.+)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+        if match:
+            return " ".join(group.strip() for group in match.groups() if group).strip() or match.group(0).strip()
+    return text.splitlines()[-1].strip()
+
+
+def parse_metrics(output: str) -> Dict[str, object]:
+    metrics: Dict[str, object] = {
+        "timings_ms": {},
+        "peak_count": None,
+        "first_peak_index": None,
+        "first_peak_time_s": None,
+        "spectrogram_shape": None,
+        "cwt_shape": None,
+        "kalman_mean_hz": None,
+        "spectrogram_peak": None,
+        "cwt_peak": None,
+    }
+
+    patterns = {
+        "peak_count": r"显著峰值个数:\s*(\d+)",
+        "first_peak_index": r"首个显著特征点位置:\s*(\d+)",
+        "first_peak_time_s": r"首个显著特征点位置:\s*\d+\s*\(t=([0-9.eE+-]+)\s*s\)",
+        "kalman_mean_hz": r"Kalman 跟踪均值:\s*([0-9.eE+-]+)\s*Hz",
+        "spectrogram_peak": r"Spectrogram 最大能量:\s*([0-9.eE+-]+)",
+        "cwt_peak": r"CWT 最大响应幅值:\s*([0-9.eE+-]+)",
+    }
+    for key, pattern in patterns.items():
+        match = re.search(pattern, output)
+        if match:
+            value = match.group(1)
+            metrics[key] = int(value) if key in {"peak_count", "first_peak_index"} else float(value)
+
+    for key, pattern in {
+        "spectrogram_shape": r"频谱图尺寸:\s*(\d+)\s*x\s*(\d+)",
+        "cwt_shape": r"小波矩阵尺寸:\s*(\d+)\s*x\s*(\d+)",
+    }.items():
+        match = re.search(pattern, output)
+        if match:
+            metrics[key] = (int(match.group(1)), int(match.group(2)))
+
+    timing_patterns = {
+        "waveform_generation": r"波形生成与回波模拟:\s*([0-9.eE+-]+)\s*ms",
+        "filtering": r"滤波器设计与去噪:\s*([0-9.eE+-]+)\s*ms",
+        "bspline": r"B 样条平滑:\s*([0-9.eE+-]+)\s*ms",
+        "feature_extraction": r"多域特征提取:\s*([0-9.eE+-]+)\s*ms",
+        "peak_finding": r"峰值定位:\s*([0-9.eE+-]+)\s*ms",
+        "kalman": r"Kalman 参数估计:\s*([0-9.eE+-]+)\s*ms",
+        "total": r"总耗时:\s*([0-9.eE+-]+)\s*ms",
+    }
+    for key, pattern in timing_patterns.items():
+        match = re.search(pattern, output)
+        if match:
+            metrics["timings_ms"][key] = float(match.group(1))
+
+    return metrics
+
+
+def load_array(path: Path) -> Optional[np.ndarray]:
+    if not path.exists():
+        return None
+    return np.load(path, allow_pickle=False)
+
+
+def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayComparison:
+    gpu_arr = load_array(gpu_path)
+    cpu_arr = load_array(cpu_path)
+    comparison = ArrayComparison(label=label, gpu_exists=gpu_arr is not None, cpu_exists=cpu_arr is not None)
+
+    if gpu_arr is None or cpu_arr is None:
+        comparison.note = "missing output file"
+        return comparison
+    if gpu_arr.shape != cpu_arr.shape:
+        comparison.shape_match = False
+        comparison.note = f"shape mismatch: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
+        return comparison
+
+    comparison.shape_match = True
+    if np.iscomplexobj(gpu_arr) or np.iscomplexobj(cpu_arr):
+        diff = gpu_arr.astype(np.complex128) - cpu_arr.astype(np.complex128)
+        abs_diff = np.abs(diff)
+        mse = np.mean(abs_diff ** 2)
+    else:
+        diff = gpu_arr.astype(np.float64) - cpu_arr.astype(np.float64)
+        abs_diff = np.abs(diff)
+        mse = np.mean(diff ** 2)
+    comparison.rmse = float(math.sqrt(mse))
+    comparison.max_abs_diff = float(np.max(abs_diff))
+    comparison.mean_abs_diff = float(np.mean(abs_diff))
+    return comparison
+
+
+def format_float(value: Optional[float], precision: int = 6) -> str:
+    if value is None:
+        return "-"
+    return f"{value:.{precision}f}"
+
+
+def build_report(
+    gpu_result: RunResult,
+    cpu_result: RunResult,
+    comparisons: List[ArrayComparison],
+) -> str:
+    lines: List[str] = []
+    lines.append("# Task 2 GPU/CPU Comparison Report")
+    lines.append("")
+    lines.append("## Run Summary")
+    lines.append("")
+    lines.append("| Item | GPU | CPU |")
+    lines.append("| --- | --- | --- |")
+    lines.append(f"| Status | {gpu_result.status} | {cpu_result.status} |")
+    lines.append(f"| Return code | {gpu_result.returncode} | {cpu_result.returncode} |")
+    lines.append(f"| Wall time (s) | {gpu_result.duration_sec:.3f} | {cpu_result.duration_sec:.3f} |")
+    lines.append(
+        f"| Failure reason | {gpu_result.failure_reason or '-'} | {cpu_result.failure_reason or '-'} |"
+    )
+    lines.append("")
+    lines.append("## Key Metrics")
+    lines.append("")
+    lines.append("| Metric | GPU | CPU |")
+    lines.append("| --- | --- | --- |")
+
+    def metric(name: str, fmt: str = "float") -> None:
+        gpu_value = gpu_result.metrics.get(name)
+        cpu_value = cpu_result.metrics.get(name)
+        if fmt == "int":
+            gpu_text = "-" if gpu_value is None else str(gpu_value)
+            cpu_text = "-" if cpu_value is None else str(cpu_value)
+        elif fmt == "shape":
+            gpu_text = "-" if gpu_value is None else f"{gpu_value[0]} x {gpu_value[1]}"
+            cpu_text = "-" if cpu_value is None else f"{cpu_value[0]} x {cpu_value[1]}"
+        else:
+            gpu_text = format_float(gpu_value)
+            cpu_text = format_float(cpu_value)
+        lines.append(f"| {name} | {gpu_text} | {cpu_text} |")
+
+    metric("peak_count", "int")
+    metric("first_peak_index", "int")
+    metric("first_peak_time_s")
+    metric("spectrogram_shape", "shape")
+    metric("cwt_shape", "shape")
+    metric("kalman_mean_hz")
+    metric("spectrogram_peak")
+    metric("cwt_peak")
+    lines.append("")
+
+    lines.append("## Timing Breakdown")
+    lines.append("")
+    lines.append("| Stage | GPU (ms) | CPU (ms) |")
+    lines.append("| --- | --- | --- |")
+    timing_keys = [
+        ("waveform_generation", "Waveform generation"),
+        ("filtering", "Filtering"),
+        ("bspline", "B-spline smoothing"),
+        ("feature_extraction", "Feature extraction"),
+        ("peak_finding", "Peak finding"),
+        ("kalman", "Kalman estimation"),
+        ("total", "Total"),
+    ]
+    for key, label in timing_keys:
+        gpu_value = gpu_result.metrics.get("timings_ms", {}).get(key)
+        cpu_value = cpu_result.metrics.get("timings_ms", {}).get(key)
+        lines.append(f"| {label} | {format_float(gpu_value, 3)} | {format_float(cpu_value, 3)} |")
+    lines.append("")
+
+    lines.append("## Array Comparisons")
+    lines.append("")
+    lines.append("| Output | GPU file | CPU file | Shape match | RMSE | Max abs diff | Mean abs diff | Note |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for item in comparisons:
+        lines.append(
+            f"| {item.label} | {'yes' if item.gpu_exists else 'no'} | {'yes' if item.cpu_exists else 'no'} | "
+            f"{'-' if item.shape_match is None else ('yes' if item.shape_match else 'no')} | "
+            f"{format_float(item.rmse)} | {format_float(item.max_abs_diff)} | {format_float(item.mean_abs_diff)} | "
+            f"{item.note or '-'} |"
+        )
+    lines.append("")
+
+    lines.append("## Raw Output")
+    lines.append("")
+    lines.append("### GPU stdout")
+    lines.append("")
+    lines.append("```text")
+    lines.append(gpu_result.stdout.strip() or "(empty)")
+    lines.append("```")
+    lines.append("")
+    lines.append("### CPU stdout")
+    lines.append("")
+    lines.append("```text")
+    lines.append(cpu_result.stdout.strip() or "(empty)")
+    lines.append("```")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    args = parse_args()
+    build_dir = args.build_dir.resolve()
+    data_dir = args.data_dir.resolve()
+    report_path = args.report.resolve()
+
+    gpu_exe = build_dir / "task2_feature"
+    cpu_exe = build_dir / "task2_feature_cpu"
+
+    gpu_result = run_binary("gpu", gpu_exe, build_dir, args.timeout)
+    cpu_result = run_binary("cpu", cpu_exe, build_dir, args.timeout)
+
+    comparisons = []
+    mapping = {
+        "target_signal": ("cpp_target_signal.npy", "cpu_target_signal.npy"),
+        "rx_signal": ("cpp_rx_signal.npy", "cpu_rx_signal.npy"),
+        "filtered_signal": ("cpp_filtered_signal.npy", "cpu_filtered_signal.npy"),
+        "smoothed_signal": ("cpp_smoothed_signal.npy", "cpu_smoothed_signal.npy"),
+        "demod_signal": ("cpp_demod_signal.npy", "cpu_demod_signal.npy"),
+        "corr_signal": ("cpp_corr_signal.npy", "cpu_corr_signal.npy"),
+        "estimated_freq": ("cpp_estimated_freq.npy", "cpu_estimated_freq.npy"),
+        "peak_indices": ("cpp_peak_indices.npy", "cpu_peak_indices.npy"),
+        "sxx_freqs": ("cpp_sxx_freqs.npy", "cpu_sxx_freqs.npy"),
+        "sxx_times": ("cpp_sxx_times.npy", "cpu_sxx_times.npy"),
+        "sxx_matrix": ("cpp_sxx_matrix.npy", "cpu_sxx_matrix.npy"),
+        "cwt_abs_matrix": ("cpp_cwt_abs_matrix.npy", "cpu_cwt_abs_matrix.npy"),
+    }
+    for label, (gpu_name, cpu_name) in mapping.items():
+        comparisons.append(compare_arrays(label, data_dir / gpu_name, data_dir / cpu_name))
+
+    report = build_report(gpu_result, cpu_result, comparisons)
+    report_path.write_text(report, encoding="utf-8")
+
+    has_failure = gpu_result.status != "passed" or cpu_result.status != "passed"
+    has_mismatch = any(
+        item.gpu_exists and item.cpu_exists and item.shape_match and item.rmse is not None and item.rmse > 1e-3
+        for item in comparisons
+        if item.label not in {"peak_indices"}
+    )
+
+    print(f"Report written to: {report_path}")
+    print(f"GPU status: {gpu_result.status} (code={gpu_result.returncode})")
+    print(f"CPU status: {cpu_result.status} (code={cpu_result.returncode})")
+
+    if args.strict and (has_failure or has_mismatch):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

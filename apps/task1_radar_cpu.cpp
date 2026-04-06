@@ -9,7 +9,7 @@
 
 #include "cnpy.h"
 #include "cusignal/core/host_array.h"
-#include "cusignal/radartools_cpu.h"
+#include "cusignal/cpu/radartools_cpu.h"
 
 namespace {
 
@@ -98,6 +98,8 @@ int main() {
     const int samples_per_pulse = 5000;
     const int waveform_len = 500;
     const int total_elements = num_pulses * samples_per_pulse;
+    const float fs = 50e6f;
+    const float prf = 10e3f;
 
     const int num_guard_cells = 20;
     const int num_train_cells = 20;
@@ -172,9 +174,9 @@ int main() {
 
     std::cout << "[5/5] CPU 模糊函数..." << std::endl;
     const auto ambg_start = std::chrono::steady_clock::now();
-    auto ambg_array = cusignal::cpu::radartools::ambgfun(waveform_array);
+    auto ambg_array = cusignal::cpu::radartools::ambgfun(waveform_array, fs, prf);
     const auto ambg_end = std::chrono::steady_clock::now();
-    std::vector<Complex> ambg;
+    std::vector<float> ambg;
     ambg_array.to_host(ambg);
 
     const double rmse_pc = calc_rmse_complex(compressed, pc_gt);
@@ -190,7 +192,7 @@ int main() {
     std::cout << "检测目标数量: " << final_targets.size() << std::endl;
     for (int target_index : final_targets) {
         std::cout << "  - 距离索引: " << target_index
-                  << " | 物理距离: " << target_index * (3e8 / (2 * 50e6))
+                  << " | 物理距离: " << target_index * (3e8 / (2 * fs))
                   << " 米" << std::endl;
     }
     std::cout << "=============================================" << std::endl;
@@ -222,7 +224,7 @@ int main() {
 
     std::vector<double> ambg_abs(ambg.size());
     for (size_t index = 0; index < ambg.size(); ++index) {
-        ambg_abs[index] = std::abs(ambg[index]);
+        ambg_abs[index] = ambg[index];
     }
 
     cnpy::npy_save("../datas/task1/cpu_compressed_matrix.npy", compressed.data(),
@@ -240,8 +242,9 @@ int main() {
     cnpy::npy_save("../datas/task1/cpu_cfar_thresh_db.npy", threshold_db.data(),
                    {static_cast<size_t>(samples_per_pulse)}, "w");
     cnpy::npy_save("../datas/task1/cpu_target_doppler_bin.npy", &target_doppler_bin, {1}, "w");
+    const auto& ambg_shape = ambg_array.shape();
     cnpy::npy_save("../datas/task1/cpu_ambg_matrix.npy", ambg_abs.data(),
-                   {static_cast<size_t>(waveform_len), static_cast<size_t>(2 * waveform_len - 1)}, "w");
+                   {ambg_shape[0], ambg_shape[1]}, "w");
 
     return 0;
 }

@@ -1,0 +1,91 @@
+#include "cusignal/cpu/wavelets_cpu.h"
+
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <functional>
+#include <vector>
+
+namespace {
+
+constexpr float kPi = 3.14159265358979323846f;
+using Complex = std::complex<float>;
+
+template <typename T>
+std::vector<T> to_vector(const cusignal::core::HostArray<T>& array) {
+    std::vector<T> out;
+    array.to_host(out);
+    return out;
+}
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
+    cusignal::core::HostArray<T> out(std::vector<size_t>{values.size()});
+    out.from_host(values);
+    return out;
+}
+
+}  // namespace
+
+namespace cusignal {
+namespace cpu {
+namespace wavelets {
+
+cusignal::core::HostArray<std::complex<float>> morlet(
+    int M,
+    float w,
+    float s,
+    bool complete) {
+    std::vector<Complex> out(static_cast<size_t>(M), Complex(0.0f, 0.0f));
+    const float start = -s * 2.0f * kPi;
+    const float end = s * 2.0f * kPi;
+    const float delta = (M > 1) ? (end - start) / static_cast<float>(M - 1) : 0.0f;
+    for (int i = 0; i < M; ++i) {
+        const float x = start + delta * i;
+        Complex temp(std::cos(w * x), std::sin(w * x));
+        if (complete) {
+            temp -= Complex(std::exp(-0.5f * w * w), 0.0f);
+        }
+        out[static_cast<size_t>(i)] = temp * std::exp(-0.5f * x * x) * std::pow(kPi, -0.25f);
+    }
+    return to_host_array_1d(out);
+}
+
+template <typename T>
+cusignal::core::HostArray<T> cwt(
+    const cusignal::core::HostArray<float>& data,
+    std::function<cusignal::core::HostArray<T>(int, float)> wavelet,
+    const cusignal::core::HostArray<float>& widths) {
+    const size_t num_widths = widths.size();
+    const size_t N = data.size();
+    cusignal::core::HostArray<T> out(std::vector<size_t>{num_widths, N});
+    std::vector<T> out_vec(num_widths * N, T{});
+    for (size_t wi = 0; wi < num_widths; ++wi) {
+        const float width = widths[wi];
+        const int M = std::min(static_cast<int>(10.0f * width), static_cast<int>(N));
+        const auto wav = wavelet(M, width);
+        const auto wav_vec = to_vector(wav);
+        const int shift = M / 2;
+        for (size_t idx = 0; idx < N; ++idx) {
+            T acc{};
+            for (int j = 0; j < M; ++j) {
+                const int src = static_cast<int>(idx) + j - shift;
+                if (src >= 0 && src < static_cast<int>(N)) {
+                    acc += static_cast<T>(data[static_cast<size_t>(src)] * wav_vec[static_cast<size_t>(j)]);
+                }
+            }
+            out_vec[wi * N + idx] = acc;
+        }
+    }
+    out.from_host(out_vec);
+    return out;
+}
+
+template cusignal::core::HostArray<std::complex<float>> cwt<std::complex<float>>(
+    const cusignal::core::HostArray<float>&,
+    std::function<cusignal::core::HostArray<std::complex<float>>(int, float)>,
+    const cusignal::core::HostArray<float>&);
+
+}  // namespace wavelets
+}  // namespace cpu
+}  // namespace cusignal

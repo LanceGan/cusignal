@@ -283,4 +283,11 @@ CMakeFiles/cuSignal_core.dir/src/radartools/pulse_compression.cu.o : /home/lance
     /usr/include/c++/11/istream \
     /usr/include/c++/11/bits/istream.tcc \
     /usr/local/cuda-11.7/include/cuComplex.h \
+    /usr/include/c++/11/tuple \
+    /usr/include/c++/11/utility \
+    /usr/include/c++/11/bits/stl_relops.h \
+    /usr/include/c++/11/array \
+    /usr/include/c++/11/bits/uses_allocator.h \
+    /usr/include/c++/11/bits/invoke.h \
+    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/windows.h \
     /usr/local/cuda-11.7/include/cufft.h

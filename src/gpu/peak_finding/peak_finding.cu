@@ -1,0 +1,166 @@
+#include "cusignal/gpu/peak_finding.h"
+#include <thrust/sort.h>
+#include <thrust/execution_policy.h>
+#include <stdexcept>
+
+namespace cusignal {
+namespace gpu {
+namespace peak_finding {
+
+// 定义用于底层的比较器枚举
+enum class ComparatorOp {
+    GREATER,
+    LESS
+};
+
+// ==========================================
+// 核心寻峰 Kernel：无分支、单次扫描、原子写入
+// ==========================================
+__global__ void argrelextrema_kernel(
+    int* out_indices, int* d_count, const float* data,
+    int N, int order, ComparatorOp op, bool is_clip)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    
+    if (idx < N) {
+        float main_val = data[idx];
+        bool is_extremum = true;
+
+        // 严格对齐 Python 源码中的 for shift in range(1, order + 1)
+        for (int shift = 1; shift <= order; ++shift) {
+            int p_loc = idx + shift;
+            int m_loc = idx - shift;
+
+            // 严格对齐 mode="clip" 时的边界裁剪保护
+            if (is_clip) {
+                if (p_loc >= N) p_loc = N - 1;
+                if (m_loc < 0) m_loc = 0;
+            } else { 
+                // 对应 "wrap" (周期边界)
+                if (p_loc >= N) p_loc -= N;
+                if (m_loc < 0) m_loc += N;
+            }
+
+            float plus_val = data[p_loc];
+            float minus_val = data[m_loc];
+
+            bool plus_cmp = false;
+            bool minus_cmp = false;
+
+            // 严格要求严格不等式 (> 或 <)，这对应 Python 源码中的 cp.greater/cp.less
+            // 意味着遇到顶部平坦的峰（连续相等的值）将不会被判定为峰值
+            if (op == ComparatorOp::GREATER) {
+                plus_cmp = (main_val > plus_val);
+                minus_cmp = (main_val > minus_val);
+            } else {
+                plus_cmp = (main_val < plus_val);
+                minus_cmp = (main_val < minus_val);
+            }
+
+            // 任何一个不满足，立刻短路跳出
+            if (!plus_cmp || !minus_cmp) {
+                is_extremum = false;
+                break;
+            }
+        }
+
+        // 如果在给定 order 范围内确实是极值，通过原子操作写入结果数组
+        if (is_extremum) {
+            int pos = atomicAdd(d_count, 1);
+            out_indices[pos] = idx;
+        }
+    }
+}
+
+// ==========================================
+// argrelextrema 主接口
+// ==========================================
+cusignal::core::DeviceArray<int> argrelextrema(
+    const cusignal::core::DeviceArray<float>& data,
+    const std::string& comparator,
+    int axis,
+    int order,
+    const std::string& mode)
+{
+    if (axis != 0 && axis != -1) {
+        throw std::runtime_error("argrelextrema: Only 1D array operations are currently supported in this C++ port.");
+    }
+    if (order < 1) {
+        throw std::invalid_argument("argrelextrema: Order must be an int >= 1");
+    }
+
+    bool is_clip = true;
+    if (mode == "wrap") {
+        is_clip = false;
+    } else if (mode != "clip") {
+        throw std::invalid_argument("argrelextrema: mode must be 'clip' or 'wrap'");
+    }
+
+    ComparatorOp op;
+    if (comparator == "greater") {
+        op = ComparatorOp::GREATER;
+    } else if (comparator == "less") {
+        op = ComparatorOp::LESS;
+    } else {
+        throw std::invalid_argument("argrelextrema: comparator must be 'greater' or 'less'");
+    }
+
+    int N = data.size();
+
+    // 1. 分配容量上限为 N 的临时索引数组和原子计数器
+    int* d_out_indices;
+    cudaMalloc(&d_out_indices, N * sizeof(int));
+    
+    int* d_count;
+    cudaMalloc(&d_count, sizeof(int));
+    cudaMemset(d_count, 0, sizeof(int));
+
+    // 2. 发射 Kernel 进行极速探测
+    int blockSize = 256;
+    int gridSize = (N + blockSize - 1) / blockSize;
+
+    argrelextrema_kernel<<<gridSize, blockSize>>>(
+        d_out_indices, d_count, data.data(), N, order, op, is_clip);
+    cudaDeviceSynchronize();
+
+    // 3. 取回实际探测到的峰值数量
+    int h_count = 0;
+    cudaMemcpy(&h_count, d_count, sizeof(int), cudaMemcpyDeviceToHost);
+
+    // 4. 精确分配最终输出数组
+    cusignal::core::DeviceArray<int> final_out(std::vector<size_t>{(size_t)h_count});
+    if (h_count > 0) {
+        cudaMemcpy(final_out.data(), d_out_indices, h_count * sizeof(int), cudaMemcpyDeviceToDevice);
+        
+        // 关键补丁：因为 GPU 的 atomicAdd 执行顺序是由线程束(Warp)调度的，
+        // 写入数组的索引可能是乱序的。这里使用 thrust::sort 完美还原 Python 的有序输出！
+        thrust::sort(thrust::device, final_out.data(), final_out.data() + h_count);
+    }
+
+    // 清理临时内存
+    cudaFree(d_out_indices);
+    cudaFree(d_count);
+
+    return final_out;
+}
+
+// ==========================================
+// 极简包装接口：argrelmin 和 argrelmax
+// ==========================================
+cusignal::core::DeviceArray<int> argrelmin(
+    const cusignal::core::DeviceArray<float>& data, int axis, int order, const std::string& mode)
+{
+    // 对齐 Python: return argrelextrema(data, cp.less, axis, order, mode)
+    return argrelextrema(data, "less", axis, order, mode);
+}
+
+cusignal::core::DeviceArray<int> argrelmax(
+    const cusignal::core::DeviceArray<float>& data, int axis, int order, const std::string& mode)
+{
+    // 对齐 Python: return argrelextrema(data, cp.greater, axis, order, mode)
+    return argrelextrema(data, "greater", axis, order, mode);
+}
+
+} // namespace peak_finding
+} // namespace gpu
+} // namespace cusignal

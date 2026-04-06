@@ -216,55 +216,9 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
  /usr/include/c++/10/bits/unordered_map.h
  /usr/include/c++/10/bits/erase_if.h
  /usr/include/c++/10/pstl/execution_defs.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/waveforms.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/device_array.h
- /usr/local/cuda-11.7/include/cuda_runtime.h
- /usr/local/cuda-11.7/include/crt/host_config.h
- /usr/local/cuda-11.7/include/builtin_types.h
- /usr/local/cuda-11.7/include/device_types.h
- /usr/local/cuda-11.7/include/crt/host_defines.h
- /usr/local/cuda-11.7/include/driver_types.h
- /usr/local/cuda-11.7/include/vector_types.h
- /usr/lib/gcc/x86_64-linux-gnu/10/include/limits.h
- /usr/lib/gcc/x86_64-linux-gnu/10/include/syslimits.h
- /usr/include/limits.h
- /usr/include/x86_64-linux-gnu/bits/posix1_lim.h
- /usr/include/x86_64-linux-gnu/bits/local_lim.h
- /usr/include/linux/limits.h
- /usr/include/x86_64-linux-gnu/bits/posix2_lim.h
- /usr/include/x86_64-linux-gnu/bits/xopen_lim.h
- /usr/include/x86_64-linux-gnu/bits/uio_lim.h
- /usr/local/cuda-11.7/include/surface_types.h
- /usr/local/cuda-11.7/include/texture_types.h
- /usr/local/cuda-11.7/include/library_types.h
- /usr/local/cuda-11.7/include/channel_descriptor.h
- /usr/local/cuda-11.7/include/cuda_runtime_api.h
- /usr/local/cuda-11.7/include/cuda_device_runtime_api.h
- /usr/local/cuda-11.7/include/driver_functions.h
- /usr/local/cuda-11.7/include/vector_functions.h
- /usr/local/cuda-11.7/include/vector_functions.hpp
  /usr/include/c++/10/numeric
  /usr/include/c++/10/bits/stl_numeric.h
  /usr/include/c++/10/pstl/glue_numeric_defs.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/filtering.h
- /usr/local/cuda-11.7/include/thrust/complex.h
- /usr/local/cuda-11.7/include/thrust/detail/config.h
- /usr/local/cuda-11.7/include/thrust/version.h
- /usr/local/cuda-11.7/include/thrust/detail/config/config.h
- /usr/local/cuda-11.7/include/thrust/detail/config/simple_defines.h
- /usr/local/cuda-11.7/include/thrust/detail/config/compiler.h
- /usr/local/cuda-11.7/include/thrust/detail/config/cpp_dialect.h
- /usr/local/cuda-11.7/include/thrust/detail/config/cpp_compatibility.h
- /usr/include/c++/10/cstddef
- /usr/local/cuda-11.7/include/thrust/detail/config/deprecated.h
- /usr/local/cuda-11.7/include/thrust/detail/config/host_system.h
- /usr/local/cuda-11.7/include/thrust/detail/config/device_system.h
- /usr/local/cuda-11.7/include/thrust/detail/config/host_device.h
- /usr/local/cuda-11.7/include/thrust/detail/config/debug.h
- /usr/local/cuda-11.7/include/thrust/detail/config/forceinline.h
- /usr/local/cuda-11.7/include/thrust/detail/config/exec_check_disable.h
- /usr/local/cuda-11.7/include/thrust/detail/config/global_workarounds.h
- /usr/local/cuda-11.7/include/thrust/detail/config/namespace.h
  /usr/include/c++/10/cmath
  /usr/include/math.h
  /usr/include/x86_64-linux-gnu/bits/math-vector.h
@@ -289,9 +243,52 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
  /usr/include/c++/10/tr1/poly_hermite.tcc
  /usr/include/c++/10/tr1/poly_laguerre.tcc
  /usr/include/c++/10/tr1/riemann_zeta.tcc
- /usr/include/c++/10/complex
+ /usr/include/c++/10/chrono
+ /usr/include/c++/10/ratio
+ /usr/include/c++/10/ctime
+ /usr/include/c++/10/bits/parse_numbers.h
+ /usr/include/c++/10/filesystem
+ /usr/include/c++/10/bits/fs_fwd.h
+ /usr/include/c++/10/bits/fs_path.h
+ /usr/include/c++/10/locale
+ /usr/include/c++/10/bits/locale_facets_nonio.h
+ /usr/include/x86_64-linux-gnu/c++/10/bits/time_members.h
+ /usr/include/x86_64-linux-gnu/c++/10/bits/messages_members.h
+ /usr/include/libintl.h
+ /usr/include/c++/10/bits/codecvt.h
+ /usr/include/c++/10/bits/locale_facets_nonio.tcc
+ /usr/include/c++/10/bits/locale_conv.h
+ /usr/include/c++/10/bits/unique_ptr.h
+ /usr/include/c++/10/iomanip
+ /usr/include/c++/10/bits/quoted_string.h
  /usr/include/c++/10/sstream
  /usr/include/c++/10/bits/sstream.tcc
+ /usr/include/c++/10/codecvt
+ /usr/include/c++/10/ext/concurrence.h
+ /usr/include/c++/10/bits/shared_ptr.h
+ /usr/include/c++/10/bits/shared_ptr_base.h
+ /usr/include/c++/10/bits/allocated_ptr.h
+ /usr/include/c++/10/bits/fs_dir.h
+ /usr/include/c++/10/bits/fs_ops.h
+ /usr/local/cuda-11.7/include/thrust/complex.h
+ /usr/local/cuda-11.7/include/thrust/detail/config.h
+ /usr/local/cuda-11.7/include/thrust/version.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/config.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/simple_defines.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/compiler.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/cpp_dialect.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/cpp_compatibility.h
+ /usr/include/c++/10/cstddef
+ /usr/local/cuda-11.7/include/thrust/detail/config/deprecated.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/host_system.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/device_system.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/host_device.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/debug.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/forceinline.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/exec_check_disable.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/global_workarounds.h
+ /usr/local/cuda-11.7/include/thrust/detail/config/namespace.h
+ /usr/include/c++/10/complex
  /usr/local/cuda-11.7/include/thrust/detail/type_traits.h
  /usr/local/cuda-11.7/include/thrust/detail/type_traits/has_trivial_assign.h
  /usr/local/cuda-11.7/include/thrust/detail/complex/complex.inl
@@ -334,6 +331,23 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_category_to_system.h
  /usr/local/cuda-11.7/include/thrust/system/cuda/detail/guarded_cuda_runtime_api.h
  /usr/local/cuda-11.7/include/cuda_runtime_api.h
+ /usr/local/cuda-11.7/include/crt/host_defines.h
+ /usr/local/cuda-11.7/include/builtin_types.h
+ /usr/local/cuda-11.7/include/device_types.h
+ /usr/local/cuda-11.7/include/driver_types.h
+ /usr/local/cuda-11.7/include/vector_types.h
+ /usr/lib/gcc/x86_64-linux-gnu/10/include/limits.h
+ /usr/lib/gcc/x86_64-linux-gnu/10/include/syslimits.h
+ /usr/include/limits.h
+ /usr/include/x86_64-linux-gnu/bits/posix1_lim.h
+ /usr/include/x86_64-linux-gnu/bits/local_lim.h
+ /usr/include/linux/limits.h
+ /usr/include/x86_64-linux-gnu/bits/posix2_lim.h
+ /usr/include/x86_64-linux-gnu/bits/xopen_lim.h
+ /usr/include/x86_64-linux-gnu/bits/uio_lim.h
+ /usr/local/cuda-11.7/include/surface_types.h
+ /usr/local/cuda-11.7/include/texture_types.h
+ /usr/local/cuda-11.7/include/cuda_device_runtime_api.h
  /usr/local/cuda-11.7/include/thrust/detail/complex/arithmetic.h
  /usr/include/c++/10/cfloat
  /usr/lib/gcc/x86_64-linux-gnu/10/include/float.h
@@ -358,21 +372,50 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
  /usr/local/cuda-11.7/include/thrust/detail/complex/catrig.h
  /usr/local/cuda-11.7/include/thrust/detail/complex/catrigf.h
  /usr/local/cuda-11.7/include/thrust/detail/complex/stream.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/spectral.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/peak_finding.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/estimation.h
+ /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.h
+ /usr/include/c++/10/cassert
+ /usr/include/assert.h
+ /usr/include/zlib.h
+ /usr/include/zconf.h
+ /usr/include/unistd.h
+ /usr/include/x86_64-linux-gnu/bits/posix_opt.h
+ /usr/include/x86_64-linux-gnu/bits/environments.h
+ /usr/include/x86_64-linux-gnu/bits/confname.h
+ /usr/include/x86_64-linux-gnu/bits/getopt_posix.h
+ /usr/include/x86_64-linux-gnu/bits/getopt_core.h
+ /usr/include/x86_64-linux-gnu/bits/unistd_ext.h
+ /usr/include/linux/close_range.h
+ /usr/include/c++/10/map
+ /usr/include/c++/10/bits/stl_tree.h
+ /usr/include/c++/10/bits/stl_map.h
+ /usr/include/c++/10/bits/stl_multimap.h
  /usr/include/c++/10/memory
  /usr/include/c++/10/bits/stl_raw_storage_iter.h
  /usr/include/c++/10/bits/ranges_uninitialized.h
- /usr/include/c++/10/ext/concurrence.h
- /usr/include/c++/10/bits/unique_ptr.h
- /usr/include/c++/10/bits/shared_ptr.h
- /usr/include/c++/10/bits/shared_ptr_base.h
- /usr/include/c++/10/bits/allocated_ptr.h
  /usr/include/c++/10/bits/shared_ptr_atomic.h
  /usr/include/c++/10/bits/atomic_base.h
  /usr/include/c++/10/bits/atomic_lockfree_defines.h
  /usr/include/c++/10/backward/auto_ptr.h
  /usr/include/c++/10/pstl/glue_memory_defs.h
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/utility.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/waveforms.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/device_array.h
+ /usr/local/cuda-11.7/include/cuda_runtime.h
+ /usr/local/cuda-11.7/include/crt/host_config.h
+ /usr/local/cuda-11.7/include/library_types.h
+ /usr/local/cuda-11.7/include/channel_descriptor.h
+ /usr/local/cuda-11.7/include/cuda_runtime_api.h
+ /usr/local/cuda-11.7/include/driver_functions.h
+ /usr/local/cuda-11.7/include/vector_functions.h
+ /usr/local/cuda-11.7/include/vector_functions.hpp
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/windows.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filter_design.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filtering.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/bsplines.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/demod.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/correlate.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/spectral.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/wavelets.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/peak_finding.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/estimation.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/utility.h
 

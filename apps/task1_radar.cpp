@@ -8,7 +8,7 @@
 #include "cnpy.h"
 #include <cuComplex.h>
 #include "cusignal/core/device_array.h"
-#include "cusignal/radartools.h"
+#include "cusignal/gpu/radartools.h"
 
 // ==========================================
 // 辅助后处理函数：目标凝聚 (NMS)
@@ -86,6 +86,8 @@ int main() {
     int samples_per_pulse = 5000;
     int waveform_len = 500;
     int total_elements = num_pulses * samples_per_pulse;
+    float fs = 50e6f;
+    float prf = 10e3f;
 
     // CFAR 参数
     int num_guard_cells = 20;
@@ -196,17 +198,11 @@ int main() {
     std::cout << "[5.5/6] 启动 GPU 算子 4: 模糊函数 (AF) 评估计算..." << std::endl;
     const auto ambg_start = std::chrono::steady_clock::now();
     // 【全新接口】：极简调用，动态 NMS 数组申请在内部完成
-    auto d_ambg_out = cusignal::gpu::radartools::ambgfun(d_wf);
+    auto d_ambg_out = cusignal::gpu::radartools::ambgfun(d_wf, fs, prf);
 
     int total_ambg_elements = d_ambg_out.size();
-    std::vector<cuFloatComplex> h_ambg_out(total_ambg_elements);
+    std::vector<float> h_ambg_out(total_ambg_elements);
     d_ambg_out.to_host(h_ambg_out);
-
-    std::vector<double> ambg_db(total_ambg_elements);
-    for(int i = 0; i < total_ambg_elements; ++i) {
-        float mag = cuCabsf(h_ambg_out[i]);
-        ambg_db[i] = mag; 
-    }
     const auto ambg_end = std::chrono::steady_clock::now();
 
     // ==========================================
@@ -246,7 +242,7 @@ int main() {
     std::cout << "检测目标数量: " << final_targets.size() << std::endl;
     for (int target_index : final_targets) {
         std::cout << "  - 距离索引: " << target_index
-                  << " | 物理距离: " << target_index * (3e8 / (2 * 50e6))
+                  << " | 物理距离: " << target_index * (3e8 / (2 * fs))
                   << " 米" << std::endl;
     }
     std::cout << "=============================================" << std::endl;
@@ -288,8 +284,8 @@ int main() {
     cnpy::npy_save("../datas/task1/cpp_target_doppler_bin.npy", t_bin_arr, {1}, "w");
 
     // --- 图 4: 模糊函数 ---
-    int num_delays = 2 * waveform_len - 1;
-    cnpy::npy_save("../datas/task1/cpp_ambg_matrix.npy", &ambg_db[0], {static_cast<size_t>(waveform_len), static_cast<size_t>(num_delays)}, "w");
+    const auto& ambg_shape = d_ambg_out.shape();
+    cnpy::npy_save("../datas/task1/cpp_ambg_matrix.npy", h_ambg_out.data(), {ambg_shape[0], ambg_shape[1]}, "w");
 
     std::cout << ">> 💾 完美对齐的雷达数据已成功导出！" << std::endl;
     return 0;

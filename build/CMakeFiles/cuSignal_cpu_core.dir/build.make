@@ -69,79 +69,255 @@ include CMakeFiles/cuSignal_cpu_core.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/cuSignal_cpu_core.dir/flags.make
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o: ../src/radartools_cpu/pulse_compression.cpp
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_compression.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o: ../src/cpu/radartools/pulse_compression.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_compression.cpp
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.i"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_compression.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.i
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_compression.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.i
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.s"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_compression.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.s
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_compression.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.s
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o: ../src/radartools_cpu/pulse_doppler.cpp
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_doppler.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o: ../src/cpu/radartools/pulse_doppler.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_doppler.cpp
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.i"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_doppler.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.i
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_doppler.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.i
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.s"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/pulse_doppler.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.s
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_doppler.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.s
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o: ../src/radartools_cpu/ca_cfar.cpp
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ca_cfar.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o: ../src/cpu/radartools/ca_cfar.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ca_cfar.cpp
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.i"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ca_cfar.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.i
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ca_cfar.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.i
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.s"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ca_cfar.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.s
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ca_cfar.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.s
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o: ../src/radartools_cpu/ambgfun.cpp
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ambgfun.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o: ../src/cpu/radartools/ambgfun.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ambgfun.cpp
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.i"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ambgfun.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.i
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ambgfun.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.i
 
-CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.s"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/radartools_cpu/ambgfun.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.s
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ambgfun.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o: ../src/cpu/waveforms/waveforms.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/waveforms/waveforms.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/waveforms/waveforms.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/waveforms/waveforms.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o: ../src/cpu/windows/windows.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/windows/windows.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/windows/windows.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/windows/windows.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o: ../src/cpu/filter_design/fir_filter_design.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filter_design/fir_filter_design.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filter_design/fir_filter_design.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filter_design/fir_filter_design.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o: ../src/cpu/filtering/filtering.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filtering/filtering.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filtering/filtering.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/filtering/filtering.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o: ../src/cpu/bsplines/bsplines.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/bsplines/bsplines.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/bsplines/bsplines.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/bsplines/bsplines.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o: ../src/cpu/demod/demod.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/demod/demod.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/demod/demod.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/demod/demod.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o: ../src/cpu/correlate/correlate.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/correlate/correlate.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/correlate/correlate.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/correlate/correlate.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o: ../src/cpu/spectral/spectral.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/spectral/spectral.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/spectral/spectral.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/spectral/spectral.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o: ../src/cpu/wavelets/wavelets.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/wavelets/wavelets.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/wavelets/wavelets.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/wavelets/wavelets.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o: ../src/cpu/peak_finding/peak_finding.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/peak_finding/peak_finding.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/peak_finding/peak_finding.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/peak_finding/peak_finding.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.s
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/flags.make
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o: ../src/cpu/estimation/kalmanfilter.cpp
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o: CMakeFiles/cuSignal_cpu_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o -MF CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o.d -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/estimation/kalmanfilter.cpp
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/estimation/kalmanfilter.cpp > CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.i
+
+CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/estimation/kalmanfilter.cpp -o CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.s
 
 # Object files for target cuSignal_cpu_core
 cuSignal_cpu_core_OBJECTS = \
-"CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o" \
-"CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o" \
-"CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o" \
-"CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o"
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o" \
+"CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o"
 
 # External object files for target cuSignal_cpu_core
 cuSignal_cpu_core_EXTERNAL_OBJECTS =
 
-libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_compression.cpp.o
-libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/pulse_doppler.cpp.o
-libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ca_cfar.cpp.o
-libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/radartools_cpu/ambgfun.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_compression.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/pulse_doppler.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ca_cfar.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/radartools/ambgfun.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/waveforms/waveforms.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/windows/windows.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filter_design/fir_filter_design.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/filtering/filtering.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/bsplines/bsplines.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/demod/demod.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/correlate/correlate.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/wavelets/wavelets.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/peak_finding/peak_finding.cpp.o
+libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/src/cpu/estimation/kalmanfilter.cpp.o
 libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/build.make
 libcuSignal_cpu_core.a: CMakeFiles/cuSignal_cpu_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX static library libcuSignal_cpu_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Linking CXX static library libcuSignal_cpu_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/cuSignal_cpu_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/cuSignal_cpu_core.dir/link.txt --verbose=$(VERBOSE)
 

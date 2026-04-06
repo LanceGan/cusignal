@@ -299,10 +299,8 @@ CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o: ../apps/task1_radar_c
   /usr/include/c++/10/bits/stl_numeric.h \
   /usr/include/c++/10/pstl/glue_numeric_defs.h \
   ../include/cusignal/core/host_array.h \
-  ../include/cusignal/radartools_cpu.h
+  ../include/cusignal/cpu/radartools_cpu.h
 
-
-../include/cusignal/radartools_cpu.h:
 
 ../include/cusignal/core/host_array.h:
 
@@ -519,6 +517,8 @@ CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.o: ../apps/task1_radar_c
 /usr/include/x86_64-linux-gnu/bits/wctype-wchar.h:
 
 /usr/include/stdc-predef.h:
+
+../include/cusignal/cpu/radartools_cpu.h:
 
 /usr/include/x86_64-linux-gnu/bits/types/struct___jmp_buf_tag.h:
 
