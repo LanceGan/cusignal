@@ -6,6 +6,16 @@ namespace cusignal {
 namespace gpu {
 namespace wavelets {
 
+template <typename T>
+__device__ inline T wavelet_coeff(T value) {
+    return value;
+}
+
+template <>
+__device__ inline thrust::complex<float> wavelet_coeff(thrust::complex<float> value) {
+    return thrust::conj(value);
+}
+
 // ==========================================
 // 1. cwt 连续小波变换 (并发算子)
 // ==========================================
@@ -21,7 +31,7 @@ __global__ void cwt_correlate_kernel(
         for (int j = 0; j < N_wavelet; ++j) {
             int data_idx = idx + j - shift;
             if (data_idx >= 0 && data_idx < N_data) {
-                sum += data[data_idx] * wavelet[j]; 
+                sum += data[data_idx] * wavelet_coeff(wavelet[N_wavelet - 1 - j]); 
             }
         }
         out_row[idx] = sum;
@@ -47,7 +57,7 @@ cusignal::core::DeviceArray<T> cwt(
     for (int ind = 0; ind < num_widths; ++ind) {
         float width = h_widths[ind];
         // 严格对齐 Python 源码：N = min(10 * int(width), len(data))
-        int N_wavelet = std::min((int)(10.0f * width), N_data);
+        int N_wavelet = std::max(1, std::min((int)(10.0f * width), N_data));
         
         auto d_wavelet = wavelet_func(N_wavelet, width);
         int shift = N_wavelet / 2; // mode="same" 的截断偏移
@@ -82,6 +92,14 @@ template cusignal::core::DeviceArray<thrust::complex<float>> cwt<thrust::complex
 __global__ void morlet_kernel(thrust::complex<float>* out, int M, float w, float s, bool complete) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < M) {
+        if (M == 1) {
+            thrust::complex<float> temp(1.0f, 0.0f);
+            if (complete) {
+                temp -= thrust::complex<float>(expf(-0.5f * w * w), 0.0f);
+            }
+            out[i] = temp * powf(M_PI, -0.25f);
+            return;
+        }
         // 严格对齐 cusignal 源码里的 ElementwiseKernel 边界
         float start = -s * 2.0f * M_PI;
         float end = s * 2.0f * M_PI;

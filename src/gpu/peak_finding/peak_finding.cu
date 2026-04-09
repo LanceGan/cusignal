@@ -83,17 +83,17 @@ cusignal::core::DeviceArray<int> argrelextrema(
     const std::string& mode)
 {
     if (axis != 0 && axis != -1) {
-        throw std::runtime_error("argrelextrema: Only 1D array operations are currently supported in this C++ port.");
+        throw std::invalid_argument("Only 1D argrelextrema is supported.");
     }
     if (order < 1) {
-        throw std::invalid_argument("argrelextrema: Order must be an int >= 1");
+        throw std::invalid_argument("argrelextrema order must be >= 1");
     }
 
     bool is_clip = true;
     if (mode == "wrap") {
         is_clip = false;
     } else if (mode != "clip") {
-        throw std::invalid_argument("argrelextrema: mode must be 'clip' or 'wrap'");
+        throw std::invalid_argument("Unsupported argrelextrema mode");
     }
 
     ComparatorOp op;
@@ -102,10 +102,13 @@ cusignal::core::DeviceArray<int> argrelextrema(
     } else if (comparator == "less") {
         op = ComparatorOp::LESS;
     } else {
-        throw std::invalid_argument("argrelextrema: comparator must be 'greater' or 'less'");
+        throw std::invalid_argument("argrelextrema comparator must be 'greater' or 'less'");
     }
 
     int N = data.size();
+    if (N == 0) {
+        return cusignal::core::DeviceArray<int>(std::vector<size_t>{0});
+    }
 
     // 1. 分配容量上限为 N 的临时索引数组和原子计数器
     int* d_out_indices;

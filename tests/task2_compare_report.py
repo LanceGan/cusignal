@@ -11,7 +11,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -28,6 +28,7 @@ class RunResult:
     command: List[str]
     returncode: int
     duration_sec: float
+    start_time: float
     stdout: str
     stderr: str
     metrics: Dict[str, object] = field(default_factory=dict)
@@ -41,6 +42,8 @@ class ArrayComparison:
     gpu_exists: bool
     cpu_exists: bool
     shape_match: Optional[bool] = None
+    dtype_gpu: Optional[str] = None
+    dtype_cpu: Optional[str] = None
     rmse: Optional[float] = None
     max_abs_diff: Optional[float] = None
     mean_abs_diff: Optional[float] = None
@@ -58,6 +61,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def run_binary(name: str, executable: Path, cwd: Path, timeout_sec: int) -> RunResult:
+    wall_start = time.time()
     start = time.perf_counter()
     try:
         completed = subprocess.run(
@@ -74,6 +78,7 @@ def run_binary(name: str, executable: Path, cwd: Path, timeout_sec: int) -> RunR
             command=[str(executable)],
             returncode=completed.returncode,
             duration_sec=duration_sec,
+            start_time=wall_start,
             stdout=completed.stdout,
             stderr=completed.stderr,
         )
@@ -84,6 +89,7 @@ def run_binary(name: str, executable: Path, cwd: Path, timeout_sec: int) -> RunR
             command=[str(executable)],
             returncode=124,
             duration_sec=duration_sec,
+            start_time=wall_start,
             stdout=exc.stdout or "",
             stderr=exc.stderr or "",
             status="failed",
@@ -183,6 +189,8 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
     if gpu_arr is None or cpu_arr is None:
         comparison.note = "missing output file"
         return comparison
+    comparison.dtype_gpu = str(gpu_arr.dtype)
+    comparison.dtype_cpu = str(cpu_arr.dtype)
     if gpu_arr.shape != cpu_arr.shape:
         comparison.shape_match = False
         comparison.note = f"shape mismatch: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
@@ -207,6 +215,36 @@ def format_float(value: Optional[float], precision: int = 6) -> str:
     if value is None:
         return "-"
     return f"{value:.{precision}f}"
+
+
+def format_percent(value: Optional[float]) -> str:
+    if value is None:
+        return "-"
+    return f"{value:.2f}%"
+
+
+def locate_output_file(data_dir: Path, candidates: Sequence[str]) -> Optional[Path]:
+    for name in candidates:
+        path = data_dir / name
+        if path.exists():
+            return path
+    return None
+
+
+def fresh_output_path(run_result: RunResult, data_dir: Path, candidates: Sequence[str]) -> Optional[Path]:
+    if run_result.status != "passed":
+        return None
+    for name in candidates:
+        path = data_dir / name
+        if path.exists() and path.stat().st_mtime >= run_result.start_time - 1.0:
+            return path
+    return None
+
+
+def compute_speedup(gpu_ms: Optional[float], cpu_ms: Optional[float]) -> Optional[float]:
+    if gpu_ms is None or cpu_ms is None or gpu_ms <= 1e-12:
+        return None
+    return cpu_ms / gpu_ms
 
 
 def build_report(
@@ -257,10 +295,39 @@ def build_report(
     metric("cwt_peak")
     lines.append("")
 
+    lines.append("## Scalar Metric Deltas")
+    lines.append("")
+    lines.append("| Metric | GPU | CPU | Abs diff | Relative diff |")
+    lines.append("| --- | --- | --- | --- | --- |")
+    scalar_keys = [
+        ("peak_count", "int"),
+        ("first_peak_index", "int"),
+        ("first_peak_time_s", "float"),
+        ("kalman_mean_hz", "float"),
+        ("spectrogram_peak", "float"),
+        ("cwt_peak", "float"),
+    ]
+    for key, kind in scalar_keys:
+        gpu_value = gpu_result.metrics.get(key)
+        cpu_value = cpu_result.metrics.get(key)
+        if gpu_value is None or cpu_value is None:
+            abs_diff = None
+            rel_diff = None
+        else:
+            abs_diff = abs(float(gpu_value) - float(cpu_value))
+            denom = abs(float(cpu_value))
+            rel_diff = None if denom <= 1e-12 else abs_diff / denom * 100.0
+        gpu_text = "-" if gpu_value is None else (str(gpu_value) if kind == "int" else format_float(float(gpu_value)))
+        cpu_text = "-" if cpu_value is None else (str(cpu_value) if kind == "int" else format_float(float(cpu_value)))
+        lines.append(
+            f"| {key} | {gpu_text} | {cpu_text} | {format_float(abs_diff)} | {format_percent(rel_diff)} |"
+        )
+    lines.append("")
+
     lines.append("## Timing Breakdown")
     lines.append("")
-    lines.append("| Stage | GPU (ms) | CPU (ms) |")
-    lines.append("| --- | --- | --- |")
+    lines.append("| Stage | GPU (ms) | CPU (ms) | CPU/GPU speedup |")
+    lines.append("| --- | --- | --- | --- |")
     timing_keys = [
         ("waveform_generation", "Waveform generation"),
         ("filtering", "Filtering"),
@@ -273,16 +340,21 @@ def build_report(
     for key, label in timing_keys:
         gpu_value = gpu_result.metrics.get("timings_ms", {}).get(key)
         cpu_value = cpu_result.metrics.get("timings_ms", {}).get(key)
-        lines.append(f"| {label} | {format_float(gpu_value, 3)} | {format_float(cpu_value, 3)} |")
+        speedup = compute_speedup(gpu_value, cpu_value)
+        speedup_text = "-" if speedup is None else f"{speedup:.3f}x"
+        lines.append(
+            f"| {label} | {format_float(gpu_value, 3)} | {format_float(cpu_value, 3)} | {speedup_text} |"
+        )
     lines.append("")
 
     lines.append("## Array Comparisons")
     lines.append("")
-    lines.append("| Output | GPU file | CPU file | Shape match | RMSE | Max abs diff | Mean abs diff | Note |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| Output | GPU file | CPU file | GPU dtype | CPU dtype | Shape match | RMSE | Max abs diff | Mean abs diff | Note |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for item in comparisons:
         lines.append(
             f"| {item.label} | {'yes' if item.gpu_exists else 'no'} | {'yes' if item.cpu_exists else 'no'} | "
+            f"{item.dtype_gpu or '-'} | {item.dtype_cpu or '-'} | "
             f"{'-' if item.shape_match is None else ('yes' if item.shape_match else 'no')} | "
             f"{format_float(item.rmse)} | {format_float(item.max_abs_diff)} | {format_float(item.mean_abs_diff)} | "
             f"{item.note or '-'} |"
@@ -319,22 +391,30 @@ def main() -> int:
     cpu_result = run_binary("cpu", cpu_exe, build_dir, args.timeout)
 
     comparisons = []
-    mapping = {
-        "target_signal": ("cpp_target_signal.npy", "cpu_target_signal.npy"),
-        "rx_signal": ("cpp_rx_signal.npy", "cpu_rx_signal.npy"),
-        "filtered_signal": ("cpp_filtered_signal.npy", "cpu_filtered_signal.npy"),
-        "smoothed_signal": ("cpp_smoothed_signal.npy", "cpu_smoothed_signal.npy"),
-        "demod_signal": ("cpp_demod_signal.npy", "cpu_demod_signal.npy"),
-        "corr_signal": ("cpp_corr_signal.npy", "cpu_corr_signal.npy"),
-        "estimated_freq": ("cpp_estimated_freq.npy", "cpu_estimated_freq.npy"),
-        "peak_indices": ("cpp_peak_indices.npy", "cpu_peak_indices.npy"),
-        "sxx_freqs": ("cpp_sxx_freqs.npy", "cpu_sxx_freqs.npy"),
-        "sxx_times": ("cpp_sxx_times.npy", "cpu_sxx_times.npy"),
-        "sxx_matrix": ("cpp_sxx_matrix.npy", "cpu_sxx_matrix.npy"),
-        "cwt_abs_matrix": ("cpp_cwt_abs_matrix.npy", "cpu_cwt_abs_matrix.npy"),
+    mapping: Dict[str, Tuple[Sequence[str], Sequence[str]]] = {
+        "target_signal": (("gpu_target_signal.npy", "cpp_target_signal.npy"), ("cpu_target_signal.npy",)),
+        "rx_signal": (("gpu_rx_signal.npy", "cpp_rx_signal.npy"), ("cpu_rx_signal.npy",)),
+        "filtered_signal": (("gpu_filtered_signal.npy", "cpp_filtered_signal.npy"), ("cpu_filtered_signal.npy",)),
+        "smoothed_signal": (("gpu_smoothed_signal.npy", "cpp_smoothed_signal.npy"), ("cpu_smoothed_signal.npy",)),
+        "demod_signal": (("gpu_demod_signal.npy", "cpp_demod_signal.npy"), ("cpu_demod_signal.npy",)),
+        "corr_signal": (("gpu_corr_signal.npy", "cpp_corr_signal.npy"), ("cpu_corr_signal.npy",)),
+        "estimated_freq": (("gpu_estimated_freq.npy", "cpp_estimated_freq.npy"), ("cpu_estimated_freq.npy",)),
+        "peak_indices": (("gpu_peak_indices.npy", "cpp_peak_indices.npy"), ("cpu_peak_indices.npy",)),
+        "sxx_freqs": (("gpu_sxx_freqs.npy", "cpp_sxx_freqs.npy"), ("cpu_sxx_freqs.npy",)),
+        "sxx_times": (("gpu_sxx_times.npy", "cpp_sxx_times.npy"), ("cpu_sxx_times.npy",)),
+        "sxx_matrix": (("gpu_sxx_matrix.npy", "cpp_sxx_matrix.npy"), ("cpu_sxx_matrix.npy",)),
+        "cwt_abs_matrix": (("gpu_cwt_abs_matrix.npy", "cpp_cwt_abs_matrix.npy"), ("cpu_cwt_abs_matrix.npy",)),
     }
-    for label, (gpu_name, cpu_name) in mapping.items():
-        comparisons.append(compare_arrays(label, data_dir / gpu_name, data_dir / cpu_name))
+    for label, (gpu_candidates, cpu_candidates) in mapping.items():
+        gpu_path = fresh_output_path(gpu_result, data_dir, gpu_candidates)
+        cpu_path = fresh_output_path(cpu_result, data_dir, cpu_candidates)
+        comparisons.append(
+            compare_arrays(
+                label,
+                gpu_path if gpu_path is not None else data_dir / gpu_candidates[0],
+                cpu_path if cpu_path is not None else data_dir / cpu_candidates[0],
+            )
+        )
 
     report = build_report(gpu_result, cpu_result, comparisons)
     report_path.write_text(report, encoding="utf-8")

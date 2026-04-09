@@ -339,6 +339,96 @@ void test_peak_finding_and_kalman() {
     }
 
     expect(rmse_real(cpu_track, gpu_track) < 1e-4, "estimation::KalmanFilter mismatch");
+
+    cusignal::cpu::estimation::KalmanFilter cpu_kf_control(1, 1, 1, 1);
+    cpu_kf_control.x[0] = 1.0f;
+    cpu_kf_control.P[0] = 1.0f;
+    cpu_kf_control.F[0] = 1.0f;
+    cpu_kf_control.H[0] = 1.0f;
+    cpu_kf_control.R[0] = 0.5f;
+    cpu_kf_control.Q[0] = 0.1f;
+
+    cusignal::gpu::estimation::KalmanFilter gpu_kf_control(1, 1, 1, 1);
+    gpu_kf_control.x.to_device(std::vector<float>{1.0f});
+    gpu_kf_control.P.to_device(std::vector<float>{1.0f});
+    gpu_kf_control.F.to_device(std::vector<float>{1.0f});
+    gpu_kf_control.H.to_device(std::vector<float>{1.0f});
+    gpu_kf_control.R.to_device(std::vector<float>{0.5f});
+    gpu_kf_control.Q.to_device(std::vector<float>{0.1f});
+
+    auto cpu_u = to_host_array(std::vector<float>{0.25f});
+    auto cpu_B = to_host_array(std::vector<float>{2.0f});
+    auto gpu_u = to_device_array(std::vector<float>{0.25f});
+    auto gpu_B = to_device_array(std::vector<float>{2.0f});
+
+    std::vector<float> cpu_control_track;
+    std::vector<float> gpu_control_track;
+    cpu_control_track.reserve(4);
+    gpu_control_track.reserve(4);
+
+    for (int i = 0; i < 4; ++i) {
+        cpu_kf_control.predict(&cpu_u, &cpu_B);
+        cpu_kf_control.update(to_host_array(std::vector<float>{1.5f + 0.2f * static_cast<float>(i)}));
+        cpu_control_track.push_back(cpu_kf_control.x[0]);
+
+        gpu_kf_control.predict(&gpu_u, &gpu_B);
+        gpu_z.to_device(std::vector<float>{1.5f + 0.2f * static_cast<float>(i)});
+        gpu_kf_control.update(gpu_z);
+        gpu_control_track.push_back(to_vector(gpu_kf_control.x).front());
+    }
+
+    expect(rmse_real(cpu_control_track, gpu_control_track) < 1e-4,
+           "estimation::KalmanFilter control-input mismatch");
+
+    constexpr int dim_x = 17;
+    constexpr int dim_z = 3;
+    cusignal::cpu::estimation::KalmanFilter cpu_kf_large(dim_x, dim_z, 0, 1);
+    cusignal::gpu::estimation::KalmanFilter gpu_kf_large(dim_x, dim_z, 0, 1);
+
+    std::vector<float> x0(static_cast<size_t>(dim_x), 0.0f);
+    std::vector<float> P0(static_cast<size_t>(dim_x * dim_x), 0.0f);
+    std::vector<float> F0(static_cast<size_t>(dim_x * dim_x), 0.0f);
+    std::vector<float> H0(static_cast<size_t>(dim_z * dim_x), 0.0f);
+    std::vector<float> R0(static_cast<size_t>(dim_z * dim_z), 0.0f);
+    std::vector<float> Q0(static_cast<size_t>(dim_x * dim_x), 0.0f);
+
+    for (int i = 0; i < dim_x; ++i) {
+        x0[static_cast<size_t>(i)] = 0.1f * static_cast<float>(i);
+        P0[static_cast<size_t>(i * dim_x + i)] = 1.0f + 0.01f * static_cast<float>(i);
+        F0[static_cast<size_t>(i * dim_x + i)] = 1.0f;
+        Q0[static_cast<size_t>(i * dim_x + i)] = 0.05f;
+    }
+    for (int i = 0; i < dim_z; ++i) {
+        H0[static_cast<size_t>(i * dim_x + i)] = 1.0f;
+        R0[static_cast<size_t>(i * dim_z + i)] = 0.2f;
+    }
+
+    cpu_kf_large.x.from_host(x0);
+    cpu_kf_large.P.from_host(P0);
+    cpu_kf_large.F.from_host(F0);
+    cpu_kf_large.H.from_host(H0);
+    cpu_kf_large.R.from_host(R0);
+    cpu_kf_large.Q.from_host(Q0);
+
+    gpu_kf_large.x.to_device(x0);
+    gpu_kf_large.P.to_device(P0);
+    gpu_kf_large.F.to_device(F0);
+    gpu_kf_large.H.to_device(H0);
+    gpu_kf_large.R.to_device(R0);
+    gpu_kf_large.Q.to_device(Q0);
+
+    const std::vector<float> z_large = {0.25f, 0.55f, 0.85f};
+    cpu_kf_large.predict();
+    cpu_kf_large.update(to_host_array(z_large));
+
+    auto gpu_z_large = to_device_array(z_large);
+    gpu_kf_large.predict();
+    gpu_kf_large.update(gpu_z_large);
+
+    expect(rmse_real(to_vector(cpu_kf_large.x), to_vector(gpu_kf_large.x)) < 1e-4,
+           "estimation::KalmanFilter large-dim state mismatch");
+    expect(rmse_real(to_vector(cpu_kf_large.P), to_vector(gpu_kf_large.P)) < 1e-4,
+           "estimation::KalmanFilter large-dim covariance mismatch");
 }
 
 }  // namespace

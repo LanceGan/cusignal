@@ -28,8 +28,14 @@ cusignal::core::HostArray<int> argrelextrema(
     if (axis != 0 && axis != -1) {
         throw std::invalid_argument("Only 1D argrelextrema is supported.");
     }
+    if (order < 1) {
+        throw std::invalid_argument("argrelextrema order must be >= 1");
+    }
     std::vector<int> indices;
     const int N = static_cast<int>(data.size());
+    if (N == 0) {
+        return to_host_array_1d(indices);
+    }
     for (int idx = 0; idx < N; ++idx) {
         bool ok = true;
         for (int shift = 1; shift <= order; ++shift) {
@@ -51,7 +57,7 @@ cusignal::core::HostArray<int> argrelextrema(
                 ok = ok && (data[static_cast<size_t>(idx)] < data[static_cast<size_t>(left)]) &&
                      (data[static_cast<size_t>(idx)] < data[static_cast<size_t>(right)]);
             } else {
-                throw std::invalid_argument("Unsupported argrelextrema comparator");
+                throw std::invalid_argument("argrelextrema comparator must be 'greater' or 'less'");
             }
             if (!ok) {
                 break;

@@ -32,12 +32,12 @@ cusignal::core::DeviceArray<float> fm_demod(
     int axis)
 {
     if (axis != -1 && axis != 0) {
-        throw std::runtime_error("fm_demod: Only 1D array operations are currently supported in this C++ port.");
+        throw std::invalid_argument("Only 1D fm_demod is supported.");
     }
     
     int N = x.size();
     if (N < 2) {
-        throw std::runtime_error("fm_demod: Input array must have at least 2 elements to calculate diff.");
+        throw std::invalid_argument("fm_demod requires at least 2 samples.");
     }
     
     // 严格对齐 Python 中的 cp.diff 行为，输出长度为 N-1

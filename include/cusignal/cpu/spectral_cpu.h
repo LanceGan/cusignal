@@ -17,8 +17,8 @@ std::tuple<
 spectrogram(
     const cusignal::core::HostArray<float>& x,
     float fs = 1.0f,
-    const std::string& window = "hann",
-    int nperseg = 256,
+    const std::string& window = "tukey",
+    int nperseg = -1,
     int noverlap = -1,
     int nfft = -1,
     const std::string& detrend = "constant",

@@ -53,6 +53,23 @@ float window_value(const std::string& window, int index, int length, bool sym = 
         const float L = (length % 2 == 0) ? static_cast<float>(length) : static_cast<float>(length + 1);
         return 1.0f - std::fabs(2.0f * n / L);
     }
+    if (window == "tukey") {
+        constexpr float alpha = 0.25f;
+        if (alpha <= 0.0f) {
+            return 1.0f;
+        }
+        if (alpha >= 1.0f) {
+            return 0.5f - 0.5f * std::cos((2.0f * kPi * index) / denom);
+        }
+        const float x = static_cast<float>(index) / denom;
+        if (x < alpha * 0.5f) {
+            return 0.5f * (1.0f + std::cos(kPi * ((2.0f * x / alpha) - 1.0f)));
+        }
+        if (x <= 1.0f - alpha * 0.5f) {
+            return 1.0f;
+        }
+        return 0.5f * (1.0f + std::cos(kPi * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
+    }
     throw std::invalid_argument("Unsupported window: " + window);
 }
 
@@ -82,6 +99,50 @@ std::vector<float> build_window(const std::string& window, int nperseg) {
 
 int compute_num_segments(int Nx, int nperseg, int step) {
     return (Nx <= nperseg) ? 1 : (1 + (Nx - nperseg) / step);
+}
+
+std::vector<float> prepare_stft_signal(
+    const cusignal::core::HostArray<float>& x,
+    int nperseg,
+    int noverlap,
+    const std::string& boundary,
+    bool padded) {
+    std::vector<float> signal;
+    x.to_host(signal);
+
+    if (boundary == "zeros") {
+        const int pad = nperseg / 2;
+        std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
+        std::copy(signal.begin(), signal.end(), extended.begin() + pad);
+        signal = std::move(extended);
+    } else if (!boundary.empty() && boundary != "none") {
+        throw std::invalid_argument("stft boundary must be 'zeros' or 'none'");
+    }
+
+    if (padded) {
+        const int step = nperseg - noverlap;
+        int target_size = static_cast<int>(signal.size());
+        if (target_size <= nperseg) {
+            target_size = nperseg;
+        } else {
+            const int rem = (target_size - nperseg) % step;
+            if (rem != 0) {
+                target_size += (step - rem);
+            }
+        }
+        signal.resize(static_cast<size_t>(target_size), 0.0f);
+    }
+
+    return signal;
+}
+
+float compute_window_energy(const std::vector<float>& win) {
+    return std::inner_product(win.begin(), win.end(), win.begin(), 0.0f);
+}
+
+float compute_window_sum_squared(const std::vector<float>& win) {
+    const float sum = std::accumulate(win.begin(), win.end(), 0.0f);
+    return sum * sum;
 }
 
 }  // namespace
@@ -115,24 +176,37 @@ spectrogram(
     if (detrend != "constant" && detrend != "false" && detrend != "False" && detrend != "none") {
         throw std::invalid_argument("Unsupported detrend mode.");
     }
+    const int Nx = static_cast<int>(x.size());
+    if (Nx <= 0) {
+        throw std::invalid_argument("spectrogram input must be non-empty");
+    }
     const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
     const int resolved_noverlap = (noverlap >= 0) ? noverlap : resolved_nperseg / 8;
     const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
+    if (resolved_nperseg <= 0 || resolved_nfft < resolved_nperseg) {
+        throw std::invalid_argument("spectrogram requires nperseg > 0 and nfft >= nperseg");
+    }
+    if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
+        throw std::invalid_argument("spectrogram noverlap must satisfy 0 <= noverlap < nperseg");
+    }
+    if (scaling != "density" && scaling != "spectrum") {
+        throw std::invalid_argument("spectrogram scaling must be 'density' or 'spectrum'");
+    }
     const int step = resolved_nperseg - resolved_noverlap;
-    const int Nx = static_cast<int>(x.size());
-    const int num_segments = (Nx <= resolved_nperseg) ? 1 : (1 + (Nx - resolved_nperseg) / step);
+    const int num_segments = compute_num_segments(Nx, resolved_nperseg, step);
     const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
 
-    std::vector<float> win(static_cast<size_t>(resolved_nperseg), 1.0f);
-    for (int i = 0; i < resolved_nperseg; ++i) {
-        win[static_cast<size_t>(i)] = window_value(window, i, resolved_nperseg);
-    }
-    const float win_energy = std::inner_product(win.begin(), win.end(), win.begin(), 0.0f);
+    auto win = build_window(window, resolved_nperseg);
+    const float win_energy = compute_window_energy(win);
     const float scale = 1.0f / (fs * win_energy);
 
     std::vector<float> freqs(static_cast<size_t>(num_freqs), 0.0f);
     for (int i = 0; i < num_freqs; ++i) {
-        freqs[static_cast<size_t>(i)] = i * fs / resolved_nfft;
+        float bin = static_cast<float>(i);
+        if (!return_onesided && i > resolved_nfft / 2) {
+            bin = static_cast<float>(i - resolved_nfft);
+        }
+        freqs[static_cast<size_t>(i)] = bin * fs / resolved_nfft;
     }
     std::vector<float> times(static_cast<size_t>(num_segments), 0.0f);
     std::vector<float> sxx(static_cast<size_t>(num_freqs * num_segments), 0.0f);
@@ -203,12 +277,23 @@ stft(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D stft is supported.");
     }
+    const int Nx = static_cast<int>(x.size());
+    if (Nx <= 0) {
+        throw std::invalid_argument("stft input must be non-empty");
+    }
     const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
     const int resolved_noverlap = (noverlap >= 0) ? noverlap : resolved_nperseg / 2;
     const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
+    if (resolved_nperseg <= 0 || resolved_nfft < resolved_nperseg) {
+        throw std::invalid_argument("stft requires nperseg > 0 and nfft >= nperseg");
+    }
+    if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
+        throw std::invalid_argument("stft noverlap must satisfy 0 <= noverlap < nperseg");
+    }
+    const auto signal = prepare_stft_signal(x, resolved_nperseg, resolved_noverlap, boundary, padded);
     const int step = resolved_nperseg - resolved_noverlap;
-    const int Nx = static_cast<int>(x.size());
-    const int num_segments = compute_num_segments(Nx, resolved_nperseg, step);
+    const int signal_len = static_cast<int>(signal.size());
+    const int num_segments = compute_num_segments(signal_len, resolved_nperseg, step);
     const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
 
     auto win = build_window(window, resolved_nperseg);
@@ -232,8 +317,8 @@ stft(
         if (detrend) {
             int count = 0;
             for (int i = 0; i < resolved_nperseg; ++i) {
-                if (start + i < Nx) {
-                    mean += x[static_cast<size_t>(start + i)];
+                if (start + i < signal_len) {
+                    mean += signal[static_cast<size_t>(start + i)];
                     ++count;
                 }
             }
@@ -242,9 +327,9 @@ stft(
             }
         }
         for (int i = 0; i < resolved_nperseg; ++i) {
-            if (start + i < Nx) {
+            if (start + i < signal_len) {
                 segment[static_cast<size_t>(i)] =
-                    Complex((x[static_cast<size_t>(start + i)] - mean) * win[static_cast<size_t>(i)], 0.0f);
+                    Complex((signal[static_cast<size_t>(start + i)] - mean) * win[static_cast<size_t>(i)], 0.0f);
             }
         }
         const auto fft = dft_complex(segment, resolved_nfft, false);
@@ -278,6 +363,14 @@ csd(
     if (average != "mean") {
         throw std::invalid_argument("Only average='mean' is supported.");
     }
+    const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
+    const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
+    const auto win = build_window(window, resolved_nperseg);
+    const float win_energy = compute_window_energy(win);
+    const float win_sum_sq = compute_window_sum_squared(win);
+    if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
+        throw std::invalid_argument("csd invalid window statistics");
+    }
     auto [freqs, tx, zxx_x] = stft(
         x, fs, window, nperseg, noverlap, nfft,
         detrend == "constant", return_onesided, "zeros", true, axis);
@@ -296,8 +389,18 @@ csd(
             accum += zxx_x[f * num_segments + s] * std::conj(zxx_y[f * num_segments + s]);
         }
         accum /= static_cast<float>(num_segments);
+        float scale = 1.0f / (fs * win_energy);
         if (scaling == "spectrum") {
-            accum *= fs;
+            scale = 1.0f / win_sum_sq;
+        } else if (scaling != "density") {
+            throw std::invalid_argument("csd scaling must be 'density' or 'spectrum'");
+        }
+        accum *= scale;
+        if (return_onesided && f > 0) {
+            const bool is_nyquist = (resolved_nfft % 2 == 0) && (f == num_freqs - 1);
+            if (!is_nyquist) {
+                accum *= 2.0f;
+            }
         }
         out[f] = accum;
     }
@@ -329,6 +432,12 @@ istft(
     const int resolved_nfft = (nfft > 0) ? nfft : (input_onesided ? (num_freqs - 1) * 2 : num_freqs);
     const int resolved_nperseg = (nperseg > 0) ? nperseg : resolved_nfft;
     const int resolved_noverlap = (noverlap >= 0) ? noverlap : resolved_nperseg / 2;
+    if (resolved_nperseg <= 0 || resolved_nfft < resolved_nperseg) {
+        throw std::invalid_argument("istft requires nperseg > 0 and nfft >= nperseg");
+    }
+    if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
+        throw std::invalid_argument("istft noverlap must satisfy 0 <= noverlap < nperseg");
+    }
     const int step = resolved_nperseg - resolved_noverlap;
     const int output_length = (num_segments - 1) * step + resolved_nperseg;
 
@@ -372,6 +481,9 @@ cusignal::core::HostArray<float> lombscargle(
     bool normalize) {
     if (x.size() != y.size()) {
         throw std::invalid_argument("lombscargle x/y size mismatch");
+    }
+    if (x.size() == 0 || freqs.size() == 0) {
+        return to_host_array_1d(std::vector<float>(freqs.size(), 0.0f));
     }
     std::vector<float> centered_y(y.size(), 0.0f);
     if (precenter) {
@@ -420,7 +532,7 @@ cusignal::core::HostArray<float> lombscargle(
         if (std::fabs(den2) > 1e-12f) {
             p += (term2 * term2) / den2;
         }
-        pgram[k] = normalize ? static_cast<float>(p / y_dot) : 0.5f * p;
+        pgram[k] = normalize ? (y_dot > 1e-12 ? static_cast<float>(p / y_dot) : 0.0f) : 0.5f * p;
     }
     return to_host_array_1d(pgram);
 }
@@ -430,6 +542,9 @@ std::tuple<float, float> vectorstrength(
     float period) {
     if (period <= 0.0f) {
         throw std::invalid_argument("vectorstrength period must be > 0");
+    }
+    if (events.size() == 0) {
+        throw std::invalid_argument("vectorstrength events must be non-empty");
     }
     float sum_r = 0.0f;
     float sum_i = 0.0f;

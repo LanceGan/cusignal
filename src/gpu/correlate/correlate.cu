@@ -105,7 +105,7 @@ cusignal::core::DeviceArray<float> correlate2d(
     float fillvalue)
 {
     if (boundary != "fill") {
-        throw std::runtime_error("correlate2d: Only boundary='fill' is currently supported in C++.");
+        throw std::invalid_argument("Only boundary='fill' is supported");
     }
     
     int N1 = in1.shape()[0], N2 = in1.shape()[1];

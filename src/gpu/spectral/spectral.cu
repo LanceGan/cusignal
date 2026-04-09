@@ -42,6 +42,80 @@ void fill_window_host(const std::string& window, int M, std::vector<float>& host
     d_win.to_host(host_win);
 }
 
+std::vector<float> build_window_host(const std::string& window, int M)
+{
+    std::vector<float> host(static_cast<size_t>(M), 1.0f);
+    if (M <= 1) {
+        return host;
+    }
+    if (window == "boxcar" || window.empty()) {
+        return host;
+    }
+    if (window == "tukey") {
+        constexpr float alpha = 0.25f;
+        const float denom = static_cast<float>(M - 1);
+        for (int i = 0; i < M; ++i) {
+            if (alpha <= 0.0f) {
+                host[static_cast<size_t>(i)] = 1.0f;
+                continue;
+            }
+            if (alpha >= 1.0f) {
+                host[static_cast<size_t>(i)] =
+                    0.5f - 0.5f * std::cos((2.0f * static_cast<float>(M_PI) * i) / denom);
+                continue;
+            }
+            const float x = static_cast<float>(i) / denom;
+            if (x < alpha * 0.5f) {
+                host[static_cast<size_t>(i)] =
+                    0.5f * (1.0f + std::cos(static_cast<float>(M_PI) * ((2.0f * x / alpha) - 1.0f)));
+            } else if (x <= 1.0f - alpha * 0.5f) {
+                host[static_cast<size_t>(i)] = 1.0f;
+            } else {
+                host[static_cast<size_t>(i)] = 0.5f * (1.0f + std::cos(
+                    static_cast<float>(M_PI) * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
+            }
+        }
+        return host;
+    }
+    throw std::invalid_argument("Unsupported window: " + window);
+}
+
+std::vector<float> prepare_stft_signal_host(
+    const cusignal::core::DeviceArray<float>& x,
+    int nperseg,
+    int noverlap,
+    const std::string& boundary,
+    bool padded)
+{
+    std::vector<float> signal;
+    x.to_host(signal);
+
+    if (boundary == "zeros") {
+        const int pad = nperseg / 2;
+        std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
+        std::copy(signal.begin(), signal.end(), extended.begin() + pad);
+        signal = std::move(extended);
+    } else if (!boundary.empty() && boundary != "none") {
+        throw std::invalid_argument("stft: boundary must be 'zeros' or 'none'.");
+    }
+
+    if (padded) {
+        const int step = nperseg - noverlap;
+        int target_size = static_cast<int>(signal.size());
+        if (target_size <= nperseg) {
+            target_size = nperseg;
+        } else {
+            const int rem = (target_size - nperseg) % step;
+            if (rem != 0) {
+                target_size += (step - rem);
+            }
+        }
+        signal.resize(static_cast<size_t>(target_size), 0.0f);
+    }
+
+    return signal;
+}
+
 int compute_num_segments(int Nx, int nperseg, int step)
 {
     return (Nx <= nperseg) ? 1 : (1 + (Nx - nperseg) / step);
@@ -97,11 +171,10 @@ cusignal::core::DeviceArray<float> get_window_array(const std::string& window, i
     if (window == "triang") {
         return cusignal::gpu::windows::triang(M);
     }
-
-    cusignal::core::DeviceArray<float> ones(std::vector<size_t>{static_cast<size_t>(M)});
-    std::vector<float> host(M, 1.0f);
-    cudaMemcpy(ones.data(), host.data(), M * sizeof(float), cudaMemcpyHostToDevice);
-    return ones;
+    const auto host = build_window_host(window, M);
+    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
+    out.to_device(host);
+    return out;
 }
 
 } // namespace
@@ -203,13 +276,13 @@ __global__ void transpose_complex_kernel(
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>>
 spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& mode) {
     if (axis != -1 && axis != 0) {
-        throw std::runtime_error("spectrogram: Only 1D array operations are currently supported.");
+        throw std::invalid_argument("Only 1D spectrogram is supported.");
     }
     if (mode != "psd") {
-        throw std::runtime_error("spectrogram: Only mode='psd' is currently supported.");
+        throw std::invalid_argument("Only mode='psd' is supported.");
     }
     if (detrend != "constant" && detrend != "none" && detrend != "False" && detrend != "false") {
-        throw std::runtime_error("spectrogram: Only detrend='constant' or disabled detrend is currently supported.");
+        throw std::invalid_argument("Unsupported detrend mode.");
     }
 
     const int Nx = static_cast<int>(x.size());
@@ -241,7 +314,7 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
         win_energy += v * v;
     }
     if (win_energy <= 0.0f) {
-        throw std::runtime_error("spectrogram: invalid window energy.");
+        throw std::invalid_argument("spectrogram invalid window energy");
     }
 
     cusignal::core::DeviceArray<float> batched_segments(
@@ -304,7 +377,7 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
     cudaDeviceSynchronize();
 
     if (scaling != "density" && scaling != "spectrum") {
-        throw std::runtime_error("spectrogram: Only scaling='density' or 'spectrum' is currently supported.");
+        throw std::invalid_argument("spectrogram scaling must be 'density' or 'spectrum'");
     }
     if (scaling == "spectrum") {
         std::vector<float> host_sxx(Sxx.size());
@@ -323,10 +396,8 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
 // ==========================================
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<thrust::complex<float>>>
 stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, bool detrend, bool return_onesided, const std::string& boundary, bool padded, int axis) {
-    (void)boundary;
-    (void)padded;
     if (axis != -1 && axis != 0) {
-        throw std::runtime_error("stft: Only 1D array operations are currently supported.");
+        throw std::invalid_argument("Only 1D stft is supported.");
     }
 
     const int Nx = static_cast<int>(x.size());
@@ -344,8 +415,13 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
         throw std::invalid_argument("stft: noverlap must satisfy 0 <= noverlap < nperseg.");
     }
 
+    const auto host_signal = prepare_stft_signal_host(x, resolved_nperseg, resolved_noverlap, boundary, padded);
+    cusignal::core::DeviceArray<float> signal_dev(std::vector<size_t>{host_signal.size()});
+    signal_dev.to_device(host_signal);
+
     const int nstep = resolved_nperseg - resolved_noverlap;
-    const int num_segments = compute_num_segments(Nx, resolved_nperseg, nstep);
+    const int signal_len = static_cast<int>(host_signal.size());
+    const int num_segments = compute_num_segments(signal_len, resolved_nperseg, nstep);
     const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
 
     auto win = get_window_array(window, resolved_nperseg);
@@ -355,7 +431,7 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
     dim3 grid_stride((resolved_nfft + block_stride.x - 1) / block_stride.x,
                      (num_segments + block_stride.y - 1) / block_stride.y);
     window_stride_kernel<<<grid_stride, block_stride>>>(
-        batched_segments.data(), x.data(), win.data(), Nx, resolved_nperseg, nstep, resolved_nfft, num_segments);
+        batched_segments.data(), signal_dev.data(), win.data(), signal_len, resolved_nperseg, nstep, resolved_nfft, num_segments);
     cudaDeviceSynchronize();
 
     if (detrend) {
@@ -423,7 +499,7 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<thrust::complex<float>>>
 csd(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArray<float>& y, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& average) {
     if (average != "mean") {
-        throw std::runtime_error("csd: Only average='mean' is currently supported.");
+        throw std::invalid_argument("Only average='mean' is supported.");
     }
     const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
     const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
@@ -432,7 +508,7 @@ csd(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArr
     const float win_energy = compute_window_energy(host_win);
     const float win_sum_sq = compute_window_sum_squared(host_win);
     if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
-        throw std::runtime_error("csd: invalid window statistics.");
+        throw std::invalid_argument("csd invalid window statistics");
     }
 
     auto [freqs, t_x, Zxx_x] = stft(x, fs, window, nperseg, noverlap, nfft, detrend == "constant", return_onesided, "zeros", true, axis);
@@ -446,7 +522,7 @@ csd(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArr
     if (scaling == "spectrum") {
         scale_factor = 1.0f / win_sum_sq;
     } else if (scaling != "density") {
-        throw std::runtime_error("csd: Only scaling='density' or 'spectrum' is currently supported.");
+        throw std::invalid_argument("csd scaling must be 'density' or 'spectrum'");
     }
     int blockSize = 256;
     int gridSize = (num_freqs + blockSize - 1) / blockSize;
@@ -585,6 +661,9 @@ cusignal::core::DeviceArray<float> lombscargle(const cusignal::core::DeviceArray
     if (x.size() != y.size()) {
         throw std::invalid_argument("lombscargle: x/y size mismatch");
     }
+    if (x.size() == 0 || freqs.size() == 0) {
+        return cusignal::core::DeviceArray<float>(std::vector<size_t>{freqs.size()});
+    }
     std::vector<float> host_y;
     y.to_host(host_y);
     float y_dot = 1.0f;
@@ -611,9 +690,14 @@ cusignal::core::DeviceArray<float> lombscargle(const cusignal::core::DeviceArray
     int Nfreqs = freqs.size();
     cusignal::core::DeviceArray<float> pgram(std::vector<size_t>{(size_t)Nfreqs});
     int blockSize = 256;
+    const float y_dot_safe = (normalize && y_dot <= 1e-12f) ? 1.0f : y_dot;
     lombscargle_kernel<<<(Nfreqs + blockSize - 1) / blockSize, blockSize>>>(
-        pgram.data(), x.data(), y_use.data(), freqs.data(), y_dot, x.size(), Nfreqs, normalize);
+        pgram.data(), x.data(), y_use.data(), freqs.data(), y_dot_safe, x.size(), Nfreqs, normalize);
     cudaDeviceSynchronize();
+    if (normalize && y_dot <= 1e-12f) {
+        std::vector<float> zeros(static_cast<size_t>(Nfreqs), 0.0f);
+        pgram.to_device(zeros);
+    }
     return pgram;
 }
 

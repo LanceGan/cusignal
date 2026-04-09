@@ -89,25 +89,6 @@ std::vector<float> normalize_kernel(std::vector<float> kernel)
     return kernel;
 }
 
-std::vector<float> convolve_same(const std::vector<float>& x, const std::vector<float>& h)
-{
-    const int N = static_cast<int>(x.size());
-    const int M = static_cast<int>(h.size());
-    const int center = M / 2;
-    std::vector<float> out(N, 0.0f);
-    for (int i = 0; i < N; ++i) {
-        float sum = 0.0f;
-        for (int j = 0; j < M; ++j) {
-            const int xi = i + j - center;
-            if (xi >= 0 && xi < N) {
-                sum += x[xi] * h[M - 1 - j];
-            }
-        }
-        out[i] = sum;
-    }
-    return out;
-}
-
 std::vector<float> magnitude_matrix_column_max(
     const std::vector<thrust::complex<float>>& matrix,
     size_t rows,
@@ -125,14 +106,13 @@ std::vector<float> magnitude_matrix_column_max(
     return out;
 }
 
-std::vector<double> magnitude_matrix(
+std::vector<float> magnitude_matrix(
     const std::vector<thrust::complex<float>>& matrix)
 {
-    std::vector<double> out(matrix.size(), 0.0);
+    std::vector<float> out(matrix.size(), 0.0f);
     for (size_t i = 0; i < matrix.size(); ++i) {
         const auto& v = matrix[i];
-        out[i] = std::sqrt(static_cast<double>(v.real()) * static_cast<double>(v.real()) +
-                           static_cast<double>(v.imag()) * static_cast<double>(v.imag()));
+        out[i] = std::sqrt(v.real() * v.real() + v.imag() * v.imag());
     }
     return out;
 }
@@ -165,7 +145,7 @@ std::vector<float> clamp_finite(const std::vector<float>& in, float lo, float hi
 } // namespace
 
 int main() {
-    std::cout << "========== [TASK 2] 多域特征提取与定位系统启动 ==========" << std::endl;
+    std::cout << "========== [TASK 2][GPU] 多域特征提取与定位系统启动 ==========" << std::endl;
 
     const float fs = 1000.0f;
     const float T = 2.0f;
@@ -221,11 +201,10 @@ int main() {
         spline_axis_host[i] = static_cast<float>(i - 10);
     }
     auto spline_axis = to_device_1d(spline_axis_host);
-    auto spline_kernel = cusignal::gpu::bsplines::gauss_spline(spline_axis, 3);
-    auto spline_kernel_host = normalize_kernel(to_host(spline_kernel));
-    auto filtered_host = to_host(filtered_signal);
-    auto smoothed_host = convolve_same(filtered_host, spline_kernel_host);
-    auto smoothed_signal = to_device_1d(smoothed_host);
+    auto spline_kernel_raw = cusignal::gpu::bsplines::gauss_spline(spline_axis, 3);
+    auto spline_kernel_host = normalize_kernel(to_host(spline_kernel_raw));
+    auto spline_kernel = to_device_1d(spline_kernel_host);
+    auto smoothed_signal = cusignal::gpu::correlate::correlate(filtered_signal, spline_kernel, "same");
     auto t3 = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tic).count();
 
     std::cout << "[4/6] 正在提取多域联合特征..." << std::endl;
@@ -235,7 +214,7 @@ int main() {
 
     auto analytic_signal = cusignal::gpu::filtering::hilbert(smoothed_signal);
     auto demod_signal = cusignal::gpu::demod::fm_demod(analytic_signal);
-    auto demod_host = pad_last_sample(to_host(demod_signal), smoothed_host.size());
+    auto demod_host = pad_last_sample(to_host(demod_signal), smoothed_signal.size());
     for (float& v : demod_host) {
         v *= fs / (2.0f * static_cast<float>(M_PI));
     }
@@ -304,6 +283,8 @@ int main() {
     auto cwt_host = to_host(cwt_matrix);
     auto cwt_shape = cwt_matrix.shape();
     auto cwt_column_max = magnitude_matrix_column_max(cwt_host, cwt_shape[0], cwt_shape[1]);
+    auto filtered_host = to_host(filtered_signal);
+    auto smoothed_host = to_host(smoothed_signal);
     auto sxx_host = to_host(Sxx);
     auto sxx_shape = Sxx.shape();
 
@@ -347,34 +328,28 @@ int main() {
     auto sxx_freqs_host = to_host(freqs);
     auto sxx_times_host = to_host(stft_times);
     auto cwt_mag_host = magnitude_matrix(cwt_host);
+    auto save_gpu_array = [](const std::filesystem::path& dir,
+                             const std::string& name,
+                             const auto* data,
+                             const std::vector<size_t>& shape) {
+        cnpy::npy_save((dir / ("gpu_" + name + ".npy")).string(), data, shape, "w");
+        cnpy::npy_save((dir / ("cpp_" + name + ".npy")).string(), data, shape, "w");
+    };
 
-    cnpy::npy_save("../datas/task2/cpp_target_signal.npy", target_signal_host.data(),
-                   {static_cast<size_t>(N)}, "w");
-    cnpy::npy_save("../datas/task2/cpp_rx_signal.npy", rx_signal_host.data(),
-                   {static_cast<size_t>(N)}, "w");
-    cnpy::npy_save("../datas/task2/cpp_filtered_signal.npy", filtered_host.data(),
-                   {static_cast<size_t>(N)}, "w");
-    cnpy::npy_save("../datas/task2/cpp_smoothed_signal.npy", smoothed_host.data(),
-                   {static_cast<size_t>(N)}, "w");
-    cnpy::npy_save("../datas/task2/cpp_demod_signal.npy", clean_demod_host.data(),
-                   {static_cast<size_t>(N)}, "w");
-    cnpy::npy_save("../datas/task2/cpp_corr_signal.npy", corr_host.data(),
-                   {static_cast<size_t>(corr_host.size())}, "w");
-    cnpy::npy_save("../datas/task2/cpp_estimated_freq.npy", estimated_freq_host.data(),
-                   {static_cast<size_t>(estimated_freq_host.size())}, "w");
-    cnpy::npy_save("../datas/task2/cpp_peak_indices.npy", peak_indices_host.data(),
-                   {static_cast<size_t>(peak_indices_host.size())}, "w");
-    cnpy::npy_save("../datas/task2/cpp_sxx_freqs.npy", sxx_freqs_host.data(),
-                   {static_cast<size_t>(sxx_freqs_host.size())}, "w");
-    cnpy::npy_save("../datas/task2/cpp_sxx_times.npy", sxx_times_host.data(),
-                   {static_cast<size_t>(sxx_times_host.size())}, "w");
-    cnpy::npy_save("../datas/task2/cpp_sxx_matrix.npy", sxx_host.data(),
-                   {sxx_shape[0], sxx_shape[1]}, "w");
-    cnpy::npy_save("../datas/task2/cpp_cwt_abs_matrix.npy", cwt_mag_host.data(),
-                   {cwt_shape[0], cwt_shape[1]}, "w");
+    const std::filesystem::path out_dir = "../datas/task2";
+    save_gpu_array(out_dir, "target_signal", target_signal_host.data(), {static_cast<size_t>(N)});
+    save_gpu_array(out_dir, "rx_signal", rx_signal_host.data(), {static_cast<size_t>(N)});
+    save_gpu_array(out_dir, "filtered_signal", filtered_host.data(), {static_cast<size_t>(N)});
+    save_gpu_array(out_dir, "smoothed_signal", smoothed_host.data(), {static_cast<size_t>(N)});
+    save_gpu_array(out_dir, "demod_signal", clean_demod_host.data(), {static_cast<size_t>(N)});
+    save_gpu_array(out_dir, "corr_signal", corr_host.data(), {static_cast<size_t>(corr_host.size())});
+    save_gpu_array(out_dir, "estimated_freq", estimated_freq_host.data(), {static_cast<size_t>(estimated_freq_host.size())});
+    save_gpu_array(out_dir, "peak_indices", peak_indices_host.data(), {static_cast<size_t>(peak_indices_host.size())});
+    save_gpu_array(out_dir, "sxx_freqs", sxx_freqs_host.data(), {static_cast<size_t>(sxx_freqs_host.size())});
+    save_gpu_array(out_dir, "sxx_times", sxx_times_host.data(), {static_cast<size_t>(sxx_times_host.size())});
+    save_gpu_array(out_dir, "sxx_matrix", sxx_host.data(), {sxx_shape[0], sxx_shape[1]});
+    save_gpu_array(out_dir, "cwt_abs_matrix", cwt_mag_host.data(), {cwt_shape[0], cwt_shape[1]});
 
-    std::cout << "任务二中间结果已导出到 ../datas/task2" << std::endl;
-
-    std::cout << "========== 任务 2 主链路执行完毕 ==========" << std::endl;
+    std::cout << "任务二 GPU 中间结果已导出到 ../datas/task2" << std::endl;
     return 0;
 }

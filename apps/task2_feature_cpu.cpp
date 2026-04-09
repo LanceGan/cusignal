@@ -48,6 +48,14 @@ std::vector<float> add_three_signals(const std::vector<float>& a,
     return out;
 }
 
+std::vector<float> build_time_axis(float fs, int n) {
+    std::vector<float> t(static_cast<size_t>(n), 0.0f);
+    for (int i = 0; i < n; ++i) {
+        t[static_cast<size_t>(i)] = static_cast<float>(i) / fs;
+    }
+    return t;
+}
+
 std::vector<float> add_interference_and_noise(const std::vector<float>& target,
                                               const std::vector<float>& t,
                                               float interference_freq) {
@@ -58,24 +66,6 @@ std::vector<float> add_interference_and_noise(const std::vector<float>& target,
             0.20f * std::cos(2.0f * static_cast<float>(M_PI) * 73.0f * t[i]);
         const float interference = 3.0f * std::sin(2.0f * static_cast<float>(M_PI) * interference_freq * t[i]);
         out[i] = target[i] + interference + deterministic_noise;
-    }
-    return out;
-}
-
-std::vector<float> convolve_same(const std::vector<float>& x, const std::vector<float>& h) {
-    const int N = static_cast<int>(x.size());
-    const int M = static_cast<int>(h.size());
-    const int center = M / 2;
-    std::vector<float> out(N, 0.0f);
-    for (int i = 0; i < N; ++i) {
-        float sum = 0.0f;
-        for (int j = 0; j < M; ++j) {
-            const int xi = i + j - center;
-            if (xi >= 0 && xi < N) {
-                sum += x[static_cast<size_t>(xi)] * h[static_cast<size_t>(M - 1 - j)];
-            }
-        }
-        out[static_cast<size_t>(i)] = sum;
     }
     return out;
 }
@@ -121,8 +111,8 @@ int main() {
     const int N = static_cast<int>(fs * T);
     const float dt = 1.0f / fs;
 
-    auto t = cusignal::cpu::waveforms::linspace(0.0f, T, N, false);
-    auto t_host = to_vector(t);
+    auto t_host = build_time_axis(fs, N);
+    auto t = to_host_array_1d(t_host);
 
     auto total_start = std::chrono::steady_clock::now();
 
@@ -167,14 +157,15 @@ int main() {
     for (int i = 0; i < 21; ++i) {
         spline_axis_host[static_cast<size_t>(i)] = static_cast<float>(i - 10);
     }
-    auto spline_kernel = cusignal::cpu::bsplines::gauss_spline(to_host_array_1d(spline_axis_host), 3);
-    auto spline_kernel_host = to_vector(spline_kernel);
+    auto spline_kernel_raw = cusignal::cpu::bsplines::gauss_spline(to_host_array_1d(spline_axis_host), 3);
+    auto spline_kernel_host = to_vector(spline_kernel_raw);
     const float kernel_sum = std::accumulate(spline_kernel_host.begin(), spline_kernel_host.end(), 0.0f);
     for (float& v : spline_kernel_host) {
         v /= kernel_sum;
     }
-    auto smoothed_host = convolve_same(filtered_host, spline_kernel_host);
-    auto smoothed_signal = to_host_array_1d(smoothed_host);
+    auto spline_kernel = to_host_array_1d(spline_kernel_host);
+    auto smoothed_signal = cusignal::cpu::correlate::correlate(filtered_signal, spline_kernel, "same");
+    auto smoothed_host = to_vector(smoothed_signal);
     const auto t3 = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stage_start).count();
 
     std::cout << "[4/6] 正在提取多域联合特征..." << std::endl;

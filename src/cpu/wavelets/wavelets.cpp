@@ -26,6 +26,14 @@ cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
     return out;
 }
 
+inline float wavelet_coeff(float value) {
+    return value;
+}
+
+inline Complex wavelet_coeff(const Complex& value) {
+    return std::conj(value);
+}
+
 }  // namespace
 
 namespace cusignal {
@@ -78,7 +86,7 @@ cusignal::core::HostArray<T> cwt(
     std::vector<T> out_vec(num_widths * N, T{});
     for (size_t wi = 0; wi < num_widths; ++wi) {
         const float width = widths[wi];
-        const int M = std::min(static_cast<int>(10.0f * width), static_cast<int>(N));
+        const int M = std::max(1, std::min(static_cast<int>(10.0f * width), static_cast<int>(N)));
         const auto wav = wavelet(M, width);
         const auto wav_vec = to_vector(wav);
         const int shift = M / 2;
@@ -87,7 +95,8 @@ cusignal::core::HostArray<T> cwt(
             for (int j = 0; j < M; ++j) {
                 const int src = static_cast<int>(idx) + j - shift;
                 if (src >= 0 && src < static_cast<int>(N)) {
-                    acc += static_cast<T>(data[static_cast<size_t>(src)] * wav_vec[static_cast<size_t>(j)]);
+                    acc += static_cast<T>(data[static_cast<size_t>(src)] *
+                                          wavelet_coeff(wav_vec[static_cast<size_t>(M - 1 - j)]));
                 }
             }
             out_vec[wi * N + idx] = acc;

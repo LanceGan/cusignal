@@ -72,6 +72,72 @@ std::vector<Complex> dft_complex(const std::vector<Complex>& input, int nfft, bo
     return output;
 }
 
+std::vector<Complex> build_resampled_spectrum(
+    const std::vector<Complex>& spectrum,
+    int output_size) {
+    const int input_size = static_cast<int>(spectrum.size());
+    const int preserved = std::min(input_size, output_size);
+    const int nyq = preserved / 2 + 1;
+    const int neg_count = preserved - nyq;
+
+    std::vector<Complex> output(static_cast<size_t>(output_size), Complex(0.0f, 0.0f));
+    for (int i = 0; i < nyq; ++i) {
+        output[static_cast<size_t>(i)] = spectrum[static_cast<size_t>(i)];
+    }
+    for (int i = 0; i < neg_count; ++i) {
+        output[static_cast<size_t>(output_size - neg_count + i)] =
+            spectrum[static_cast<size_t>(input_size - neg_count + i)];
+    }
+
+    if (preserved % 2 == 0) {
+        const int preserved_nyq = preserved / 2;
+        if (output_size < input_size) {
+            output[static_cast<size_t>(preserved_nyq)] +=
+                spectrum[static_cast<size_t>(input_size - preserved_nyq)];
+        } else if (input_size < output_size) {
+            const Complex nyq_val = spectrum[static_cast<size_t>(preserved_nyq)] * 0.5f;
+            output[static_cast<size_t>(preserved_nyq)] = nyq_val;
+            output[static_cast<size_t>(output_size - preserved_nyq)] = nyq_val;
+        }
+    }
+
+    return output;
+}
+
+std::vector<float> resample_fft_host(
+    const cusignal::core::HostArray<float>& x,
+    int num,
+    const std::string& domain) {
+    if (x.size() == 0) {
+        return {};
+    }
+
+    std::vector<Complex> spectrum(static_cast<size_t>(x.size()), Complex(0.0f, 0.0f));
+    if (domain == "time") {
+        std::vector<Complex> signal(static_cast<size_t>(x.size()), Complex(0.0f, 0.0f));
+        for (size_t i = 0; i < x.size(); ++i) {
+            signal[i] = Complex(x[i], 0.0f);
+        }
+        spectrum = dft_complex(signal, static_cast<int>(x.size()), false);
+    } else if (domain == "freq") {
+        for (size_t i = 0; i < x.size(); ++i) {
+            spectrum[i] = Complex(x[i], 0.0f);
+        }
+    } else {
+        throw std::invalid_argument("resample domain must be 'time' or 'freq'");
+    }
+
+    const auto resized = build_resampled_spectrum(spectrum, num);
+    const auto time_signal = dft_complex(resized, num, true);
+
+    std::vector<float> out(static_cast<size_t>(num), 0.0f);
+    const float scale = static_cast<float>(num) / static_cast<float>(x.size());
+    for (int i = 0; i < num; ++i) {
+        out[static_cast<size_t>(i)] = time_signal[static_cast<size_t>(i)].real() * scale;
+    }
+    return out;
+}
+
 }  // namespace
 
 namespace cusignal {
@@ -259,32 +325,13 @@ cusignal::core::HostArray<float> resample(
     const std::string& window,
     const std::string& domain) {
     (void)window;
-    (void)domain;
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D resample is supported.");
     }
     if (num <= 0) {
         throw std::invalid_argument("resample requires num > 0");
     }
-    if (x.size() == 0) {
-        return to_host_array_1d(std::vector<float>{});
-    }
-    std::vector<float> out(static_cast<size_t>(num), 0.0f);
-    if (num == 1) {
-        out[0] = x[0];
-        return to_host_array_1d(out);
-    }
-    const double scale = static_cast<double>(x.size() - 1) / static_cast<double>(num - 1);
-    for (int i = 0; i < num; ++i) {
-        const double src = i * scale;
-        const int left = static_cast<int>(std::floor(src));
-        const int right = std::min(left + 1, static_cast<int>(x.size()) - 1);
-        const double alpha = src - left;
-        out[static_cast<size_t>(i)] =
-            static_cast<float>((1.0 - alpha) * x[static_cast<size_t>(left)] +
-                               alpha * x[static_cast<size_t>(right)]);
-    }
-    return to_host_array_1d(out);
+    return to_host_array_1d(resample_fft_host(x, num, domain));
 }
 
 std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> resample(

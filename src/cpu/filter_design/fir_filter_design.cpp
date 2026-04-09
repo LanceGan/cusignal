@@ -43,6 +43,39 @@ float window_value(const std::string& window, int index, int length, bool sym = 
     throw std::invalid_argument("Unsupported window: " + window);
 }
 
+std::vector<float> build_firwin2_taps(
+    int numtaps,
+    const std::vector<float>& H,
+    int nfft,
+    const std::string& window,
+    bool antisymmetric) {
+    const int num_freqs = static_cast<int>(H.size());
+    const float center = (numtaps - 1) / 2.0f;
+    std::vector<float> taps(static_cast<size_t>(numtaps), 0.0f);
+    for (int i = 0; i < numtaps; ++i) {
+        const float m = static_cast<float>(i) - center;
+        float value = 0.0f;
+        if (antisymmetric) {
+            for (int k = 1; k < num_freqs - 1; ++k) {
+                value += 2.0f * H[static_cast<size_t>(k)] *
+                         std::sin(2.0f * kPi * static_cast<float>(k) * m / static_cast<float>(nfft));
+            }
+            if (nfft % 2 == 0) {
+                value += H[static_cast<size_t>(num_freqs - 1)] * std::sin(kPi * m);
+            }
+        } else {
+            value = H[0] + H[static_cast<size_t>(num_freqs - 1)] * std::cos(kPi * m);
+            for (int k = 1; k < num_freqs - 1; ++k) {
+                value += 2.0f * H[static_cast<size_t>(k)] *
+                         std::cos(2.0f * kPi * static_cast<float>(k) * m / static_cast<float>(nfft));
+            }
+        }
+        taps[static_cast<size_t>(i)] =
+            (value / static_cast<float>(nfft)) * window_value(window, i, numtaps, true);
+    }
+    return taps;
+}
+
 }  // namespace
 
 namespace cusignal {
@@ -138,9 +171,6 @@ cusignal::core::HostArray<float> firwin2(
     float nyq,
     bool antisymmetric,
     float fs) {
-    if (antisymmetric) {
-        throw std::runtime_error("firwin2 antisymmetric=true is not yet supported.");
-    }
     if (freq.size() != gain.size() || freq.size() < 2) {
         throw std::invalid_argument("firwin2 requires freq/gain of same size >= 2");
     }
@@ -176,18 +206,14 @@ cusignal::core::HostArray<float> firwin2(
         }
     }
 
-    std::vector<float> taps(static_cast<size_t>(numtaps), 0.0f);
-    const float center = (numtaps - 1) / 2.0f;
-    for (int i = 0; i < numtaps; ++i) {
-        const float m = i - center;
-        float value = H[0] + H[static_cast<size_t>(num_freqs - 1)] * std::cos(kPi * m);
-        for (int k = 1; k < num_freqs - 1; ++k) {
-            value += 2.0f * H[static_cast<size_t>(k)] *
-                     std::cos(2.0f * kPi * static_cast<float>(k) * m / static_cast<float>(nfft));
+    if (antisymmetric) {
+        H[0] = 0.0f;
+        if (numtaps % 2 == 1) {
+            H[static_cast<size_t>(num_freqs - 1)] = 0.0f;
         }
-        taps[static_cast<size_t>(i)] = (value / static_cast<float>(nfft)) * window_value(window, i, numtaps, true);
     }
-    return to_host_array_1d(taps);
+
+    return to_host_array_1d(build_firwin2_taps(numtaps, H, nfft, window, antisymmetric));
 }
 
 }  // namespace filter_design
