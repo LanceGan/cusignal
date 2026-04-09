@@ -1,280 +1,191 @@
-# 任务一技术报告
+# cuSignal CUDA C++ 版本技术报告
 
 ## 1. 项目概述
 
-本项目面向赛题 `TASK.md` 中任务一“雷达目标检测与多普勒分析算法”，围绕 Python 版 `cusignal` 中 `radartools` 模块的核心接口，完成 CUDA C++ 版本与 CPU 版本的双路线实现，并构建统一的验证与对账流程。
+本项目面向赛题 `TASK.md`，围绕 Python 版 `cuSignal` 的典型信号处理能力，构建 CUDA C++ 版本与 CPU 对照版本的双路线实现。当前工作重点聚焦于两条核心算法任务：
 
-任务一的目标是围绕雷达目标检测链路，完成以下关键处理步骤：
+1. 任务一：雷达目标检测与多普勒分析算法
+2. 任务二：多域特征提取定位算法
 
-1. 回波数据准备
+项目整体目标包括：
+
+- 参考 Python 版 `cuSignal` 的模块划分与接口风格，完成 CUDA C++ 迁移实现
+- 为核心任务提供 GPU/CPU 双版本算子库与应用程序
+- 建立误差对账、阶段耗时统计、结果导出与测试验证链路
+- 为后续国产 GPU 平台适配保留清晰的工程结构与模块边界
+
+当前工程已经完成 `core / gpu / cpu / apps / tests / datas` 六层结构整理，应用层统一仅引用 `include/cusignal/gpu/*`、`include/cusignal/cpu/*` 与 `include/cusignal/core/*`，便于后续比赛提交与平台迁移。
+
+## 2. 工程架构说明
+
+### 2.1 目录组织
+
+当前工程的核心目录如下：
+
+- `apps/`
+  - 任务一 GPU/CPU 主程序：`task1_radar.cpp`、`task1_radar_cpu.cpp`
+  - 任务二 GPU/CPU 主程序：`task2_feature.cpp`、`task2_feature_cpu.cpp`
+- `include/cusignal/core/`
+  - 基础数组封装：`device_array.h`、`host_array.h`
+- `include/cusignal/gpu/`
+  - GPU 版本各功能模块头文件
+- `include/cusignal/cpu/`
+  - CPU 版本各功能模块头文件
+- `src/gpu/`
+  - GPU 算子源文件，按模块拆分
+- `src/cpu/`
+  - CPU 算子源文件，按模块拆分
+- `tests/`
+  - GPU/CPU 对比脚本、Markdown 报告、算子一致性测试
+- `datas/`
+  - 基线输入数据、GPU/CPU 导出结果
+
+### 2.2 统一数据封装
+
+项目采用两类基础数组容器统一 CPU/GPU 接口风格：
+
+- `cusignal::core::DeviceArray<T>`：用于 GPU 显存管理及主机/设备传输
+- `cusignal::core::HostArray<T>`：用于 CPU 侧一维、二维数组表示
+
+该设计保证了 GPU 与 CPU 两套路线上层调用方式尽量一致，便于：
+
+- 算子级接口对照
+- 主程序流程复用
+- GPU/CPU 结果对账
+- 后续模块扩展
+
+### 2.3 命名空间约定
+
+为清晰区分两套实现路径，当前项目统一采用：
+
+- GPU：`cusignal::gpu::*`
+- CPU：`cusignal::cpu::*`
+
+例如：
+
+- 任务一雷达工具：`cusignal::gpu::radartools`、`cusignal::cpu::radartools`
+- 任务二谱分析：`cusignal::gpu::spectral`、`cusignal::cpu::spectral`
+
+## 3. 任务一：雷达目标检测与多普勒分析算法
+
+### 3.1 任务目标
+
+根据 `TASK.md`，任务一要求围绕雷达目标检测链路完成以下步骤：
+
+1. 接收信号模拟
 2. `pulse_compression` 脉冲压缩
 3. `pulse_doppler` 多普勒处理
-4. `cfar_alpha` / `ca_cfar` 恒虚警检测
+4. `cfar_alpha / ca_cfar` 恒虚警检测
 5. `ambgfun` 模糊函数分析
-6. GPU/CPU 双版本误差评估、耗时统计与结果导出
 
-截至目前，任务一已经完成 GPU 算子库、CPU 算子库、双版本应用程序、结果对账脚本及一致性测试程序，具备较完整的功能实现、误差分析与结果展示能力。
+当前项目已经完成任务一所需 GPU/CPU 核心算子库、双版本主程序、对比报告与一致性测试。
 
-## 2. 设计目标与实现原则
+### 3.2 任务一算子实现
 
-围绕任务一，本项目在实现过程中遵循以下原则：
-
-### 2.1 双版本对照原则
-
-为满足比赛对误差与性能评估的要求，任务一同时实现了：
-
-- GPU 版本算子库与主程序
-- CPU 版本算子库与主程序
-
-二者共享同一组输入数据与基准输出，从而保证对账标准一致。
-
-### 2.2 算子库化原则
-
-任务一所涉及的核心处理步骤均已从主程序中拆分出来，封装为独立算子库接口进行调用。这样既符合比赛对“源代码整体架构”和“算子功能说明”的要求，也便于后续扩展到更多任务与模块。
-
-### 2.3 接口对齐原则
-
-任务一所涉及的核心算子，均以 Python 版 `cusignal` 中对应接口为参考对象，在参数组织、默认行为、输出形态与分支支持方面持续向原版接口靠拢。目前任务一涉及的关键接口已完成一轮专项修正，并通过专门的一致性测试进行验证。
-
-## 3. 任务一整体架构
-
-### 3.1 GPU 版本架构
-
-GPU 版本主程序位于 `apps/task1_radar.cpp`，任务一核心 GPU 算子位于：
+任务一核心 GPU 算子位于：
 
 - `src/gpu/radartools/pulse_compression.cu`
 - `src/gpu/radartools/pulse_doppler.cu`
 - `src/gpu/radartools/ca_cfar.cu`
 - `src/gpu/radartools/ambgfun.cu`
 
-GPU 侧统一归属于命名空间 `cusignal::gpu::radartools`，对应头文件为 `include/cusignal/gpu/radartools.h`。
+对应头文件：
 
-### 3.2 CPU 版本架构
+- `include/cusignal/gpu/radartools.h`
 
-CPU 版本主程序位于 `apps/task1_radar_cpu.cpp`，任务一核心 CPU 算子位于：
+任务一核心 CPU 算子位于：
 
 - `src/cpu/radartools/pulse_compression.cpp`
 - `src/cpu/radartools/pulse_doppler.cpp`
 - `src/cpu/radartools/ca_cfar.cpp`
 - `src/cpu/radartools/ambgfun.cpp`
 
-CPU 侧统一归属于命名空间 `cusignal::cpu::radartools`，对应头文件为 `include/cusignal/cpu/radartools_cpu.h`。
+对应头文件：
 
-### 3.3 基础数组封装
+- `include/cusignal/cpu/radartools_cpu.h`
 
-为统一 GPU 与 CPU 两套算子调用风格，本项目分别设计了两类基础数组容器：
+当前已完成的关键能力如下：
 
-- GPU 数组封装：`include/cusignal/core/device_array.h`
-- CPU 数组封装：`include/cusignal/core/host_array.h`
+- `pulse_compression`
+  - 支持默认参数、`nfft`、字符串窗参数、数组窗重载
+- `pulse_doppler`
+  - 支持默认参数、`nfft`、字符串窗参数、数组窗重载
+- `cfar_alpha / ca_cfar`
+  - 已支持 1D CFAR 与 2D CFAR
+  - 任务一主流程当前使用 1D CFAR
+- `ambgfun`
+  - 已支持 `cut="2d"`、`cut="delay"`、`cut="doppler"`
 
-其中：
+### 3.3 任务一应用流程
 
-- `DeviceArray<T>` 用于管理 GPU 显存与主机/设备数据传输
-- `HostArray<T>` 用于在 CPU 侧统一表示一维或二维数组
+GPU 主程序位于 `apps/task1_radar.cpp`，CPU 主程序位于 `apps/task1_radar_cpu.cpp`。当前两条链路的处理顺序保持一致：
 
-这两类容器使得 GPU 与 CPU 两套算子在接口组织方式上保持一致，便于主程序层统一调用。
+1. 读取任务一基线输入数据
+2. 调用 `pulse_compression`
+3. 调用 `pulse_doppler`
+4. 提取目标多普勒通道功率
+5. 调用 `ca_cfar`
+6. 执行 NMS 目标凝聚
+7. 调用 `ambgfun`
+8. 输出 RMSE、检测结果与阶段耗时
+9. 导出 `.npy` 结果文件
 
-此外，当前应用层已经完成头文件引用规范收敛：
+该设计满足了“CPU 版本也需以独立算子库形式调用”的项目要求。
 
-- GPU 主程序与相关测试仅包含 `include/cusignal/gpu/*` 与 `include/cusignal/core/*`
-- CPU 主程序与相关测试仅包含 `include/cusignal/cpu/*` 与 `include/cusignal/core/*`
+### 3.4 任务一测试结果与性能分析
 
-这保证了任务一在工程组织上已经清晰地区分 GPU 与 CPU 两条实现路径，满足当前项目整理要求。
+项目提供任务一 GPU/CPU 自动对比脚本：
 
-## 4. 核心算子实现说明
+- `tests/task1_compare_report.py`
 
-### 4.1 脉冲压缩 `pulse_compression`
+对应报告：
 
-功能目标：
+- `tests/task1_comparison_report.md`
 
-- 对二维回波矩阵与一维发射参考波形执行匹配滤波
-- 提升距离分辨率与目标峰值可辨识度
+当前一次有效对比结果显示：
 
-实现说明：
+- GPU 与 CPU 主程序均成功运行
+- 任务一检测目标数量一致，均为 `2`
+- 目标通道索引一致，均为 `21`
+- 最终检测距离索引一致，为 `2666` 与 `4536`
 
-- GPU 版本采用 cuFFT 实现频域匹配滤波
-- CPU 版本采用直接卷积形式实现匹配滤波逻辑
-- 当前版本已支持：
-  - `normalize`
-  - 默认无窗行为
-  - 字符串窗参数
-  - 数组窗重载
-  - `nfft`
+主程序输出的关键误差指标如下：
 
-相关文件：
+| 指标 | GPU | CPU |
+| --- | ---: | ---: |
+| 脉冲压缩 RMSE | 0.00000166 | 0.00000319 |
+| 多普勒处理 RMSE | 0.00001027 | 0.00021765 |
+| CA-CFAR RMSE | 0.00000093 | 0.00000160 |
 
-- GPU：`src/gpu/radartools/pulse_compression.cu`
-- CPU：`src/cpu/radartools/pulse_compression.cpp`
+对比报告中的阶段耗时统计如下：
 
-### 4.2 多普勒处理 `pulse_doppler`
+| 阶段 | GPU(ms) | CPU(ms) |
+| --- | ---: | ---: |
+| `pulse_compression` | 333 | 7534 |
+| `pulse_doppler` | 0 | 1202 |
+| `ca_cfar+nms` | 0 | 0 |
+| `ambgfun` | 9 | 10011 |
 
-功能目标：
+从结果可见：
 
-- 对脉冲压缩结果沿慢时间维进行 FFT
-- 形成距离-多普勒矩阵
-- 提取目标的多普勒信息
+- 任务一 GPU/CPU 在检测结论上已保持一致
+- RMSE 维持在较低水平，说明当前核心算子功能正确性较好
+- 在脉冲压缩与模糊函数分析等阶段，GPU 版本已体现明显加速价值
 
-实现说明：
+### 3.5 任务一一致性测试
 
-- GPU 版本基于数据重排、加窗与 batched FFT 实现
-- CPU 版本采用直接 DFT 计算方式实现
-- 当前版本已支持：
-  - 默认无窗行为
-  - 字符串窗参数
-  - 数组窗重载
-  - `nfft`
+项目提供任务一专项一致性测试：
 
-相关文件：
+- `tests/task1_operator_consistency.cpp`
 
-- GPU：`src/gpu/radartools/pulse_doppler.cu`
-- CPU：`src/cpu/radartools/pulse_doppler.cpp`
+当前已完成对以下算子的专项验证：
 
-### 4.3 恒虚警检测 `cfar_alpha` / `ca_cfar`
+- `pulse_compression`
+- `pulse_doppler`
+- `ca_cfar`
+- `ambgfun`
 
-功能目标：
-
-- 根据虚警概率计算门限放大系数
-- 形成检测门限并输出目标检测掩码
-
-实现说明：
-
-- `cfar_alpha` 使用标准解析公式实现
-- `ca_cfar` 当前已支持：
-  - 1D CFAR
-  - 2D CFAR
-- 任务一主流程中当前使用的是 1D CFAR
-- 输出包含：
-  - threshold 门限数组
-  - detections 检测掩码
-
-相关文件：
-
-- GPU：`src/gpu/radartools/ca_cfar.cu`
-- CPU：`src/cpu/radartools/ca_cfar.cpp`
-
-### 4.4 模糊函数 `ambgfun`
-
-功能目标：
-
-- 对发射波形的模糊函数进行评估
-- 分析时延与多普勒耦合特性
-- 为波形设计与主瓣/旁瓣特性分析提供依据
-
-实现说明：
-
-- 当前 GPU 与 CPU 两个版本均支持：
-  - `cut="2d"`
-  - `cut="delay"`
-  - `cut="doppler"`
-- 输出统一为归一化幅值结果
-- 任务一主流程中使用的是 `cut="2d"` 模式
-
-相关文件：
-
-- GPU：`src/gpu/radartools/ambgfun.cu`
-- CPU：`src/cpu/radartools/ambgfun.cpp`
-
-## 5. 任务一应用流程
-
-### 5.1 GPU 主流程
-
-GPU 主流程位于 `apps/task1_radar.cpp`，主要步骤如下：
-
-1. 加载 `datas/task1` 中的基准输入与黄金输出
-2. 调用 `cusignal::gpu::radartools::pulse_compression`
-3. 调用 `cusignal::gpu::radartools::pulse_doppler`
-4. 在主机侧提取目标多普勒通道功率
-5. 调用 `cusignal::gpu::radartools::ca_cfar`
-6. 在主机侧执行 NMS 目标凝聚
-7. 调用 `cusignal::gpu::radartools::ambgfun`
-8. 输出误差指标、检测结果与耗时信息
-9. 导出 GPU 版本结果文件
-
-### 5.2 CPU 主流程
-
-CPU 主流程位于 `apps/task1_radar_cpu.cpp`，其执行顺序与 GPU 版本一致，不同点在于调用的算子库替换为：
-
-- `cusignal::cpu::radartools::pulse_compression`
-- `cusignal::cpu::radartools::pulse_doppler`
-- `cusignal::cpu::radartools::ca_cfar`
-- `cusignal::cpu::radartools::ambgfun`
-
-该设计满足了比赛方新增要求，即 CPU 版本中使用的各个算子也必须单独实现并以算子库形式调用，而不再将处理逻辑直接写死在主程序内部。
-
-## 6. 输入数据与结果导出
-
-### 6.1 输入数据
-
-任务一当前采用 Python 基线脚本 `task1_baseline.py` 生成并导出的 `.npy` 数据作为输入与黄金标准，主要包括：
-
-- `datas/task1/data_echo_matrix.npy`
-- `datas/task1/data_waveform.npy`
-- `datas/task1/data_compressed_matrix.npy`
-- `datas/task1/data_doppler_matrix.npy`
-- `datas/task1/data_cfar_threshold.npy`
-
-### 6.2 导出结果
-
-GPU 与 CPU 主程序都会分别导出任务一结果，用于后续可视化和对账分析，包括：
-
-- 距离像
-- 距离-多普勒功率矩阵
-- CFAR 信号与门限
-- 目标多普勒通道索引
-- 模糊函数矩阵
-
-对应输出文件位于 `datas/task1/` 下的 `cpp_*` 与 `cpu_*` 文件集合。
-
-## 7. 任务一测试结果与性能分析
-
-### 7.1 主程序数值对账结果
-
-在当前开发环境中的一次实际运行中，任务一 GPU 版本主程序输出如下关键误差指标：
-
-- 脉冲压缩 RMSE：`0.00000166`
-- 多普勒处理 RMSE：`0.00001027`
-- CA-CFAR RMSE：`0.00000093`
-- 目标通道索引：`21`
-- 检测目标数量：`2`
-
-对应检测结果为：
-
-- 距离索引 `2666`，物理距离约 `7998 m`
-- 距离索引 `4536`，物理距离约 `13608 m`
-
-同一环境下，任务一 CPU 版本主程序输出如下关键误差指标：
-
-- 脉冲压缩 RMSE：`0.00000319`
-- 多普勒处理 RMSE：`0.00021765`
-- CA-CFAR RMSE：`0.00000160`
-- 目标通道索引：`21`
-- 检测目标数量：`2`
-
-可以看到，GPU 与 CPU 两个版本在目标通道定位和最终目标检测结果上保持一致，同时 RMSE 均保持在较低水平，表明当前任务一主流程在功能正确性上已经具备较好的稳定性。
-
-### 7.2 GPU/CPU 对比报告
-
-项目提供了任务一 GPU/CPU 自动对比脚本 `tests/task1_compare_report.py`。运行后可生成对比报告 `tests/task1_comparison_report.md`，该报告会汇总：
-
-- GPU 与 CPU 的运行状态
-- 主程序输出的各项 RMSE
-- 检测结果对比
-- 导出 `.npy` 结果文件差异
-- 各阶段耗时统计
-
-这一对比报告为任务一“误差分”和“耗时分”的论证提供了直接证据。
-
-### 7.3 算子接口一致性测试
-
-针对任务一 4 个核心算子，项目提供了专项一致性测试程序 `tests/task1_operator_consistency.cpp`。该测试重点验证以下内容：
-
-- 默认参数语义
-- `nfft` 与输出形状行为
-- `ambgfun` 的不同 `cut` 分支
-- `ca_cfar` 的 1D/2D 支持
-- GPU/CPU 两个版本的基本一致性
-
-在本地真实开发环境中的一次运行结果如下：
+本地一次有效运行结果为：
 
 ```text
 [PASS] pulse_compression
@@ -284,69 +195,237 @@ GPU 与 CPU 主程序都会分别导出任务一结果，用于后续可视化�
 All task1 operator consistency checks passed.
 ```
 
-该结果说明：
+这说明任务一当前不仅“应用可运行”，也已经具备“算子库级验证”的基础。
 
-- 任务一核心算子已不再只是“主程序可运行”
-- 而是已经形成了具备测试支撑的库级实现
+### 3.6 任务一当前边界
 
-### 7.4 性能分析
+虽然任务一已经是当前项目中最成熟的部分，但从严格比赛要求看，仍需明确以下边界：
 
-当前任务一已具备阶段耗时统计能力，GPU 与 CPU 主程序均会分别输出以下阶段耗时：
+1. 当前任务一主程序仍依赖 `task1_baseline.py` 导出的 `.npy` 数据进行输入与黄金结果对账，尚未形成“接收信号模拟到目标检测完全 C++ 独立闭环”。
+2. 当前任务一核心 `radartools` 算子整体较成熟，但任务一之外的其他公共模块接口仍在持续向原 `cuSignal` 语义靠齐。
 
-- `pulse_compression`
-- `pulse_doppler`
-- `ca_cfar+nms`
-- `ambgfun`
+因此，任务一当前状态可概括为：
 
-从当前 CPU 版本一次实际运行结果看：
+- 核心算子实现已较完整
+- GPU/CPU 对账链路已建立
+- 可用于展示与答辩
+- 但“完整 C++ 闭环”仍属于后续收尾项
 
-- `pulse_compression=7358 ms`
-- `pulse_doppler=1037 ms`
-- `ca_cfar+nms=0 ms`
-- `ambgfun=22008 ms`
+## 4. 任务二：多域特征提取定位算法
 
-由此可以看出：
+### 4.1 任务目标
 
-- CPU 版本可以作为误差评估基线
-- 但在复杂处理环节，尤其是模糊函数分析阶段，计算开销明显较大
-- GPU 版本的意义不仅在于功能迁移，更在于对高耗时信号处理环节提供加速基础
+根据 `TASK.md`，任务二要求完成以下六个处理步骤：
 
-后续在正式提交材料中，可进一步结合 `tests/task1_comparison_report.md` 中的耗时统计结果，对 GPU 与 CPU 的性能收益进行更系统的量化展示。
+1. 至少三种波形叠加的波形生成与回波模拟
+2. 窗函数 + 滤波器设计 + 滤波去噪
+3. B 样条平滑
+4. 解调、相关性、谱分析、小波四类特征提取
+5. 峰值查找定位关键特征点
+6. `kalmanfilter` 参数估计
 
-## 8. 当前完成情况总结
+当前项目已经完成任务二 GPU/CPU 双版本主程序、任务链所需算子模块、GPU/CPU 对比脚本与对比报告。
 
-截至目前，任务一已经具备以下成果：
+### 4.2 任务二算子实现
 
-1. GPU 版本核心算子库实现完成
-2. CPU 版本核心算子库实现完成
-3. GPU 与 CPU 主流程均可运行
-4. GPU/CPU 对比脚本与报告已完成
-5. 任务一核心算子一致性测试已完成
-6. CPU 版本已满足算子库化调用要求
+任务二当前已接入的 GPU 模块包括：
 
-从比赛要求角度看，任务一当前已经具备：
+- `waveforms`
+- `windows`
+- `filter_design`
+- `filtering`
+- `bsplines`
+- `demod`
+- `correlate`
+- `spectral`
+- `wavelets`
+- `peak_finding`
+- `estimation`
 
-- 完整的功能链路实现
-- GPU/CPU 双版本对照
-- 误差评估能力
-- 阶段耗时统计能力
-- 算子库化组织形式
-- 可复现的测试与验证流程
+对应源文件分别位于：
 
-## 9. 当前边界与后续说明
+- `src/gpu/waveforms/waveforms.cu`
+- `src/gpu/windows/windows.cu`
+- `src/gpu/filter_design/fir_filter_design.cu`
+- `src/gpu/filtering/filtering.cu`
+- `src/gpu/bsplines/bsplines.cu`
+- `src/gpu/demod/demod.cu`
+- `src/gpu/correlate/correlate.cu`
+- `src/gpu/spectral/spectral.cu`
+- `src/gpu/wavelets/wavelets.cu`
+- `src/gpu/peak_finding/peak_finding.cu`
+- `src/gpu/estimation/kalmanfilter.cu`
 
-虽然任务一核心实现已经较为完整，但在正式总报告中仍建议明确说明以下边界：
+CPU 对照版本分别位于：
 
-1. 当前任务一输入数据仍来自 Python 基线脚本导出的 `.npy` 文件
-2. 当前文档聚焦任务一，整个 `cusignal` 全库的接口完善与测试覆盖仍在继续推进
+- `src/cpu/waveforms/waveforms.cpp`
+- `src/cpu/windows/windows.cpp`
+- `src/cpu/filter_design/fir_filter_design.cpp`
+- `src/cpu/filtering/filtering.cpp`
+- `src/cpu/bsplines/bsplines.cpp`
+- `src/cpu/demod/demod.cpp`
+- `src/cpu/correlate/correlate.cpp`
+- `src/cpu/spectral/spectral.cpp`
+- `src/cpu/wavelets/wavelets.cpp`
+- `src/cpu/peak_finding/peak_finding.cpp`
+- `src/cpu/estimation/kalmanfilter.cpp`
 
-## 10. 可用于展示的成果文件
+对应头文件分别位于：
 
-任务一当前可直接用于文档截图、答辩展示和结果说明的文件包括：
+- GPU：`include/cusignal/gpu/*.h`
+- CPU：`include/cusignal/cpu/*_cpu.h`
 
-- GPU/CPU 结果对比报告：`tests/task1_comparison_report.md`
-- GPU 可视化结果：`figs/task1_cpp_results.png`
-- Python 基线可视化结果：`figs/task1_baseline_results.png`
-- 任务一导出结果数据：`datas/task1/cpp_*` 与 `datas/task1/cpu_*`
+### 4.3 任务二应用流程
 
-这些文件已经能够支撑任务一在技术报告、演示材料和答辩环节中的结果说明与展示需求。
+GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_feature_cpu.cpp`。当前两条链路均实现了如下处理流程：
+
+1. 构造时间轴并生成三种波形
+   - `chirp`
+   - `gausspulse`
+   - `square`
+2. 叠加目标信号、干扰信号和噪声
+3. 使用窗函数与 `firwin + firfilter` 执行滤波去噪
+4. 使用 `gauss_spline` 与相关运算实现 B 样条平滑
+5. 组合多域特征提取：
+   - 解调：`hilbert + fm_demod`
+   - 相关性：`correlate`
+   - 谱分析：`spectrogram`
+   - 小波：`cwt + morlet`
+6. 使用 `argrelextrema` 定位关键峰值
+7. 使用 `KalmanFilter` 完成参数估计
+8. 输出关键指标、阶段耗时并导出结果文件
+
+从处理链覆盖关系看，任务二已经基本对应 `TASK.md` 中的六个步骤。
+
+### 4.4 任务二测试结果与性能分析
+
+项目提供任务二 GPU/CPU 自动对比脚本：
+
+- `tests/task2_compare_report.py`
+
+对应报告：
+
+- `tests/task2_comparison_report.md`
+
+当前一次有效对比结果显示：
+
+- GPU 与 CPU 主程序均成功运行
+- 显著峰值个数一致，均为 `3`
+- 首个特征点位置一致，为 `846`
+- 频谱图尺寸一致，为 `65 x 30`
+- 小波矩阵尺寸一致，为 `30 x 2000`
+
+关键输出指标如下：
+
+| 指标 | GPU | CPU |
+| --- | ---: | ---: |
+| `peak_count` | 3 | 3 |
+| `first_peak_time_s` | 0.846000 | 0.846000 |
+| `kalman_mean_hz` | 23.110796 | 23.110817 |
+| `spectrogram_peak` | 0.211642 | 0.094786 |
+| `cwt_peak` | 5.509823 | 5.509810 |
+
+阶段耗时统计如下：
+
+| 阶段 | GPU(ms) | CPU(ms) |
+| --- | ---: | ---: |
+| 波形生成与回波模拟 | 0.250 | 0.211 |
+| 滤波器设计与去噪 | 0.103 | 0.469 |
+| B 样条平滑 | 0.048 | 0.402 |
+| 多域特征提取 | 17.952 | 734.192 |
+| 峰值定位 | 0.174 | 0.104 |
+| Kalman 参数估计 | 48.191 | 3.191 |
+| 总耗时 | 67.376 | 739.068 |
+
+数组级对比结果表明：
+
+- `target_signal`、`rx_signal`、`filtered_signal`、`smoothed_signal`、`cwt_abs_matrix` 等结果已较好对齐
+- `demod_signal`、`estimated_freq`、`sxx_matrix` 仍存在一定数值差异
+- 其中 `spectrogram_peak` 的相对差异仍较明显，说明任务二部分 GPU 算子仍需进一步收紧数值一致性
+
+因此，任务二当前状态可以总结为：
+
+- 任务链已贯通
+- GPU/CPU 均可导出完整中间结果
+- 已具备报告与耗时统计能力
+- 但数值贴合度和接口严格一致性仍有继续优化空间
+
+### 4.5 任务二模块一致性验证
+
+项目已经补充任务二模块一致性测试程序：
+
+- `tests/task2_operator_consistency.cpp`
+
+当前该测试覆盖了任务二涉及的主要模块，包括：
+
+- `waveforms`
+- `windows`
+- `filter_design`
+- `filtering`
+- `demod`
+- `correlate`
+- `spectral`
+- `wavelets`
+- `peak_finding`
+
+该测试程序为任务二后续收口提供了重要基础，但在最终提交前，仍建议将其纳入固定回归流程，并补充对 `estimation`、异常输入与边界参数的更系统检查。
+
+### 4.6 任务二当前边界
+
+从当前审查结果看，任务二的主要边界集中在两个方面：
+
+1. 接口严格一致性仍未完全收口
+   - 部分模块虽然已经提供 cuSignal 风格参数，但仍存在参数未真正生效、异常输入校验不完整、默认语义简化等情况
+2. 数值一致性仍需进一步优化
+   - 尤其是 `spectral`、`demod`、`estimation` 等模块，在 GPU/CPU 对账中仍可观察到一定差异
+
+因此，任务二当前更适合表述为：
+
+- 已完成比赛任务链主体实现
+- 已具备展示与对比分析能力
+- 但仍处于“可运行、可验证、待进一步收紧接口与精度”的阶段
+
+## 5. 接口对齐与比赛要求符合性评估
+
+### 5.1 已具备的符合性
+
+当前项目已经较好满足以下比赛要求：
+
+- 已形成较完整的源码工程结构
+- 已建立 GPU/CPU 双版本对照
+- 任务一与任务二均已具备主流程、误差对账、阶段耗时统计与结果导出
+- CPU 版本已不再是简单参考脚本，而是独立算子库实现
+- 多数核心算子已具备异常输入检查与默认参数支持
+
+### 5.2 当前仍需补齐的缺口
+
+从严格比赛视角看，当前仍需重点补齐以下事项：
+
+1. 任务一需补上完整 C++ 信号模拟闭环
+2. 任务二需继续收紧 GPU 算子与 CPU 对照版的数值一致性
+3. 部分公共模块需进一步向原 `cuSignal` 接口语义靠齐
+4. 需继续完善异常输入分支测试与模块级一致性测试
+
+## 6. 当前完成情况总结
+
+截至目前，项目整体可以概括为：
+
+- 任务一：核心算子成熟度较高，GPU/CPU 检测结果一致，已具备较强展示价值
+- 任务二：主任务链已经跑通，GPU/CPU 双版本均可运行并输出结果，但接口严格一致性与精度贴合仍需继续优化
+- 工程结构：已完成 `core / gpu / cpu` 三层头文件体系与 `src/gpu / src/cpu` 模块化源码整理
+- 文档与测试：已具备任务一、任务二对比报告，以及任务一、任务二算子一致性测试基础
+
+## 7. 可用于提交与展示的成果文件
+
+当前可直接用于技术文档、答辩展示与结果说明的文件包括：
+
+- 任务一 GPU/CPU 对比报告：`tests/task1_comparison_report.md`
+- 任务二 GPU/CPU 对比报告：`tests/task2_comparison_report.md`
+- 任务一算子一致性测试：`tests/task1_operator_consistency.cpp`
+- 任务二算子一致性测试：`tests/task2_operator_consistency.cpp`
+- 任务一导出结果：`datas/task1/`
+- 任务二导出结果：`datas/task2/`
+- 任务一可视化结果：`figs/task1_cpp_results.png`、`figs/task1_baseline_results.png`
+- 任务二可视化结果：`figs/task2_results.png`
+
+这些材料已经能够支撑当前阶段的技术报告撰写、结果截图整理与答辩展示准备。

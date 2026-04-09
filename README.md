@@ -12,44 +12,80 @@ conda create -n cusignal python=3.9
 conda install -c rapidsai-nightly -c conda-forge -c nvidia cusignal python=3.9 cudatoolkit=11.7
 ```
 
-## 当前开发进度
+## 当前项目进度
 
-### 总体状态
+### 总体判断
 
-- 任务一已经进入“主流程可运行 + 算子库化 + GPU/CPU 对账 + 一致性测试”的阶段。
-- 任务二已经具备 GPU/CPU 双版本主程序、分模块算子实现和结果对比报告，但整体成熟度仍低于任务一。
-- `RECORD.md` 现在作为偏正式提交的任务一技术说明。
-- 本 `README.md` 作为内部开发记录、工程现状说明与后续推进备注。
+- 任务一已经进入“核心算子成熟、GPU/CPU 对账完整、具备展示价值”的阶段。
+- 任务二已经进入“主链路跑通、GPU/CPU 双版本具备、需继续收紧接口与精度”的阶段。
+- `RECORD.md` 现作为正式技术报告底稿。
+- 本 `README.md` 继续作为内部开发记录、现状说明与收尾参照。
 
-### 任务一：雷达目标检测与多普勒分析算法
+### 任务一现状
 
-已完成：
+已具备：
 
-- GPU 版本主程序 [task1_radar.cpp](apps/task1_radar.cpp)
-- CPU 版本主程序 [task1_radar_cpu.cpp](apps/task1_radar_cpu.cpp)
-- GPU 核心算子库：
-  - [pulse_compression.cu](src/gpu/radartools/pulse_compression.cu)
-  - [pulse_doppler.cu](src/gpu/radartools/pulse_doppler.cu)
-  - [ca_cfar.cu](src/gpu/radartools/ca_cfar.cu)
-  - [ambgfun.cu](src/gpu/radartools/ambgfun.cu)
-- CPU 核心算子库：
-  - [pulse_compression.cpp](src/cpu/radartools/pulse_compression.cpp)
-  - [pulse_doppler.cpp](src/cpu/radartools/pulse_doppler.cpp)
-  - [ca_cfar.cpp](src/cpu/radartools/ca_cfar.cpp)
-  - [ambgfun.cpp](src/cpu/radartools/ambgfun.cpp)
-- GPU/CPU 对比测试脚本：
-  - [task1_compare_report.py](tests/task1_compare_report.py)
-- 任务一对比报告：
-  - [task1_comparison_report.md](tests/task1_comparison_report.md)
-- 任务一算子一致性测试：
-  - [task1_operator_consistency.cpp](tests/task1_operator_consistency.cpp)
+- GPU 主程序：[`apps/task1_radar.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp)
+- CPU 主程序：[`apps/task1_radar_cpu.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar_cpu.cpp)
+- GPU 核心算子：
+  - [`src/gpu/radartools/pulse_compression.cu`](/home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/pulse_compression.cu)
+  - [`src/gpu/radartools/pulse_doppler.cu`](/home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/pulse_doppler.cu)
+  - [`src/gpu/radartools/ca_cfar.cu`](/home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/ca_cfar.cu)
+  - [`src/gpu/radartools/ambgfun.cu`](/home/lancegan/Datas/Codes/Python/cusignal/src/gpu/radartools/ambgfun.cu)
+- CPU 核心算子：
+  - [`src/cpu/radartools/pulse_compression.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_compression.cpp)
+  - [`src/cpu/radartools/pulse_doppler.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/pulse_doppler.cpp)
+  - [`src/cpu/radartools/ca_cfar.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ca_cfar.cpp)
+  - [`src/cpu/radartools/ambgfun.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/src/cpu/radartools/ambgfun.cpp)
+- 对比脚本与报告：
+  - [`tests/task1_compare_report.py`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task1_compare_report.py)
+  - [`tests/task1_comparison_report.md`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task1_comparison_report.md)
+- 算子一致性测试：
+  - [`tests/task1_operator_consistency.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task1_operator_consistency.cpp)
 
-当前验证情况：
+当前结论：
 
-- 任务一 GPU 主程序在本地 `cusignal` 环境下可正常运行
-- 任务一 CPU 主程序可正常运行
-- 任务一应用层已经统一为仅引用 `include/cusignal/gpu/*`、`include/cusignal/cpu/*` 和 `include/cusignal/core/*`
-- `task1_operator_consistency` 在本地环境中已通过全部检查：
+- 任务一是当前项目完成度最高的部分。
+- 核心 `radartools` 算子整体开发正确性较好。
+- GPU/CPU 检测结果一致，RMSE 指标较低。
+- 仍未完全满足 `TASK.md` 中“接收信号模拟”这一条的 C++ 独立闭环要求，当前主程序仍依赖 Python 导出的 `.npy` 基线数据。
+
+### 任务二现状
+
+已具备：
+
+- GPU 主程序：[`apps/task2_feature.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp)
+- CPU 主程序：[`apps/task2_feature_cpu.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_cpu.cpp)
+- GPU/CPU 主要模块：
+  - `waveforms`
+  - `windows`
+  - `filter_design`
+  - `filtering`
+  - `bsplines`
+  - `demod`
+  - `correlate`
+  - `spectral`
+  - `wavelets`
+  - `peak_finding`
+  - `estimation`
+- 对比脚本与报告：
+  - [`tests/task2_compare_report.py`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_compare_report.py)
+  - [`tests/task2_comparison_report.md`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_comparison_report.md)
+- 模块一致性测试程序：
+  - [`tests/task2_operator_consistency.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp)
+
+当前结论：
+
+- 任务二主任务链已经贯通。
+- GPU/CPU 双版本都具备中间结果导出与对比分析能力。
+- 从 `TASK.md` 步骤覆盖看，任务二已经基本齐全。
+- 仍需继续收紧 GPU 版本算子的接口语义与数值一致性，尤其是 `waveforms`、`filter_design`、`filtering`、`correlate`、`spectral`、`estimation` 这些模块。
+
+## 关键验证现状
+
+### 任务一
+
+- `task1_operator_consistency` 已有通过记录：
 
 ```text
 [PASS] pulse_compression
@@ -59,136 +95,70 @@ conda install -c rapidsai-nightly -c conda-forge -c nvidia cusignal python=3.9 c
 All task1 operator consistency checks passed.
 ```
 
-当前判断：
+- 任务一对比报告表明：
+  - GPU/CPU 检测目标数一致
+  - 目标通道索引一致
+  - 关键 RMSE 保持在较低水平
 
-- 任务一已经是当前项目最成熟的部分
-- 已经具备比较清晰的比赛展示价值
-- 仍需继续把一些说明材料整理成最终提交格式
+### 任务二
 
-### 任务一收尾清单
+- 任务二对比报告显示 GPU/CPU 都可成功运行。
+- 当前对比结果中：
+  - `peak_count`、`first_peak_index`、`cwt_shape`、`kalman_mean_hz` 已较好对齐
+  - `spectrogram_peak`、`demod_signal`、`estimated_freq`、`sxx_matrix` 仍存在可见差异
 
-以下清单用于判断任务一何时可以正式视为“收尾完成”。建议后续按优先级逐项核对。
+## 后续收尾与补齐缺口
 
-#### 必须完成
-
-- 在本地 `cusignal` 环境中重新完整运行一次 GPU 主程序：
-  - `build/task1_radar`
-- 在本地 `cusignal` 环境中重新完整运行一次 CPU 主程序：
-  - `build/task1_radar_cpu`
-- 重新运行任务一 GPU/CPU 对比脚本并确认报告更新：
-  - `tests/task1_compare_report.py`
-  - `tests/task1_comparison_report.md`
-- 重新运行任务一算子一致性测试并保留通过结果：
-  - `build/task1_operator_consistency`
-- 核对 `datas/task1/` 下 GPU/CPU 导出结果是否均为最新版本
-- 最终确认任务一 4 个核心算子在当前提交版本中保持可编译、可运行：
-  - `pulse_compression`
-  - `pulse_doppler`
-  - `ca_cfar`
-  - `ambgfun`
-
-#### 建议完成
-
-- 将任务一主程序的关键运行截图整理进正式文档材料
-- 将任务一 RMSE、目标检测结果、耗时统计整理成固定表格
-- 再检查一次任务一所用算子与原 `cusignal` 接口的说明文字，确保文档表述和当前代码一致
-- 确认 `RECORD.md` 中引用的结果数据、测试结论和当前实际运行结果一致
-- 检查 `figs/task1_cpp_results.png` 与 `figs/task1_baseline_results.png` 是否需要更新为最新截图
-
-#### 可选优化
-
-- 增加更多任务一边界输入测试，例如更小尺寸输入、异常 `nfft`、不同窗参数
-- 对 `ca_cfar` 2D 分支和 `ambgfun` 的不同 `cut` 分支再做更系统的专项测试
-- 在正式提交材料中补充任务一 GPU/CPU 性能对比图表
-- 进一步减少任务一对 Python 基线导出数据的依赖，向更完整的 C++ 侧闭环推进
-
-### 任务二：多域特征提取定位算法
-
-当前状态：
-
-- 已有 GPU 主程序 [task2_feature.cpp](apps/task2_feature.cpp)
-- 已有 CPU 主程序 [task2_feature_cpu.cpp](apps/task2_feature_cpu.cpp)
-- 任务二 CPU/GPU 都已经具备对应算子实现与导出流程
-- 已新增任务二对比脚本 [task2_compare_report.py](tests/task2_compare_report.py)
-- 已新增任务二报告 [task2_comparison_report.md](tests/task2_comparison_report.md)
-- 任务二应用层也已切换为只引用 `cusignal/gpu/*`、`cusignal/cpu/*` 与 `cusignal/core/*`
-
-目前主要短板：
-
-- GPU 版本在当前环境中仍可能受 CUDA/显存条件影响，尚未稳定完成本地闭环验证
-- 任务二还缺少类似任务一的单算子一致性测试
-- 文档对最新目录分层的说明还需要继续完善
-
-## 当前命名空间约定
-
-为了区分 CPU 与 GPU 两套实现，当前工程采用以下命名空间规则：
-
-- GPU 版本：`cusignal::gpu::*`
-- CPU 版本：`cusignal::cpu::*`
-
-例如任务一：
-
-- GPU: `cusignal::gpu::radartools::*`
-- CPU: `cusignal::cpu::radartools::*`
-
-## 当前应用层引用约定
-
-当前 `apps/` 与 `tests/` 层统一遵循以下规则：
-
-- GPU 应用只包含 `include/cusignal/gpu/*` 与 `include/cusignal/core/*`
-- CPU 应用只包含 `include/cusignal/cpu/*` 与 `include/cusignal/core/*`
-- 不再使用 `include/cusignal/` 根目录下的旧兼容头文件
-
-这意味着工程头文件结构已经稳定收敛为三层：
-
-- `include/cusignal/core/`
-- `include/cusignal/cpu/`
-- `include/cusignal/gpu/`
-
-## 近期完成的关键调整
-
-### 1. CPU 算子库化
-
-根据比赛方新增要求，任务一 CPU 版本不再在主程序中直接手写处理逻辑，而是改成调用 CPU 算子库。
-
-新增文件：
-
-- [host_array.h](include/cusignal/core/host_array.h)
-- [radartools_cpu.h](include/cusignal/cpu/radartools_cpu.h)
-- [waveforms_cpu.h](include/cusignal/cpu/waveforms_cpu.h)
-- [bsplines_cpu.h](include/cusignal/cpu/bsplines_cpu.h)
-- [src/cpu](src/cpu)
-
-### 2. GPU/CPU 命名空间区分
-
-已将 GPU 侧模块统一迁移到 `cusignal::gpu` 命名空间，避免与 CPU 算子库混淆。
-
-### 3. 任务一接口对齐修正
-
-围绕任务一所用算子，已经针对以下问题做过修正：
-
-- `pulse_compression` 的 `nfft` 与窗参数行为
-- `pulse_doppler` 的默认窗行为与窗输入方式
-- `ca_cfar` 的默认参数与 2D 支持
-- `ambgfun` 的输出语义与 `cut` 分支支持
-
-## 当前待办方向
+以下清单按照优先级整理，建议后续直接按此顺序推进。
 
 ### 高优先级
 
-- 把任务一现有结果进一步整理成最终提交用材料
-- 继续完善任务二接口对齐说明与专项测试
-- 为任务二建立类似任务一的一致性验证链路
+- 任务一补上“接收信号模拟”C++ 独立闭环，减少对 [`task1_baseline.py`](/home/lancegan/Datas/Codes/Python/cusignal/task1_baseline.py) 和 `datas/task1/data_*.npy` 的依赖。
+- 继续收紧任务二 GPU 算子的数值一致性，优先处理：
+  - `spectral`
+  - `demod`
+  - `estimation`
+- 修正“接口声明已提供、但实现未真正支持”的公共模块参数，优先处理：
+  - `waveforms::linspace` 的 `endpoint`
+  - `waveforms::chirp` 的 `method`
+  - `filter_design::firwin` 的 `width`
+  - `filtering::resample` 的 `window`
+  - `correlate::correlate` 的 `method`
+- 为任务二把 [`tests/task2_operator_consistency.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp) 纳入固定回归流程，并补一轮实际运行记录。
 
 ### 中优先级
 
-- 继续检查其他模块与原 `cusignal` 接口的一致性
-- 增加更多模块级测试
-- 进一步改善错误处理与异常提示
+- 补齐 GPU `waveforms` 异常输入检查，使其与 CPU 侧行为一致：
+  - 非法 `num`
+  - 非法 `duty`
+  - 非法 `width`
+  - 非法 `idx`
+- 检查并统一 GPU/CPU 对未知窗口名、非法模式参数的报错语义，避免静默降级。
+- 为任务二的 `spectral / filtering / estimation` 增加边界参数测试与异常输入测试。
+- 重新核对所有对外头文件中的注释，避免“100% 对齐”这类表述超过当前代码真实能力。
+
+### 低优先级
+
+- 将任务一、任务二的关键结果截图和表格进一步整理成最终提交材料可直接复用的版本。
+- 对 [`docs/parameter_defaults_diff.md`](/home/lancegan/Datas/Codes/Python/cusignal/docs/parameter_defaults_diff.md) 与当前代码现状再做一次同步。
+- 视比赛时间决定是否继续扩展附加分模块与更广泛的接口覆盖。
+
+## 当前应用层与命名空间约定
+
+当前 `apps/` 与 `tests/` 层统一遵循以下规则：
+
+- GPU 应用只引用 `include/cusignal/gpu/*` 与 `include/cusignal/core/*`
+- CPU 应用只引用 `include/cusignal/cpu/*` 与 `include/cusignal/core/*`
+- 不再使用 `include/cusignal/` 根目录下的旧兼容头文件
+
+当前命名空间统一为：
+
+- GPU：`cusignal::gpu::*`
+- CPU：`cusignal::cpu::*`
 
 ## 项目文件树
 
-以下文件树反映当前仓库的主要结构，已去除 `.git` 和 `build` 下的大量构建中间文件：
+以下文件树反映当前仓库主要结构，已省略 `build/` 中构建产物细节：
 
 ```text
 cusignal/
@@ -207,33 +177,17 @@ cusignal/
 │   └── task2_feature_cpu.cpp
 ├── datas/
 │   ├── task1/
-│   │   ├── data_echo_matrix.npy
-│   │   ├── data_waveform.npy
-│   │   ├── data_compressed_matrix.npy
-│   │   ├── data_doppler_matrix.npy
-│   │   ├── data_cfar_threshold.npy
-│   │   ├── cpp_pc_profile_db.npy
-│   │   ├── cpp_doppler_power_matrix.npy
-│   │   ├── cpp_cfar_signal_db.npy
-│   │   ├── cpp_cfar_thresh_db.npy
-│   │   ├── cpp_target_doppler_bin.npy
-│   │   ├── cpp_ambg_matrix.npy
-│   │   ├── cpu_compressed_matrix.npy
-│   │   ├── cpu_doppler_matrix.npy
-│   │   ├── cpu_cfar_threshold.npy
-│   │   ├── cpu_pc_profile_db.npy
-│   │   ├── cpu_doppler_power_matrix.npy
-│   │   ├── cpu_cfar_signal_db.npy
-│   │   ├── cpu_cfar_thresh_db.npy
-│   │   ├── cpu_target_doppler_bin.npy
-│   │   └── cpu_ambg_matrix.npy
+│   │   ├── data_*.npy
+│   │   ├── cpp_*.npy
+│   │   └── cpu_*.npy
 │   └── task2/
 │       ├── data_*.npy
 │       ├── cpp_*.npy
+│       ├── gpu_*.npy
 │       └── cpu_*.npy
 ├── docs/
-│   ├── parameter_defaults_diff.md
-│   └── parameter_defaults_diff.csv
+│   ├── parameter_defaults_diff.csv
+│   └── parameter_defaults_diff.md
 ├── figs/
 │   ├── task1_baseline_results.png
 │   ├── task1_cpp_results.png
@@ -256,95 +210,61 @@ cusignal/
 │       │   ├── waveforms_cpu.h
 │       │   ├── wavelets_cpu.h
 │       │   └── windows_cpu.h
-│       ├── gpu/
-│       │   ├── bsplines.h
-│       │   ├── correlate.h
-│       │   ├── demod.h
-│       │   ├── estimation.h
-│       │   ├── filter_design.h
-│       │   ├── filtering.h
-│       │   ├── peak_finding.h
-│       │   ├── radartools.h
-│       │   ├── spectral.h
-│       │   ├── utility.h
-│       │   ├── waveforms.h
-│       │   ├── wavelets.h
-│       │   └── windows.h
+│       └── gpu/
+│           ├── bsplines.h
+│           ├── correlate.h
+│           ├── demod.h
+│           ├── estimation.h
+│           ├── filter_design.h
+│           ├── filtering.h
+│           ├── peak_finding.h
+│           ├── radartools.h
+│           ├── spectral.h
+│           ├── utility.h
+│           ├── waveforms.h
+│           ├── wavelets.h
+│           └── windows.h
 ├── src/
 │   ├── cpu/
 │   │   ├── bsplines/
-│   │   │   └── bsplines.cpp
 │   │   ├── correlate/
-│   │   │   └── correlate.cpp
 │   │   ├── demod/
-│   │   │   └── demod.cpp
 │   │   ├── estimation/
-│   │   │   └── kalmanfilter.cpp
 │   │   ├── filter_design/
-│   │   │   └── fir_filter_design.cpp
 │   │   ├── filtering/
-│   │   │   └── filtering.cpp
 │   │   ├── peak_finding/
-│   │   │   └── peak_finding.cpp
 │   │   ├── radartools/
-│   │   │   ├── ambgfun.cpp
-│   │   │   ├── ca_cfar.cpp
-│   │   │   ├── pulse_compression.cpp
-│   │   │   └── pulse_doppler.cpp
 │   │   ├── spectral/
-│   │   │   └── spectral.cpp
 │   │   ├── waveforms/
-│   │   │   └── waveforms.cpp
 │   │   ├── wavelets/
-│   │   │   └── wavelets.cpp
 │   │   └── windows/
-│   │       └── windows.cpp
-│   ├── gpu/
-│   │   ├── bsplines/
-│   │   │   └── bsplines.cu
-│   │   ├── correlate/
-│   │   │   └── correlate.cu
-│   │   ├── demod/
-│   │   │   └── demod.cu
-│   │   ├── estimation/
-│   │   │   └── kalmanfilter.cu
-│   │   ├── filter_design/
-│   │   │   └── fir_filter_design.cu
-│   │   ├── filtering/
-│   │   │   └── filtering.cu
-│   │   ├── peak_finding/
-│   │   │   └── peak_finding.cu
-│   │   ├── radartools/
-│   │   │   ├── ambgfun.cu
-│   │   │   ├── ca_cfar.cu
-│   │   │   ├── pulse_compression.cu
-│   │   │   └── pulse_doppler.cu
-│   │   ├── spectral/
-│   │   │   └── spectral.cu
-│   │   ├── utils/
-│   │   │   └── utility.cu
-│   │   ├── waveforms/
-│   │   │   └── waveforms.cu
-│   │   ├── wavelets/
-│   │   │   └── wavelets.cu
-│   │   └── windows/
-│   │       └── windows.cu
+│   └── gpu/
+│       ├── bsplines/
+│       ├── correlate/
+│       ├── demod/
+│       ├── estimation/
+│       ├── filter_design/
+│       ├── filtering/
+│       ├── peak_finding/
+│       ├── radartools/
+│       ├── spectral/
+│       ├── utils/
+│       ├── waveforms/
+│       ├── wavelets/
+│       └── windows/
 ├── tests/
 │   ├── task1_compare_report.py
 │   ├── task1_comparison_report.md
 │   ├── task1_operator_consistency.cpp
 │   ├── task2_compare_report.py
-│   └── task2_comparison_report.md
+│   ├── task2_comparison_report.md
+│   └── task2_operator_consistency.cpp
 └── third_party/
     ├── cnpy/
-    │   ├── cnpy.cpp
-    │   └── cnpy.h
     └── matplotlib-cpp/
-        └── matplotlibcpp.h
 ```
 
 ## 备注
 
-- 目前 `README.md` 只记录当前工程状态，不作为最终正式提交文档。
-- 当前工程的应用层头文件引用、源码目录分层和文件树已按最终整理方案刷新。
-- 最终提交版本的任务一说明请以 [RECORD.md](RECORD.md) 为准。
+- `RECORD.md` 现在已经更新为覆盖任务一和任务二的正式技术报告底稿。
+- 当前 `README.md` 重点记录的是工程现状和后续缺口，不直接作为最终提交文档。
