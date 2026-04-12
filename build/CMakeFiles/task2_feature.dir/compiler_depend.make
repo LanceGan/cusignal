@@ -413,6 +413,7 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
   ../include/cusignal/gpu/demod.h \
   ../include/cusignal/gpu/correlate.h \
   ../include/cusignal/gpu/spectral.h \
+  /usr/include/c++/10/variant \
   ../include/cusignal/gpu/wavelets.h \
   ../include/cusignal/gpu/peak_finding.h \
   ../include/cusignal/gpu/estimation.h \
@@ -420,6 +421,8 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
 
 
 ../include/cusignal/gpu/wavelets.h:
+
+/usr/include/c++/10/variant:
 
 ../include/cusignal/gpu/spectral.h:
 

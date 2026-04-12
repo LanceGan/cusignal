@@ -249,6 +249,7 @@ CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.o: \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/filtering_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/peak_finding_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/spectral_cpu.h \
+ /usr/include/c++/10/variant \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/waveforms_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/wavelets_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/windows_cpu.h

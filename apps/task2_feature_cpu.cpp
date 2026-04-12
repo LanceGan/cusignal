@@ -170,8 +170,9 @@ int main() {
 
     std::cout << "[4/6] 正在提取多域联合特征..." << std::endl;
     stage_start = std::chrono::steady_clock::now();
-    auto [freqs, times, sxx] = cusignal::cpu::spectral::spectrogram(
+    auto [freqs, times, sxx_variant] = cusignal::cpu::spectral::spectrogram(
         smoothed_signal, fs, "hann", 128, 64, 128, "constant", true, "density", -1, "psd");
+    auto& sxx = std::get<cusignal::core::HostArray<float>>(sxx_variant);
     auto analytic_signal = cusignal::cpu::filtering::hilbert(smoothed_signal);
     auto demod_signal = cusignal::cpu::demod::fm_demod(analytic_signal);
     auto demod_host = pad_last_sample(to_vector(demod_signal), smoothed_host.size());

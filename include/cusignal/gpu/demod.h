@@ -8,7 +8,7 @@ namespace demod {
 
 // ------------------------------------------
 // fm_demod (FM 信号解调)
-// 100% 对齐 cusignal.demod.fm_demod(x, axis=-1)
+// 任务二当前采用 1D 接口，输出长度与 diff 一致，为 N-1
 // ------------------------------------------
 cusignal::core::DeviceArray<float> fm_demod(
     const cusignal::core::DeviceArray<thrust::complex<float>>& x,

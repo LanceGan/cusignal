@@ -2,6 +2,7 @@
 #include <cmath>
 #include <algorithm>
 #include <iostream>
+#include <stdexcept>
 
 namespace cusignal {
 namespace gpu {
@@ -33,7 +34,16 @@ __global__ void general_cosine_kernel(float* out, int M, CosineCoeffs coeffs, bo
 }
 
 cusignal::core::DeviceArray<float> general_cosine(int M, const std::vector<float>& a, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("general_cosine requires M >= 0");
+    }
+    if (a.size() > 16) {
+        throw std::invalid_argument("general_cosine supports at most 16 coefficients in the current implementation");
+    }
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)M});
+    if (M == 0) {
+        return out;
+    }
     CosineCoeffs coeffs;
     coeffs.num = std::min((int)a.size(), 16);
     for (int i = 0; i < coeffs.num; ++i) coeffs.a[i] = a[i];
@@ -66,6 +76,15 @@ cusignal::core::DeviceArray<float> hanning(int M, bool sym) {
 // 泰勒窗原本公式极其复杂，但通过巧妙的三角代换，
 // 它的 F_m 级数可以直接坍缩为 general_cosine 的 a[m] 系数！
 cusignal::core::DeviceArray<float> taylor(int M, int nbar, float sll, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("taylor requires M >= 0");
+    }
+    if (nbar < 1) {
+        throw std::invalid_argument("taylor requires nbar >= 1");
+    }
+    if (!(sll > 0.0f)) {
+        throw std::invalid_argument("taylor requires sll > 0");
+    }
     std::vector<float> a(nbar, 0.0f);
     a[0] = 1.0f;
     
@@ -102,7 +121,19 @@ __global__ void general_gaussian_kernel(float* out, int M, float p, float sig, b
 }
 
 cusignal::core::DeviceArray<float> general_gaussian(int M, float p, float sig, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("general_gaussian requires M >= 0");
+    }
+    if (!(p > 0.0f)) {
+        throw std::invalid_argument("general_gaussian requires p > 0");
+    }
+    if (!(sig > 0.0f)) {
+        throw std::invalid_argument("general_gaussian requires sig > 0");
+    }
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)M});
+    if (M == 0) {
+        return out;
+    }
     int blockSize = 256;
     general_gaussian_kernel<<<(M + blockSize - 1) / blockSize, blockSize>>>(out.data(), M, p, sig, sym);
     cudaDeviceSynchronize();
@@ -123,7 +154,13 @@ __global__ void kaiser_kernel(float* out, int M, float beta, bool sym) {
 }
 
 cusignal::core::DeviceArray<float> kaiser(int M, float beta, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("kaiser requires M >= 0");
+    }
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)M});
+    if (M == 0) {
+        return out;
+    }
     int blockSize = 256;
     kaiser_kernel<<<(M + blockSize - 1) / blockSize, blockSize>>>(out.data(), M, beta, sym);
     cudaDeviceSynchronize();
@@ -149,7 +186,13 @@ __global__ void parzen_kernel(float* out, int M, bool sym) {
 }
 
 cusignal::core::DeviceArray<float> parzen(int M, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("parzen requires M >= 0");
+    }
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)M});
+    if (M == 0) {
+        return out;
+    }
     int blockSize = 256;
     parzen_kernel<<<(M + blockSize - 1) / blockSize, blockSize>>>(out.data(), M, sym);
     cudaDeviceSynchronize();
@@ -170,7 +213,13 @@ __global__ void triang_kernel(float* out, int M, bool sym) {
 }
 
 cusignal::core::DeviceArray<float> triang(int M, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("triang requires M >= 0");
+    }
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)M});
+    if (M == 0) {
+        return out;
+    }
     int blockSize = 256;
     triang_kernel<<<(M + blockSize - 1) / blockSize, blockSize>>>(out.data(), M, sym);
     cudaDeviceSynchronize();

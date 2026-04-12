@@ -18,6 +18,76 @@ cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
     return out;
 }
 
+float kaiser_window_value(int index, int length, float beta, bool sym = false) {
+    if (length <= 1) {
+        return 1.0f;
+    }
+    const float N_form = sym ? static_cast<float>(length - 1) : static_cast<float>(length);
+    const float alpha = N_form / 2.0f;
+    const float n = static_cast<float>(index) - alpha;
+    const float arg = beta * std::sqrt(std::max(1.0f - (n / alpha) * (n / alpha), 0.0f));
+    return static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(arg))) /
+           static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(beta)));
+}
+
+float window_value(const std::string& window, int index, int length, bool sym = false) {
+    if (length <= 1) {
+        return 1.0f;
+    }
+    const float denom = sym ? static_cast<float>(length - 1) : static_cast<float>(length);
+    if (window == "boxcar" || window.empty()) {
+        return 1.0f;
+    }
+    if (window == "hamming") {
+        return 0.54f - 0.46f * std::cos((2.0f * kPi * index) / denom);
+    }
+    if (window == "hann" || window == "hanning") {
+        return 0.5f - 0.5f * std::cos((2.0f * kPi * index) / denom);
+    }
+    if (window == "blackman") {
+        const float phase = (2.0f * kPi * index) / denom;
+        return 0.42f - 0.5f * std::cos(phase) + 0.08f * std::cos(2.0f * phase);
+    }
+    if (window == "triang" || window == "triangle" || window == "bartlett" || window == "bart") {
+        const float n = static_cast<float>(index) - (length - 1) / 2.0f;
+        const float L = (length % 2 == 0) ? static_cast<float>(length) : static_cast<float>(length + 1);
+        return 1.0f - std::fabs(2.0f * n / L);
+    }
+    if (window == "parzen") {
+        const float N_form = sym ? static_cast<float>(length - 1) : static_cast<float>(length);
+        const float n = static_cast<float>(index) - N_form / 2.0f;
+        const float n_norm = 2.0f * std::fabs(n) / static_cast<float>(length);
+        if (n_norm <= 0.5f) {
+            return 1.0f - 6.0f * n_norm * n_norm + 6.0f * n_norm * n_norm * n_norm;
+        }
+        if (n_norm <= 1.0f) {
+            const float val = 1.0f - n_norm;
+            return 2.0f * val * val * val;
+        }
+        return 0.0f;
+    }
+    if (window.rfind("kaiser:", 0) == 0) {
+        return kaiser_window_value(index, length, std::stof(window.substr(7)), sym);
+    }
+    throw std::invalid_argument("Unsupported resample window: " + window);
+}
+
+std::vector<float> build_frequency_window(const std::string& window, int length) {
+    std::vector<float> weights(static_cast<size_t>(length), 1.0f);
+    if (window.empty() || window == "boxcar") {
+        return weights;
+    }
+    std::vector<float> periodic(static_cast<size_t>(length), 1.0f);
+    for (int i = 0; i < length; ++i) {
+        periodic[static_cast<size_t>(i)] = window_value(window, i, length, false);
+    }
+    const int shift = length / 2;
+    for (int i = 0; i < length; ++i) {
+        weights[static_cast<size_t>(i)] = periodic[static_cast<size_t>((i + shift) % length)];
+    }
+    return weights;
+}
+
 std::vector<float> estimate_firfilter_with_state(
     const cusignal::core::HostArray<float>& b,
     const cusignal::core::HostArray<float>& x,
@@ -107,6 +177,7 @@ std::vector<Complex> build_resampled_spectrum(
 std::vector<float> resample_fft_host(
     const cusignal::core::HostArray<float>& x,
     int num,
+    const std::string& window,
     const std::string& domain) {
     if (x.size() == 0) {
         return {};
@@ -125,6 +196,11 @@ std::vector<float> resample_fft_host(
         }
     } else {
         throw std::invalid_argument("resample domain must be 'time' or 'freq'");
+    }
+
+    const auto weights = build_frequency_window(window, static_cast<int>(x.size()));
+    for (size_t i = 0; i < spectrum.size(); ++i) {
+        spectrum[i] *= weights[i];
     }
 
     const auto resized = build_resampled_spectrum(spectrum, num);
@@ -151,6 +227,9 @@ cusignal::core::HostArray<float> firfilter(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D firfilter is supported.");
     }
+    if (b.size() == 0) {
+        throw std::invalid_argument("firfilter requires non-empty coefficients");
+    }
     return to_host_array_1d(estimate_firfilter_with_state(b, x, nullptr, nullptr));
 }
 
@@ -161,6 +240,9 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> fi
     int axis) {
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D firfilter is supported.");
+    }
+    if (b.size() == 0) {
+        throw std::invalid_argument("firfilter requires non-empty coefficients");
     }
     if (zi.size() != b.size() - 1) {
         throw std::invalid_argument("firfilter zi size must equal len(b)-1");
@@ -177,7 +259,16 @@ cusignal::core::HostArray<std::complex<float>> hilbert(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D hilbert is supported.");
     }
+    if (x.size() == 0 && N == -1) {
+        return to_host_array_1d(std::vector<Complex>{});
+    }
+    if (N < -1) {
+        throw std::invalid_argument("hilbert requires N >= -1");
+    }
     const int nfft = (N > 0) ? N : static_cast<int>(x.size());
+    if (nfft <= 0) {
+        throw std::invalid_argument("hilbert requires N > 0");
+    }
     std::vector<Complex> input(static_cast<size_t>(nfft), Complex(0.0f, 0.0f));
     for (size_t i = 0; i < x.size() && static_cast<int>(i) < nfft; ++i) {
         input[i] = Complex(x[i], 0.0f);
@@ -207,6 +298,9 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
     const cusignal::core::HostArray<float>& x,
     float freq,
     float fs) {
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("freq_shift requires fs > 0");
+    }
     std::vector<Complex> out(x.size(), Complex(0.0f, 0.0f));
     for (size_t i = 0; i < x.size(); ++i) {
         const float angle = -2.0f * kPi * freq * static_cast<float>(i) / fs;
@@ -219,6 +313,9 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
     const cusignal::core::HostArray<std::complex<float>>& x,
     float freq,
     float fs) {
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("freq_shift requires fs > 0");
+    }
     std::vector<Complex> out(x.size(), Complex(0.0f, 0.0f));
     for (size_t i = 0; i < x.size(); ++i) {
         const float angle = -2.0f * kPi * freq * static_cast<float>(i) / fs;
@@ -233,12 +330,21 @@ cusignal::core::HostArray<float> detrend(
     const std::string& type,
     int bp,
     bool overwrite_data) {
-    (void)overwrite_data;
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D detrend is supported.");
     }
     if (bp != 0) {
         throw std::invalid_argument("Piecewise detrend is not supported.");
+    }
+    if (data.size() == 0) {
+        return to_host_array_1d(std::vector<float>{});
+    }
+    if (data.size() == 1) {
+        std::vector<float> single(1, 0.0f);
+        if (overwrite_data) {
+            const_cast<cusignal::core::HostArray<float>&>(data).from_host(single);
+        }
+        return to_host_array_1d(single);
     }
     std::vector<float> out(data.size(), 0.0f);
     if (type == "constant" || type == "c") {
@@ -249,6 +355,9 @@ cusignal::core::HostArray<float> detrend(
         mean /= static_cast<float>(data.size());
         for (size_t i = 0; i < data.size(); ++i) {
             out[i] = data[i] - mean;
+        }
+        if (overwrite_data) {
+            const_cast<cusignal::core::HostArray<float>&>(data).from_host(out);
         }
         return to_host_array_1d(out);
     }
@@ -276,6 +385,9 @@ cusignal::core::HostArray<float> detrend(
         const double x = static_cast<double>(i) / N;
         out[i] = static_cast<float>(static_cast<double>(data[i]) - (m * x + c));
     }
+    if (overwrite_data) {
+        const_cast<cusignal::core::HostArray<float>&>(data).from_host(out);
+    }
     return to_host_array_1d(out);
 }
 
@@ -285,6 +397,9 @@ cusignal::core::HostArray<float> wiener(
     float noise) {
     if (mysize <= 0 || mysize % 2 == 0) {
         throw std::invalid_argument("wiener mysize must be a positive odd integer");
+    }
+    if (im.size() == 0) {
+        return to_host_array_1d(std::vector<float>{});
     }
     std::vector<float> local_mean(im.size(), 0.0f);
     std::vector<float> local_var(im.size(), 0.0f);
@@ -324,14 +439,13 @@ cusignal::core::HostArray<float> resample(
     int axis,
     const std::string& window,
     const std::string& domain) {
-    (void)window;
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D resample is supported.");
     }
     if (num <= 0) {
         throw std::invalid_argument("resample requires num > 0");
     }
-    return to_host_array_1d(resample_fft_host(x, num, domain));
+    return to_host_array_1d(resample_fft_host(x, num, window, domain));
 }
 
 std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> resample(
@@ -341,15 +455,22 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> re
     int axis,
     const std::string& window,
     const std::string& domain) {
+    if (t.size() != 0 && t.size() != x.size()) {
+        throw std::invalid_argument("resample t must be empty or match x in length");
+    }
     auto y = resample(x, num, axis, window, domain);
     std::vector<float> new_t(static_cast<size_t>(num), 0.0f);
     if (t.size() > 0 && num > 0) {
         if (num == 1) {
             new_t[0] = t[0];
-        } else {
-            const float step = (t[t.size() - 1] - t[0]) / static_cast<float>(num - 1);
+        } else if (t.size() >= 2) {
+            const float step = (t[1] - t[0]) * static_cast<float>(x.size()) / static_cast<float>(num);
             for (int i = 0; i < num; ++i) {
                 new_t[static_cast<size_t>(i)] = t[0] + step * static_cast<float>(i);
+            }
+        } else {
+            for (int i = 0; i < num; ++i) {
+                new_t[static_cast<size_t>(i)] = t[0];
             }
         }
     }

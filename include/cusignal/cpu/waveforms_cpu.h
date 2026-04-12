@@ -16,7 +16,8 @@ cusignal::core::HostArray<float> chirp(
     float t1,
     float f1,
     const std::string& method = "linear",
-    float phi = 0.0f);
+    float phi = 0.0f,
+    bool vertex_zero = true);
 
 cusignal::core::HostArray<float> gausspulse(
     const cusignal::core::HostArray<float>& t,

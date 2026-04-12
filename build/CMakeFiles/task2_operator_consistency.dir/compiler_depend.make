@@ -345,16 +345,18 @@ CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o
   ../include/cusignal/cpu/filtering_cpu.h \
   ../include/cusignal/cpu/peak_finding_cpu.h \
   ../include/cusignal/cpu/spectral_cpu.h \
+  /usr/include/c++/10/variant \
+  /usr/include/c++/10/bits/enable_special_members.h \
+  /usr/include/c++/10/ext/aligned_buffer.h \
+  /usr/include/c++/10/bits/parse_numbers.h \
   ../include/cusignal/cpu/waveforms_cpu.h \
   ../include/cusignal/cpu/wavelets_cpu.h \
   /usr/include/c++/10/functional \
   /usr/include/c++/10/bits/refwrap.h \
   /usr/include/c++/10/bits/std_function.h \
   /usr/include/c++/10/unordered_map \
-  /usr/include/c++/10/ext/aligned_buffer.h \
   /usr/include/c++/10/bits/hashtable.h \
   /usr/include/c++/10/bits/hashtable_policy.h \
-  /usr/include/c++/10/bits/enable_special_members.h \
   /usr/include/c++/10/bits/node_handle.h \
   /usr/include/c++/10/optional \
   /usr/include/c++/10/bits/unordered_map.h \
@@ -431,19 +433,21 @@ CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o
 
 /usr/include/c++/10/bits/node_handle.h:
 
-/usr/include/c++/10/bits/enable_special_members.h:
-
 /usr/include/c++/10/bits/hashtable_policy.h:
 
 /usr/include/c++/10/bits/hashtable.h:
-
-/usr/include/c++/10/ext/aligned_buffer.h:
 
 /usr/include/c++/10/unordered_map:
 
 /usr/include/c++/10/bits/std_function.h:
 
 ../include/cusignal/cpu/waveforms_cpu.h:
+
+/usr/include/c++/10/ext/aligned_buffer.h:
+
+/usr/include/c++/10/bits/enable_special_members.h:
+
+/usr/include/c++/10/variant:
 
 ../include/cusignal/cpu/spectral_cpu.h:
 
@@ -756,6 +760,8 @@ CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o
 /usr/local/cuda-11.7/include/thrust/detail/complex/ctanh.h:
 
 /usr/include/x86_64-linux-gnu/bits/uintn-identity.h:
+
+/usr/include/c++/10/bits/parse_numbers.h:
 
 /usr/include/c++/10/bits/vector.tcc:
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "cusignal/core/device_array.h"
+#include <string>
 
 namespace cusignal {
 namespace gpu {
@@ -11,10 +12,11 @@ cusignal::core::DeviceArray<float> chirp(
     const cusignal::core::DeviceArray<float>& t,
     float f0, float t1, float f1,
     const std::string& method = "linear",
-    float phi = 0.0f);
+    float phi = 0.0f,
+    bool vertex_zero = true);
 
 // 简单的一维时间序列生成器 (类似 cp.linspace)
-cusignal::core::DeviceArray<float> linspace(float start, float stop, int num);
+cusignal::core::DeviceArray<float> linspace(float start, float stop, int num, bool endpoint = true);
 
 // 2. 高斯脉冲 (Gauss Pulse)
 cusignal::core::DeviceArray<float> gausspulse(

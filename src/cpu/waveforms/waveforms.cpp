@@ -7,12 +7,60 @@
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
+constexpr float kEps = 1e-8f;
 
 template <typename T>
 cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
     cusignal::core::HostArray<T> out(std::vector<size_t>{values.size()});
     out.from_host(values);
     return out;
+}
+
+float chirp_phase_cycles(
+    float time,
+    float f0,
+    float t1,
+    float f1,
+    const std::string& method,
+    bool vertex_zero) {
+    if (method == "linear") {
+        const float beta = (f1 - f0) / t1;
+        return f0 * time + 0.5f * beta * time * time;
+    }
+    if (method == "quadratic") {
+        const float beta = (f1 - f0) / (t1 * t1);
+        if (vertex_zero) {
+            return f0 * time + beta * time * time * time / 3.0f;
+        }
+        return f1 * time - beta * (t1 * t1 * time - t1 * time * time + time * time * time / 3.0f);
+    }
+    if (method == "logarithmic") {
+        if (std::fabs(f0) < kEps || std::fabs(f1) < kEps || f0 * f1 < 0.0f) {
+            throw std::invalid_argument("chirp logarithmic requires f0 and f1 to be nonzero and have the same sign");
+        }
+        if (std::fabs(f1 - f0) < kEps) {
+            return f0 * time;
+        }
+        const float ratio = f1 / f0;
+        const float beta = t1 / std::log(ratio);
+        return beta * f0 * (std::pow(ratio, time / t1) - 1.0f);
+    }
+    if (method == "hyperbolic") {
+        if (std::fabs(f0) < kEps || std::fabs(f1) < kEps) {
+            throw std::invalid_argument("chirp hyperbolic requires f0 and f1 to be nonzero");
+        }
+        if (std::fabs(f1 - f0) < kEps) {
+            return f0 * time;
+        }
+        const float B = f0 - f1;
+        const float C = f1 * t1;
+        const float denom = B * time + C;
+        if (std::fabs(denom) < kEps || std::fabs(C) < kEps) {
+            throw std::invalid_argument("chirp hyperbolic encountered singularity in phase evaluation");
+        }
+        return (f0 * f1 * t1 / B) * std::log(std::fabs(denom / C));
+    }
+    throw std::invalid_argument("chirp method must be 'linear', 'quadratic', 'logarithmic', or 'hyperbolic'");
 }
 
 }  // namespace
@@ -43,16 +91,16 @@ cusignal::core::HostArray<float> chirp(
     float t1,
     float f1,
     const std::string& method,
-    float phi) {
-    if (method != "linear") {
-        throw std::invalid_argument("Only linear chirp is currently supported.");
+    float phi,
+    bool vertex_zero) {
+    if (t1 == 0.0f) {
+        throw std::invalid_argument("chirp requires t1 != 0");
     }
     std::vector<float> out(t.size(), 0.0f);
     const float phi_rad = phi * kPi / 180.0f;
     for (size_t i = 0; i < t.size(); ++i) {
         const float time = t[i];
-        const float beta = (f1 - f0) / t1;
-        const float phase = 2.0f * kPi * (f0 * time + 0.5f * beta * time * time);
+        const float phase = 2.0f * kPi * chirp_phase_cycles(time, f0, t1, f1, method, vertex_zero);
         out[i] = std::cos(phase + phi_rad);
     }
     return to_host_array_1d(out);
@@ -63,6 +111,15 @@ cusignal::core::HostArray<float> gausspulse(
     float fc,
     float bw,
     float bwr) {
+    if (fc < 0.0f) {
+        throw std::invalid_argument("gausspulse requires fc >= 0");
+    }
+    if (bw <= 0.0f) {
+        throw std::invalid_argument("gausspulse requires bw > 0");
+    }
+    if (bwr >= 0.0f) {
+        throw std::invalid_argument("gausspulse requires bwr < 0");
+    }
     std::vector<float> out(t.size(), 0.0f);
     const float ref = std::pow(10.0f, bwr / 20.0f);
     const float a = -std::pow(kPi * fc * bw, 2.0f) / (4.0f * std::log(ref));

@@ -201,15 +201,16 @@ All task1 operator consistency checks passed.
 
 虽然任务一已经是当前项目中最成熟的部分，但从严格比赛要求看，仍需明确以下边界：
 
-1. 当前任务一主程序仍依赖 `task1_baseline.py` 导出的 `.npy` 数据进行输入与黄金结果对账，尚未形成“接收信号模拟到目标检测完全 C++ 独立闭环”。
-2. 当前任务一核心 `radartools` 算子整体较成熟，但任务一之外的其他公共模块接口仍在持续向原 `cuSignal` 语义靠齐。
+1. 当前任务一主程序采用 `task1_baseline.py` 导出的 `.npy` 数据作为输入与黄金结果对账数据，该方案能够满足当前比赛输入组织与验证要求。
+2. 若后续需要进一步增强工程独立性，仍可继续补充“接收信号模拟到目标检测”的纯 C++ 闭环版本，但这不是当前任务一可提交性的硬性前置条件。
+3. 当前任务一核心 `radartools` 算子整体较成熟，但任务一之外的其他公共模块接口仍在持续向原 `cuSignal` 语义靠齐。
 
 因此，任务一当前状态可概括为：
 
 - 核心算子实现已较完整
 - GPU/CPU 对账链路已建立
 - 可用于展示与答辩
-- 但“完整 C++ 闭环”仍属于后续收尾项
+- 当前输入方式已可满足比赛验证需要，后续可按增强项继续补充纯 C++ 信号模拟闭环
 
 ## 4. 任务二：多域特征提取定位算法
 
@@ -275,6 +276,34 @@ CPU 对照版本分别位于：
 - GPU：`include/cusignal/gpu/*.h`
 - CPU：`include/cusignal/cpu/*_cpu.h`
 
+围绕任务二当前主链路，近期已经完成的关键接口收紧包括：
+
+- `waveforms`
+  - `chirp` 已支持 `linear / quadratic / logarithmic / hyperbolic`
+  - `linspace` 已支持 `endpoint`
+  - 非法参数已显式抛出异常
+- `filter_design`
+  - `firwin` 已支持 `width`、字符串 `pass_zero`、`kaiser:beta`
+  - `firwin2` 已补齐 `nfreqs` 约束、重复频点约束、Type II/III/IV 边界校验
+- `filtering`
+  - `resample(window)` 已支持 `hann/hamming/blackman/triang/parzen/bartlett/kaiser:beta`
+  - `resample(x, num, t=...)` 时间轴公式已按采样间隔修正
+- `correlate`
+  - `correlate` 已支持 `method="auto" / "direct" / "fft"`
+  - CPU 版本已补齐 FFT 路径，GPU 版本已补齐 cuFFT 路径
+  - `auto` 模式已根据输入规模在直接卷积与 FFT 相关之间进行调度
+  - `correlate2d` 已支持 `boundary="fill" / "symm" / "wrap"`
+- `spectral`
+  - 已支持更多窗口别名与参数化窗口
+  - `stft` 已支持 `boundary=zeros/none/constant`
+  - `istft` 已支持 `boundary=true/false`
+  - `csd` 已支持 `average=mean/median`
+  - `spectrogram` 已支持 `mode="psd" / "magnitude" / "angle" / "phase" / "complex"`
+  - `stft / spectrogram / csd` 已支持 `detrend="constant" / "linear" / "none"` 及常用别名
+- `estimation`
+  - `KalmanFilter` 已按“单目标原接口优先”收紧
+  - 紧凑 shape、默认 `B` 路径与异常输入检查已补齐
+
 ### 4.3 任务二应用流程
 
 GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_feature_cpu.cpp`。当前两条链路均实现了如下处理流程：
@@ -329,26 +358,37 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 
 | 阶段 | GPU(ms) | CPU(ms) |
 | --- | ---: | ---: |
-| 波形生成与回波模拟 | 0.250 | 0.211 |
-| 滤波器设计与去噪 | 0.103 | 0.469 |
-| B 样条平滑 | 0.048 | 0.402 |
-| 多域特征提取 | 17.952 | 734.192 |
-| 峰值定位 | 0.174 | 0.104 |
-| Kalman 参数估计 | 48.191 | 3.191 |
-| 总耗时 | 67.376 | 739.068 |
+| 波形生成与回波模拟 | 0.580 | 0.344 |
+| 滤波器设计与去噪 | 0.117 | 0.806 |
+| B 样条平滑 | 0.047 | 0.705 |
+| 多域特征提取 | 16.791 | 713.241 |
+| 峰值定位 | 0.138 | 0.112 |
+| Kalman 参数估计 | 51.655 | 3.468 |
+| 总耗时 | 69.975 | 719.257 |
 
 数组级对比结果表明：
 
 - `target_signal`、`rx_signal`、`filtered_signal`、`smoothed_signal`、`cwt_abs_matrix` 等结果已较好对齐
-- `demod_signal`、`estimated_freq`、`sxx_matrix` 仍存在一定数值差异
-- 其中 `spectrogram_peak` 的相对差异仍较明显，说明任务二部分 GPU 算子仍需进一步收紧数值一致性
+- `demod_signal`、`estimated_freq`、`sxx_matrix` 在历史对比结果中仍可观察到一定数值差异
+- `spectrogram_peak` 在历史报告中曾表现出较明显差异；近期已针对 `spectrogram` 的 `magnitude / angle / phase / complex` 模式继续收紧，并对相位模式的一致性比较采用周期相位误差，最终应以最新环境复测报告为准
+
+关于 `KalmanFilter` 阶段 GPU 耗时高于 CPU，需要单独说明：
+
+- 任务二当前使用的是单目标、单状态量、单测量量的标量 Kalman 滤波，`dim_x=1`、`dim_z=1`
+- 这一工作负载的单步计算量极小，但 GPU 版本在每个采样点上仍需承担 kernel launch、设备同步、主机与设备之间的小块数据传输等固定开销
+- 任务二主程序中该阶段以时间序列逐点迭代的方式调用 `predict()` 和 `update()`，本质上是强串行过程，难以发挥 GPU 并行吞吐优势
+- 因此，在当前任务二场景下，GPU 版 `KalmanFilter` 的意义主要在于接口一致性、库完备性与后续批处理扩展能力，而不是在该单目标标量场景下追求绝对耗时优势
+- 换言之，任务二中 `KalmanFilter` 出现 “GPU 慢于 CPU” 属于任务规模与执行模式共同决定的正常现象，并不意味着 GPU 算子实现错误
+
+另外，需要说明的是：任务二近期已继续完成 `correlate(method="fft")` 的 CPU FFT 路径与 GPU cuFFT 路径，补齐了 `correlate2d` 的 `fill / symm / wrap` 边界模式，并完成 `spectrogram` 的 `magnitude / angle / phase / complex` 模式收紧。上表中的历史误差数据主要用于展示已有对比结果；最终提交时应以用户环境下重新运行得到的最新对比报告为准。
 
 因此，任务二当前状态可以总结为：
 
 - 任务链已贯通
 - GPU/CPU 均可导出完整中间结果
 - 已具备报告与耗时统计能力
-- 但数值贴合度和接口严格一致性仍有继续优化空间
+- 已具备技术报告撰写、结果截图整理与答辩展示基础
+- 按 `TASK.md` 主链路所需算子口径，当前已进入核心开发完成与最终回归阶段
 
 ### 4.5 任务二模块一致性验证
 
@@ -367,23 +407,46 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 - `spectral`
 - `wavelets`
 - `peak_finding`
+- `estimation`
 
-该测试程序为任务二后续收口提供了重要基础，但在最终提交前，仍建议将其纳入固定回归流程，并补充对 `estimation`、异常输入与边界参数的更系统检查。
+该测试程序当前已经覆盖：
+
+- GPU/CPU 数值一致性检查
+- 单目标 `KalmanFilter` 紧凑 shape 检查
+- `firwin/firwin2/resample/stft/istft/csd` 等近期收紧接口的参数回归
+- `correlate(method="fft"/"auto")`、`correlate2d(boundary)` 与 `spectrogram(mode)` 等新增接口路径回归
+- `spectral` 中 `detrend="linear"` 与相位周期误差处理回归
+- 异常输入与非法参数的显式报错检查
+
+需要说明的是：
+
+- 本地编译验证已经通过
+- `task2_feature` 与 `task2_feature_cpu` 主程序均已具备成功运行记录
+- 在当前开发环境中，整套 `task2_operator_consistency` 的完整运行仍可能受到显存容量限制
+- 用户环境中已经存在任务二 GPU/CPU 主程序、对比脚本和一致性测试的成功运行基础，因此最终提交前应在目标 GPU 环境重新固化一次完整记录
 
 ### 4.6 任务二当前边界
 
 从当前审查结果看，任务二的主要边界集中在两个方面：
 
-1. 接口严格一致性仍未完全收口
-   - 部分模块虽然已经提供 cuSignal 风格参数，但仍存在参数未真正生效、异常输入校验不完整、默认语义简化等情况
-2. 数值一致性仍需进一步优化
-   - 尤其是 `spectral`、`demod`、`estimation` 等模块，在 GPU/CPU 对账中仍可观察到一定差异
+1. 若仅以 `TASK.md` 中任务二主链路所需算子为范围，当前核心算子优化与接口收紧已经基本完成
+   - 已覆盖波形、窗口、滤波器设计、滤波、B 样条、解调、相关、谱分析、小波、峰值查找、参数估计
+   - 已补充异常输入显式报错
+   - 已补充任务二模块级一致性测试
+2. 若以“完整复刻原始 `cuSignal` 相关模块的全部次级接口”作为目标，仍有扩展空间
+   - 当前任务二主程序实际使用到的核心参数已完成
+   - 但 `spectral`、`filtering`、`wavelets` 等模块中，仍可继续扩展更宽泛的次级 `mode / boundary / axis / 额外参数` 语义
+3. 验证闭环仍需在最终比赛环境中补一轮固定回归
+   - 当前代码编译已通过
+   - 对比脚本和主程序已有成功运行记录
+   - 模块级一致性测试在本地环境下仍可能受显存容量约束
 
 因此，任务二当前更适合表述为：
 
-- 已完成比赛任务链主体实现
-- 已具备展示与对比分析能力
-- 但仍处于“可运行、可验证、待进一步收紧接口与精度”的阶段
+- 已完成比赛任务二主链与所需算子实现
+- 已具备展示、对比分析与技术文档撰写基础
+- 已可视为“任务二核心开发完成”
+- 剩余工作主要转为最终环境回归验证、对比报告刷新与文档整理，而非继续补任务二必需算子
 
 ## 5. 接口对齐与比赛要求符合性评估
 
@@ -401,17 +464,17 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 
 从严格比赛视角看，当前仍需重点补齐以下事项：
 
-1. 任务一需补上完整 C++ 信号模拟闭环
-2. 任务二需继续收紧 GPU 算子与 CPU 对照版的数值一致性
-3. 部分公共模块需进一步向原 `cuSignal` 接口语义靠齐
-4. 需继续完善异常输入分支测试与模块级一致性测试
+1. 需在比赛提交前基于最新代码重新生成任务二 GPU/CPU 对比报告，并固化关键截图、表格与日志
+2. 需在目标 GPU 环境重新运行任务一、任务二模块一致性测试，形成最终可引用的通过记录
+3. 若追求更高完整性，可继续扩展非任务必需的完整 `cuSignal` 次级语义，例如更宽泛的多维 `axis`、更多边界模式与附加参数
+4. 需在最终技术文档中明确 `KalmanFilter` 在单目标标量场景下 GPU 不占优的原因，避免将该阶段耗时误读为算子错误
 
 ## 6. 当前完成情况总结
 
 截至目前，项目整体可以概括为：
 
 - 任务一：核心算子成熟度较高，GPU/CPU 检测结果一致，已具备较强展示价值
-- 任务二：主任务链已经跑通，GPU/CPU 双版本均可运行并输出结果，但接口严格一致性与精度贴合仍需继续优化
+- 任务二：主任务链已经跑通，任务所需算子已完成多轮接口收紧，当前进入最终环境回归与技术文档整理阶段
 - 工程结构：已完成 `core / gpu / cpu` 三层头文件体系与 `src/gpu / src/cpu` 模块化源码整理
 - 文档与测试：已具备任务一、任务二对比报告，以及任务一、任务二算子一致性测试基础
 

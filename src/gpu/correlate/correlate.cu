@@ -1,11 +1,177 @@
 #include "cusignal/gpu/correlate.h"
+#include <cufft.h>
 #include <algorithm>
 #include <stdexcept>
+#include <thrust/complex.h>
+#include <utility>
 #include <vector>
 
 namespace cusignal {
 namespace gpu {
 namespace correlate {
+
+namespace {
+
+enum class BoundaryMode {
+    FILL = 0,
+    SYMM = 1,
+    WRAP = 2,
+};
+
+int next_power_of_two(int value)
+{
+    int out = 1;
+    while (out < value) {
+        out <<= 1;
+    }
+    return out;
+}
+
+bool should_use_fft(int N, int M, const std::string& method)
+{
+    if (method == "fft") {
+        return true;
+    }
+    if (method == "direct") {
+        return false;
+    }
+    return static_cast<long long>(N) * static_cast<long long>(M) >= 4096;
+}
+
+std::pair<int, int> resolve_correlation_geometry(int N, int M, const std::string& mode)
+{
+    if (mode == "full") {
+        return {N + M - 1, M - 1};
+    }
+    if (mode == "same") {
+        return {N, M / 2};
+    }
+    if (mode == "valid") {
+        return {std::max(N, M) - std::min(N, M) + 1, (N >= M) ? 0 : (M - N)};
+    }
+    throw std::invalid_argument("correlate: mode must be 'full', 'valid', or 'same'");
+}
+
+__device__ int resolve_boundary_index(int idx, int size, BoundaryMode mode)
+{
+    if (mode == BoundaryMode::WRAP) {
+        int wrapped = idx % size;
+        return (wrapped < 0) ? (wrapped + size) : wrapped;
+    }
+    if (mode == BoundaryMode::SYMM) {
+        if (size == 1) {
+            return 0;
+        }
+        int mapped = idx;
+        while (mapped < 0 || mapped >= size) {
+            if (mapped < 0) {
+                mapped = -mapped - 1;
+            } else {
+                mapped = 2 * size - mapped - 1;
+            }
+        }
+        return mapped;
+    }
+    return idx;
+}
+
+__global__ void real_to_complex_pad_kernel(
+    thrust::complex<float>* out,
+    const float* in,
+    int len)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < len) {
+        out[idx] = thrust::complex<float>(in[idx], 0.0f);
+    }
+}
+
+__global__ void pointwise_multiply_kernel(
+    thrust::complex<float>* out,
+    const thrust::complex<float>* a,
+    const thrust::complex<float>* b,
+    int n)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < n) {
+        out[idx] = a[idx] * b[idx];
+    }
+}
+
+__global__ void normalize_ifft_kernel(thrust::complex<float>* data, int n)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < n) {
+        data[idx] /= static_cast<float>(n);
+    }
+}
+
+__global__ void extract_real_kernel(float* out, const thrust::complex<float>* in, int n)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < n) {
+        out[idx] = in[idx].real();
+    }
+}
+
+__global__ void slice_real_kernel(float* out, const float* in, int start, int out_size)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < out_size) {
+        out[idx] = in[start + idx];
+    }
+}
+
+cusignal::core::DeviceArray<float> correlate_fft_full(
+    const cusignal::core::DeviceArray<float>& in1,
+    const cusignal::core::DeviceArray<float>& in2)
+{
+    const int N = static_cast<int>(in1.size());
+    const int M = static_cast<int>(in2.size());
+    const int full_size = N + M - 1;
+    const int nfft = next_power_of_two(full_size);
+
+    cusignal::core::DeviceArray<thrust::complex<float>> a(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cusignal::core::DeviceArray<thrust::complex<float>> b(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cusignal::core::DeviceArray<thrust::complex<float>> c(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cudaMemset(a.data(), 0, static_cast<size_t>(nfft) * sizeof(thrust::complex<float>));
+    cudaMemset(b.data(), 0, static_cast<size_t>(nfft) * sizeof(thrust::complex<float>));
+
+    const int block = 256;
+    real_to_complex_pad_kernel<<<(N + block - 1) / block, block>>>(a.data(), in1.data(), N);
+    real_to_complex_pad_kernel<<<(M + block - 1) / block, block>>>(b.data(), in2.data(), M);
+    cudaDeviceSynchronize();
+
+    cufftHandle plan;
+    cufftPlan1d(&plan, nfft, CUFFT_C2C, 1);
+    cufftExecC2C(
+        plan,
+        reinterpret_cast<cufftComplex*>(a.data()),
+        reinterpret_cast<cufftComplex*>(a.data()),
+        CUFFT_FORWARD);
+    cufftExecC2C(
+        plan,
+        reinterpret_cast<cufftComplex*>(b.data()),
+        reinterpret_cast<cufftComplex*>(b.data()),
+        CUFFT_FORWARD);
+
+    pointwise_multiply_kernel<<<(nfft + block - 1) / block, block>>>(c.data(), a.data(), b.data(), nfft);
+    cufftExecC2C(
+        plan,
+        reinterpret_cast<cufftComplex*>(c.data()),
+        reinterpret_cast<cufftComplex*>(c.data()),
+        CUFFT_INVERSE);
+    normalize_ifft_kernel<<<(nfft + block - 1) / block, block>>>(c.data(), nfft);
+    cudaDeviceSynchronize();
+    cufftDestroy(plan);
+
+    cusignal::core::DeviceArray<float> full(std::vector<size_t>{static_cast<size_t>(full_size)});
+    extract_real_kernel<<<(full_size + block - 1) / block, block>>>(full.data(), c.data(), full_size);
+    cudaDeviceSynchronize();
+    return full;
+}
+
+} // namespace
 
 // ==========================================
 // 1. correlate (1D 互相关) 
@@ -34,34 +200,32 @@ cusignal::core::DeviceArray<float> correlate(
     const std::string& mode,
     const std::string& method)
 {
+    if (method != "auto" && method != "direct" && method != "fft") {
+        throw std::invalid_argument("correlate: only method='auto', 'direct', or 'fft' is supported");
+    }
     int N = in1.size();
     int M = in2.size();
-    
-    int out_size = 0;
-    int shift = 0;
-    
-    // 极其严谨地对齐 SciPy 中的 mode 切片截断逻辑
-    if (mode == "full") {
-        out_size = N + M - 1;
-        shift = M - 1;
-    } else if (mode == "same") {
-        out_size = N;
-        shift = M / 2; // correlate 的中心截断偏移
-    } else if (mode == "valid") {
-        out_size = std::max(N, M) - std::min(N, M) + 1;
-        shift = (N >= M) ? 0 : (M - N);
-    } else {
-        throw std::invalid_argument("correlate: mode must be 'full', 'valid', or 'same'");
+    if (N <= 0 || M <= 0) {
+        throw std::invalid_argument("correlate: inputs must be non-empty");
     }
     
-    cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)out_size});
-    int blockSize = 256;
-    int gridSize = (out_size + blockSize - 1) / blockSize;
-    
-    correlate_1d_kernel<<<gridSize, blockSize>>>(
+    const auto [out_size, shift] = resolve_correlation_geometry(N, M, mode);
+    const int blockSize = 256;
+
+    if (should_use_fft(N, M, method)) {
+        auto full = correlate_fft_full(in1, in2);
+        const int start = M - 1 - shift;
+        cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(out_size)});
+        slice_real_kernel<<<(out_size + blockSize - 1) / blockSize, blockSize>>>(
+            out.data(), full.data(), start, out_size);
+        cudaDeviceSynchronize();
+        return out;
+    }
+
+    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(out_size)});
+    correlate_1d_kernel<<<(out_size + blockSize - 1) / blockSize, blockSize>>>(
         out.data(), in1.data(), in2.data(), N, M, out_size, shift);
     cudaDeviceSynchronize();
-    
     return out;
 }
 
@@ -73,7 +237,8 @@ __global__ void correlate_2d_kernel(
     int N1, int N2, int M1, int M2, 
     int out_N1, int out_N2, 
     int shift1, int shift2, 
-    float fillvalue) 
+    float fillvalue,
+    BoundaryMode boundary_mode) 
 {
     int x = blockIdx.x * blockDim.x + threadIdx.x; // col
     int y = blockIdx.y * blockDim.y + threadIdx.y; // row
@@ -88,6 +253,10 @@ __global__ void correlate_2d_kernel(
                 float val1 = fillvalue; // 默认对齐 boundary="fill" 的逻辑
                 if (r >= 0 && r < N1 && c >= 0 && c < N2) {
                     val1 = in1[r * N2 + c];
+                } else if (boundary_mode != BoundaryMode::FILL) {
+                    const int mapped_r = resolve_boundary_index(r, N1, boundary_mode);
+                    const int mapped_c = resolve_boundary_index(c, N2, boundary_mode);
+                    val1 = in1[mapped_r * N2 + mapped_c];
                 }
                 
                 sum += val1 * in2[(M1 - 1 - i) * M2 + (M2 - 1 - j)];
@@ -104,8 +273,18 @@ cusignal::core::DeviceArray<float> correlate2d(
     const std::string& boundary,
     float fillvalue)
 {
-    if (boundary != "fill") {
-        throw std::invalid_argument("Only boundary='fill' is supported");
+    BoundaryMode boundary_mode = BoundaryMode::FILL;
+    if (boundary == "fill") {
+        boundary_mode = BoundaryMode::FILL;
+    } else if (boundary == "symm") {
+        boundary_mode = BoundaryMode::SYMM;
+    } else if (boundary == "wrap") {
+        boundary_mode = BoundaryMode::WRAP;
+    } else {
+        throw std::invalid_argument("correlate2d boundary must be 'fill', 'symm', or 'wrap'");
+    }
+    if (in1.shape().size() != 2 || in2.shape().size() != 2) {
+        throw std::invalid_argument("correlate2d requires 2D inputs");
     }
     
     int N1 = in1.shape()[0], N2 = in1.shape()[1];
@@ -124,6 +303,8 @@ cusignal::core::DeviceArray<float> correlate2d(
     } else if (mode == "valid") {
         out_N1 = std::max(N1, M1) - std::min(N1, M1) + 1; shift1 = (N1 >= M1) ? 0 : (M1 - N1);
         out_N2 = std::max(N2, M2) - std::min(N2, M2) + 1; shift2 = (N2 >= M2) ? 0 : (M2 - N2);
+    } else {
+        throw std::invalid_argument("correlate2d: mode must be 'full', 'valid', or 'same'");
     }
     
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)out_N1, (size_t)out_N2});
@@ -134,7 +315,7 @@ cusignal::core::DeviceArray<float> correlate2d(
     correlate_2d_kernel<<<gridSize, blockSize>>>(
         out.data(), in1.data(), in2.data(), 
         N1, N2, M1, M2, 
-        out_N1, out_N2, shift1, shift2, fillvalue);
+        out_N1, out_N2, shift1, shift2, fillvalue, boundary_mode);
     cudaDeviceSynchronize();
     
     return out;
@@ -146,6 +327,9 @@ cusignal::core::DeviceArray<float> correlate2d(
 cusignal::core::DeviceArray<int> correlation_lags(
     int in1_len, int in2_len, const std::string& mode)
 {
+    if (in1_len <= 0 || in2_len <= 0) {
+        throw std::invalid_argument("correlation_lags: input lengths must be > 0");
+    }
     // 利用 CPU 计算轻量级的偏移数组，然后一次性推入 GPU
     std::vector<int> host_lags;
     

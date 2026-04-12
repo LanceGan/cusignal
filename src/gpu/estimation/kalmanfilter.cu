@@ -5,6 +5,89 @@
 
 namespace {
 
+std::vector<size_t> state_shape(int points, int dim_x) {
+    return (points == 1) ? std::vector<size_t>{static_cast<size_t>(dim_x)}
+                         : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_x), 1};
+}
+
+std::vector<size_t> process_shape(int points, int dim_x) {
+    return (points == 1) ? std::vector<size_t>{static_cast<size_t>(dim_x), static_cast<size_t>(dim_x)}
+                         : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_x), static_cast<size_t>(dim_x)};
+}
+
+std::vector<size_t> control_shape(int points, int dim_x, int dim_u) {
+    return (points == 1)
+               ? std::vector<size_t>{static_cast<size_t>(dim_x), static_cast<size_t>(dim_u > 0 ? dim_u : 1)}
+               : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_x), static_cast<size_t>(dim_u > 0 ? dim_u : 1)};
+}
+
+std::vector<size_t> measurement_shape(int points, int dim_z, int dim_x) {
+    return (points == 1) ? std::vector<size_t>{static_cast<size_t>(dim_z), static_cast<size_t>(dim_x)}
+                         : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_z), static_cast<size_t>(dim_x)};
+}
+
+std::vector<size_t> covariance_z_shape(int points, int dim_z) {
+    return (points == 1) ? std::vector<size_t>{static_cast<size_t>(dim_z), static_cast<size_t>(dim_z)}
+                         : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_z), static_cast<size_t>(dim_z)};
+}
+
+std::vector<size_t> measurement_vector_shape(int points, int dim_z) {
+    return (points == 1) ? std::vector<size_t>{static_cast<size_t>(dim_z)}
+                         : std::vector<size_t>{static_cast<size_t>(points), static_cast<size_t>(dim_z), 1};
+}
+
+size_t expected_process_size(int points, int dim_x) {
+    return static_cast<size_t>(points * dim_x * dim_x);
+}
+
+size_t expected_control_matrix_size(int points, int dim_x, int dim_u) {
+    return static_cast<size_t>(points * dim_x * dim_u);
+}
+
+size_t expected_measurement_matrix_size(int points, int dim_z, int dim_x) {
+    return static_cast<size_t>(points * dim_z * dim_x);
+}
+
+size_t expected_measurement_cov_size(int points, int dim_z) {
+    return static_cast<size_t>(points * dim_z * dim_z);
+}
+
+size_t expected_measurement_vector_size(int points, int dim_z) {
+    return static_cast<size_t>(points * dim_z);
+}
+
+bool matches_compact_or_batched(size_t actual, size_t batched_size, bool allow_compact, size_t compact_size) {
+    return actual == batched_size || (allow_compact && actual == compact_size);
+}
+
+size_t state_offset(int points, int point_index, int dim_x) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_x);
+}
+
+size_t process_offset(int points, int point_index, int dim_x) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_x * dim_x);
+}
+
+size_t control_offset(int points, int point_index, int dim_u) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_u);
+}
+
+size_t control_matrix_offset(int points, int point_index, int dim_x, int dim_u) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_x * dim_u);
+}
+
+size_t measurement_matrix_offset(int points, int point_index, int dim_z, int dim_x) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_z * dim_x);
+}
+
+size_t measurement_cov_offset(int points, int point_index, int dim_z) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_z * dim_z);
+}
+
+size_t measurement_vector_offset(int points, int point_index, int dim_z) {
+    return (points == 1) ? 0U : static_cast<size_t>(point_index * dim_z);
+}
+
 bool invert_matrix(std::vector<float>& matrix, int dim) {
     std::vector<float> aug(static_cast<size_t>(dim * 2 * dim), 0.0f);
     for (int i = 0; i < dim; ++i) {
@@ -91,21 +174,24 @@ void init_batched_ones(float* data, int points) {
 // 构造函数：初始化所有显存矩阵
 KalmanFilter::KalmanFilter(int dim_x, int dim_z, int dim_u, int points)
     : dim_x(dim_x), dim_z(dim_z), dim_u(dim_u), points(points),
-      x(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_x > 0 ? dim_x : 1), 1}),
-      P(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_x > 0 ? dim_x : 1), (size_t)(dim_x > 0 ? dim_x : 1)}),
-      Q(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_x > 0 ? dim_x : 1), (size_t)(dim_x > 0 ? dim_x : 1)}),
-      F(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_x > 0 ? dim_x : 1), (size_t)(dim_x > 0 ? dim_x : 1)}),
-      H(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_z > 0 ? dim_z : 1), (size_t)(dim_x > 0 ? dim_x : 1)}),
-      R(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_z > 0 ? dim_z : 1), (size_t)(dim_z > 0 ? dim_z : 1)}),
-      z(std::vector<size_t>{(size_t)(points > 0 ? points : 1), (size_t)(dim_z > 0 ? dim_z : 1), 1}),
-      _alpha_sq(std::vector<size_t>{(size_t)(points > 0 ? points : 1), 1, 1})
+      x(state_shape(points > 0 ? points : 1, dim_x > 0 ? dim_x : 1)),
+      P(process_shape(points > 0 ? points : 1, dim_x > 0 ? dim_x : 1)),
+      Q(process_shape(points > 0 ? points : 1, dim_x > 0 ? dim_x : 1)),
+      F(process_shape(points > 0 ? points : 1, dim_x > 0 ? dim_x : 1)),
+      B(control_shape(points > 0 ? points : 1, dim_x > 0 ? dim_x : 1, dim_u)),
+      H(measurement_shape(points > 0 ? points : 1, dim_z > 0 ? dim_z : 1, dim_x > 0 ? dim_x : 1)),
+      R(covariance_z_shape(points > 0 ? points : 1, dim_z > 0 ? dim_z : 1)),
+      z(measurement_vector_shape(points > 0 ? points : 1, dim_z > 0 ? dim_z : 1)),
+      _alpha_sq(std::vector<size_t>{(size_t)(points > 0 ? points : 1)}),
+      _status_flag(std::vector<size_t>{1})
 {
     if (dim_x < 1 || dim_z < 1 || dim_u < 0 || points < 1) {
         throw std::invalid_argument("Invalid dimensions for KalmanFilter");
     }
 
-    // 严格对齐 Python 源码的初始化逻辑: cp.identity()
+    // `points == 1` 时数组 shape 已经收紧为单目标紧凑形式，这里只按展平大小初始化。
     cudaMemset(x.data(), 0, points * dim_x * sizeof(float));
+    cudaMemset(B.data(), 0, points * dim_x * (dim_u > 0 ? dim_u : 1) * sizeof(float));
     cudaMemset(H.data(), 0, points * dim_z * dim_x * sizeof(float));
     
     init_batched_identity(P.data(), points, dim_x);
@@ -114,6 +200,7 @@ KalmanFilter::KalmanFilter(int dim_x, int dim_z, int dim_u, int points)
     init_batched_identity(R.data(), points, dim_z);
     
     init_batched_ones(_alpha_sq.data(), points);
+    cudaMemset(_status_flag.data(), 0, sizeof(int));
 }
 
 // ==========================================
@@ -180,27 +267,34 @@ void KalmanFilter::predict(
     const cusignal::core::DeviceArray<float>* Q_override)
 {
     const bool has_control = (u != nullptr || B != nullptr);
-    if ((u == nullptr) != (B == nullptr)) {
-        throw std::invalid_argument("KalmanFilter::predict requires both u and B when using control input.");
+    if (u == nullptr && B != nullptr) {
+        throw std::invalid_argument("KalmanFilter::predict received B without control input u.");
     }
     if (has_control && dim_u <= 0) {
         throw std::invalid_argument("KalmanFilter::predict received control input but dim_u == 0.");
     }
 
-    const float* curr_F = (F_override != nullptr) ? F_override->data() : F.data();
-    const float* curr_Q = (Q_override != nullptr) ? Q_override->data() : Q.data();
-    const size_t expected_mat = static_cast<size_t>(points * dim_x * dim_x);
-    if (F_override != nullptr && F_override->size() != expected_mat) {
+    const auto& Fm = (F_override != nullptr) ? *F_override : F;
+    const auto& Qm = (Q_override != nullptr) ? *Q_override : Q;
+    const auto& Bm = (B != nullptr) ? *B : this->B;
+    const float* curr_F = Fm.data();
+    const float* curr_Q = Qm.data();
+    const float* curr_B = Bm.data();
+    const size_t expected_mat = expected_process_size(points, dim_x);
+    if (!matches_compact_or_batched(Fm.size(), expected_mat, points == 1, static_cast<size_t>(dim_x * dim_x))) {
         throw std::invalid_argument("KalmanFilter::predict F has incompatible shape.");
     }
-    if (Q_override != nullptr && Q_override->size() != expected_mat) {
+    if (!matches_compact_or_batched(Qm.size(), expected_mat, points == 1, static_cast<size_t>(dim_x * dim_x))) {
         throw std::invalid_argument("KalmanFilter::predict Q has incompatible shape.");
     }
     if (has_control) {
-        if (u->size() != static_cast<size_t>(points * dim_u)) {
+        if (!matches_compact_or_batched(u->size(), expected_measurement_vector_size(points, dim_u), points == 1, static_cast<size_t>(dim_u))) {
             throw std::invalid_argument("KalmanFilter::predict u has incompatible shape.");
         }
-        if (B->size() != static_cast<size_t>(points * dim_x * dim_u)) {
+        if (!matches_compact_or_batched(Bm.size(),
+                                        expected_control_matrix_size(points, dim_x, dim_u),
+                                        points == 1,
+                                        static_cast<size_t>(dim_x * dim_u))) {
             throw std::invalid_argument("KalmanFilter::predict B has incompatible shape.");
         }
     }
@@ -209,44 +303,49 @@ void KalmanFilter::predict(
         auto x_host = to_host_vector(x);
         auto P_host = to_host_vector(P);
         const auto alpha_host = to_host_vector(_alpha_sq);
-        const auto F_host = (F_override != nullptr) ? to_host_vector(*F_override) : to_host_vector(F);
-        const auto Q_host = (Q_override != nullptr) ? to_host_vector(*Q_override) : to_host_vector(Q);
+        const auto F_host = to_host_vector(Fm);
+        const auto Q_host = to_host_vector(Qm);
         std::vector<float> u_host;
         std::vector<float> B_host;
         if (has_control) {
             u_host = to_host_vector(*u);
-            B_host = to_host_vector(*B);
+            B_host = to_host_vector(Bm);
         }
 
         for (int p = 0; p < points; ++p) {
+            const size_t x_off = state_offset(points, p, dim_x);
+            const size_t proc_off = process_offset(points, p, dim_x);
+            const size_t alpha_off = static_cast<size_t>(p);
+            const size_t u_off = has_control ? control_offset(points, p, dim_u) : 0U;
+            const size_t b_off = has_control ? control_matrix_offset(points, p, dim_x, dim_u) : 0U;
             std::vector<float> new_x(static_cast<size_t>(dim_x), 0.0f);
             for (int i = 0; i < dim_x; ++i) {
                 for (int j = 0; j < dim_x; ++j) {
                     new_x[static_cast<size_t>(i)] +=
-                        F_host[static_cast<size_t>(p * dim_x * dim_x + i * dim_x + j)] *
-                        x_host[static_cast<size_t>(p * dim_x + j)];
+                        F_host[proc_off + static_cast<size_t>(i * dim_x + j)] *
+                        x_host[x_off + static_cast<size_t>(j)];
                 }
                 if (has_control) {
                     for (int j = 0; j < dim_u; ++j) {
                         new_x[static_cast<size_t>(i)] +=
-                            B_host[static_cast<size_t>(p * dim_x * dim_u + i * dim_u + j)] *
-                            u_host[static_cast<size_t>(p * dim_u + j)];
+                            B_host[b_off + static_cast<size_t>(i * dim_u + j)] *
+                            u_host[u_off + static_cast<size_t>(j)];
                     }
                 }
             }
             for (int i = 0; i < dim_x; ++i) {
-                x_host[static_cast<size_t>(p * dim_x + i)] = new_x[static_cast<size_t>(i)];
+                x_host[x_off + static_cast<size_t>(i)] = new_x[static_cast<size_t>(i)];
             }
 
             std::vector<float> FP(static_cast<size_t>(dim_x * dim_x), 0.0f);
             std::vector<float> new_P(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            const float alpha = alpha_host[static_cast<size_t>(p)];
+            const float alpha = alpha_host[alpha_off];
             for (int i = 0; i < dim_x; ++i) {
                 for (int j = 0; j < dim_x; ++j) {
                     for (int k = 0; k < dim_x; ++k) {
                         FP[static_cast<size_t>(i * dim_x + j)] +=
-                            F_host[static_cast<size_t>(p * dim_x * dim_x + i * dim_x + k)] *
-                            P_host[static_cast<size_t>(p * dim_x * dim_x + k * dim_x + j)];
+                            F_host[proc_off + static_cast<size_t>(i * dim_x + k)] *
+                            P_host[proc_off + static_cast<size_t>(k * dim_x + j)];
                     }
                 }
             }
@@ -255,15 +354,15 @@ void KalmanFilter::predict(
                     for (int k = 0; k < dim_x; ++k) {
                         new_P[static_cast<size_t>(i * dim_x + j)] +=
                             FP[static_cast<size_t>(i * dim_x + k)] *
-                            F_host[static_cast<size_t>(p * dim_x * dim_x + j * dim_x + k)];
+                            F_host[proc_off + static_cast<size_t>(j * dim_x + k)];
                     }
                     new_P[static_cast<size_t>(i * dim_x + j)] *= alpha;
                     new_P[static_cast<size_t>(i * dim_x + j)] +=
-                        Q_host[static_cast<size_t>(p * dim_x * dim_x + i * dim_x + j)];
+                        Q_host[proc_off + static_cast<size_t>(i * dim_x + j)];
                 }
             }
             for (int i = 0; i < dim_x * dim_x; ++i) {
-                P_host[static_cast<size_t>(p * dim_x * dim_x + i)] = new_P[static_cast<size_t>(i)];
+                P_host[proc_off + static_cast<size_t>(i)] = new_P[static_cast<size_t>(i)];
             }
         }
 
@@ -282,7 +381,7 @@ void KalmanFilter::predict(
         curr_Q,
         _alpha_sq.data(),
         has_control ? u->data() : nullptr,
-        has_control ? B->data() : nullptr,
+        has_control ? curr_B : nullptr,
         points,
         dim_x,
         dim_u);
@@ -297,11 +396,12 @@ void KalmanFilter::predict(
 
 __global__ void kf_update_kernel(
     float* x, float* P, const float* z, const float* H, const float* R,
-    int points, int dim_x, int dim_z) 
+    int points, int dim_x, int dim_z, int* error_flag) 
 {
     int p = blockIdx.x * blockDim.x + threadIdx.x;
     if (p < points) {
         if (dim_x > 16 || dim_z > 16) {
+            atomicExch(error_flag, 2);
             return;
         }
 
@@ -395,6 +495,7 @@ __global__ void kf_update_kernel(
         }
 
         if (!invertible) {
+            atomicExch(error_flag, 1);
             return;
         }
 
@@ -488,14 +589,16 @@ void KalmanFilter::update(
     const cusignal::core::DeviceArray<float>* R_override,
     const cusignal::core::DeviceArray<float>* H_override)
 {
-    if (z_in.size() != static_cast<size_t>(points * dim_z)) {
+    const auto& Rm = (R_override != nullptr) ? *R_override : R;
+    const auto& Hm = (H_override != nullptr) ? *H_override : H;
+    if (!matches_compact_or_batched(z_in.size(), expected_measurement_vector_size(points, dim_z), points == 1, static_cast<size_t>(dim_z))) {
         throw std::invalid_argument("KalmanFilter::update input z has incompatible shape.");
     }
 
-    if (R_override != nullptr && R_override->size() != static_cast<size_t>(points * dim_z * dim_z)) {
+    if (!matches_compact_or_batched(Rm.size(), expected_measurement_cov_size(points, dim_z), points == 1, static_cast<size_t>(dim_z * dim_z))) {
         throw std::invalid_argument("KalmanFilter::update R has incompatible shape.");
     }
-    if (H_override != nullptr && H_override->size() != static_cast<size_t>(points * dim_z * dim_x)) {
+    if (!matches_compact_or_batched(Hm.size(), expected_measurement_matrix_size(points, dim_z, dim_x), points == 1, static_cast<size_t>(dim_z * dim_x))) {
         throw std::invalid_argument("KalmanFilter::update H has incompatible shape.");
     }
 
@@ -503,19 +606,24 @@ void KalmanFilter::update(
         auto x_host = to_host_vector(x);
         auto P_host = to_host_vector(P);
         const auto z_host = to_host_vector(z_in);
-        const auto R_host = (R_override != nullptr) ? to_host_vector(*R_override) : to_host_vector(R);
-        const auto H_host = (H_override != nullptr) ? to_host_vector(*H_override) : to_host_vector(H);
+        const auto R_host = to_host_vector(Rm);
+        const auto H_host = to_host_vector(Hm);
         z.to_device(z_host);
 
         for (int p = 0; p < points; ++p) {
+            const size_t x_off = state_offset(points, p, dim_x);
+            const size_t p_off = process_offset(points, p, dim_x);
+            const size_t h_off = measurement_matrix_offset(points, p, dim_z, dim_x);
+            const size_t r_off = measurement_cov_offset(points, p, dim_z);
+            const size_t z_off = measurement_vector_offset(points, p, dim_z);
             std::vector<float> yv(static_cast<size_t>(dim_z), 0.0f);
             for (int i = 0; i < dim_z; ++i) {
                 float hx = 0.0f;
                 for (int j = 0; j < dim_x; ++j) {
-                    hx += H_host[static_cast<size_t>(p * dim_z * dim_x + i * dim_x + j)] *
-                          x_host[static_cast<size_t>(p * dim_x + j)];
+                    hx += H_host[h_off + static_cast<size_t>(i * dim_x + j)] *
+                          x_host[x_off + static_cast<size_t>(j)];
                 }
-                yv[static_cast<size_t>(i)] = z_host[static_cast<size_t>(p * dim_z + i)] - hx;
+                yv[static_cast<size_t>(i)] = z_host[z_off + static_cast<size_t>(i)] - hx;
             }
 
             std::vector<float> PHt(static_cast<size_t>(dim_x * dim_z), 0.0f);
@@ -523,8 +631,8 @@ void KalmanFilter::update(
                 for (int j = 0; j < dim_z; ++j) {
                     for (int k = 0; k < dim_x; ++k) {
                         PHt[static_cast<size_t>(i * dim_z + j)] +=
-                            P_host[static_cast<size_t>(p * dim_x * dim_x + i * dim_x + k)] *
-                            H_host[static_cast<size_t>(p * dim_z * dim_x + j * dim_x + k)];
+                            P_host[p_off + static_cast<size_t>(i * dim_x + k)] *
+                            H_host[h_off + static_cast<size_t>(j * dim_x + k)];
                     }
                 }
             }
@@ -534,11 +642,11 @@ void KalmanFilter::update(
                 for (int j = 0; j < dim_z; ++j) {
                     for (int k = 0; k < dim_x; ++k) {
                         S[static_cast<size_t>(i * dim_z + j)] +=
-                            H_host[static_cast<size_t>(p * dim_z * dim_x + i * dim_x + k)] *
+                            H_host[h_off + static_cast<size_t>(i * dim_x + k)] *
                             PHt[static_cast<size_t>(k * dim_z + j)];
                     }
                     S[static_cast<size_t>(i * dim_z + j)] +=
-                        R_host[static_cast<size_t>(p * dim_z * dim_z + i * dim_z + j)];
+                        R_host[r_off + static_cast<size_t>(i * dim_z + j)];
                 }
             }
 
@@ -563,7 +671,7 @@ void KalmanFilter::update(
                 for (int j = 0; j < dim_z; ++j) {
                     correction += K[static_cast<size_t>(i * dim_z + j)] * yv[static_cast<size_t>(j)];
                 }
-                x_host[static_cast<size_t>(p * dim_x + i)] += correction;
+                x_host[x_off + static_cast<size_t>(i)] += correction;
             }
 
             std::vector<float> I_KH(static_cast<size_t>(dim_x * dim_x), 0.0f);
@@ -572,7 +680,7 @@ void KalmanFilter::update(
                     float val = (i == j) ? 1.0f : 0.0f;
                     for (int k = 0; k < dim_z; ++k) {
                         val -= K[static_cast<size_t>(i * dim_z + k)] *
-                               H_host[static_cast<size_t>(p * dim_z * dim_x + k * dim_x + j)];
+                               H_host[h_off + static_cast<size_t>(k * dim_x + j)];
                     }
                     I_KH[static_cast<size_t>(i * dim_x + j)] = val;
                 }
@@ -584,7 +692,7 @@ void KalmanFilter::update(
                     for (int k = 0; k < dim_x; ++k) {
                         temp[static_cast<size_t>(i * dim_x + j)] +=
                             I_KH[static_cast<size_t>(i * dim_x + k)] *
-                            P_host[static_cast<size_t>(p * dim_x * dim_x + k * dim_x + j)];
+                            P_host[p_off + static_cast<size_t>(k * dim_x + j)];
                     }
                 }
             }
@@ -606,7 +714,7 @@ void KalmanFilter::update(
                     for (int k = 0; k < dim_z; ++k) {
                         KR[static_cast<size_t>(i * dim_z + j)] +=
                             K[static_cast<size_t>(i * dim_z + k)] *
-                            R_host[static_cast<size_t>(p * dim_z * dim_z + k * dim_z + j)];
+                            R_host[r_off + static_cast<size_t>(k * dim_z + j)];
                     }
                 }
             }
@@ -621,7 +729,7 @@ void KalmanFilter::update(
             }
 
             for (int i = 0; i < dim_x * dim_x; ++i) {
-                P_host[static_cast<size_t>(p * dim_x * dim_x + i)] = new_P[static_cast<size_t>(i)];
+                P_host[p_off + static_cast<size_t>(i)] = new_P[static_cast<size_t>(i)];
             }
         }
 
@@ -632,15 +740,24 @@ void KalmanFilter::update(
 
     cudaMemcpy(z.data(), z_in.data(), z_in.size() * sizeof(float), cudaMemcpyDeviceToDevice);
 
-    const float* curr_R = (R_override != nullptr) ? R_override->data() : R.data();
-    const float* curr_H = (H_override != nullptr) ? H_override->data() : H.data();
+    const float* curr_R = Rm.data();
+    const float* curr_H = Hm.data();
 
     int blockSize = 256;
     int gridSize = (points + blockSize - 1) / blockSize;
+    int h_error_flag = 0;
+    cudaMemset(_status_flag.data(), 0, sizeof(int));
 
     kf_update_kernel<<<gridSize, blockSize>>>(
-        x.data(), P.data(), z_in.data(), curr_H, curr_R, points, dim_x, dim_z);
+        x.data(), P.data(), z_in.data(), curr_H, curr_R, points, dim_x, dim_z, _status_flag.data());
     cudaDeviceSynchronize();
+    cudaMemcpy(&h_error_flag, _status_flag.data(), sizeof(int), cudaMemcpyDeviceToHost);
+    if (h_error_flag == 1) {
+        throw std::runtime_error("Kalman update singular S");
+    }
+    if (h_error_flag == 2) {
+        throw std::runtime_error("Kalman update kernel received unsupported dimensions");
+    }
 }
 
 } // namespace estimation

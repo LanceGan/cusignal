@@ -5,6 +5,7 @@
 #include <cmath>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <vector>
 
@@ -12,6 +13,12 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 using Complex = std::complex<float>;
+
+enum class DetrendMode {
+    None,
+    Constant,
+    Linear,
+};
 
 template <typename T>
 cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
@@ -48,10 +55,23 @@ float window_value(const std::string& window, int index, int length, bool sym = 
         const float phase = (2.0f * kPi * index) / denom;
         return 0.42f - 0.5f * std::cos(phase) + 0.08f * std::cos(2.0f * phase);
     }
-    if (window == "triang") {
+    if (window == "triang" || window == "triangle" || window == "bartlett" || window == "bart") {
         const float n = static_cast<float>(index) - (length - 1) / 2.0f;
         const float L = (length % 2 == 0) ? static_cast<float>(length) : static_cast<float>(length + 1);
         return 1.0f - std::fabs(2.0f * n / L);
+    }
+    if (window == "parzen") {
+        const float N_form = sym ? static_cast<float>(length - 1) : static_cast<float>(length);
+        const float n = static_cast<float>(index) - N_form / 2.0f;
+        const float n_norm = 2.0f * std::fabs(n) / static_cast<float>(length);
+        if (n_norm <= 0.5f) {
+            return 1.0f - 6.0f * n_norm * n_norm + 6.0f * n_norm * n_norm * n_norm;
+        }
+        if (n_norm <= 1.0f) {
+            const float val = 1.0f - n_norm;
+            return 2.0f * val * val * val;
+        }
+        return 0.0f;
     }
     if (window == "tukey") {
         constexpr float alpha = 0.25f;
@@ -69,6 +89,35 @@ float window_value(const std::string& window, int index, int length, bool sym = 
             return 1.0f;
         }
         return 0.5f * (1.0f + std::cos(kPi * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
+    }
+    if (window.rfind("tukey:", 0) == 0) {
+        const float alpha = std::stof(window.substr(6));
+        if (alpha < 0.0f || alpha > 1.0f) {
+            throw std::invalid_argument("Unsupported window: " + window);
+        }
+        if (alpha <= 0.0f) {
+            return 1.0f;
+        }
+        if (alpha >= 1.0f) {
+            return 0.5f - 0.5f * std::cos((2.0f * kPi * index) / denom);
+        }
+        const float x = static_cast<float>(index) / denom;
+        if (x < alpha * 0.5f) {
+            return 0.5f * (1.0f + std::cos(kPi * ((2.0f * x / alpha) - 1.0f)));
+        }
+        if (x <= 1.0f - alpha * 0.5f) {
+            return 1.0f;
+        }
+        return 0.5f * (1.0f + std::cos(kPi * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
+    }
+    if (window.rfind("kaiser:", 0) == 0) {
+        const float beta = std::stof(window.substr(7));
+        const float N_form = sym ? static_cast<float>(length - 1) : static_cast<float>(length);
+        const float alpha = N_form / 2.0f;
+        const float n = static_cast<float>(index) - alpha;
+        const float arg = beta * std::sqrt(std::max(1.0f - (n / alpha) * (n / alpha), 0.0f));
+        return static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(arg))) /
+               static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(beta)));
     }
     throw std::invalid_argument("Unsupported window: " + window);
 }
@@ -97,8 +146,83 @@ std::vector<float> build_window(const std::string& window, int nperseg) {
     return win;
 }
 
+std::vector<float> unwrap_phase_rows(
+    const std::vector<float>& phase,
+    size_t rows,
+    size_t cols) {
+    std::vector<float> out = phase;
+    for (size_t r = 0; r < rows; ++r) {
+        size_t base = r * cols;
+        for (size_t c = 1; c < cols; ++c) {
+            const float prev = out[base + c - 1];
+            const float raw = phase[base + c];
+            const float delta = raw - phase[base + c - 1];
+            float wrapped = std::fmod(delta + kPi, 2.0f * kPi);
+            if (wrapped < 0.0f) {
+                wrapped += 2.0f * kPi;
+            }
+            wrapped -= kPi;
+            if (wrapped == -kPi && delta > 0.0f) {
+                wrapped = kPi;
+            }
+            const float correction = (std::fabs(delta) < kPi) ? 0.0f : (wrapped - delta);
+            out[base + c] = prev + delta + correction;
+        }
+    }
+    return out;
+}
+
+cusignal::cpu::spectral::SpectrogramData spectrogram_mode_from_stft(
+    const cusignal::core::HostArray<std::complex<float>>& zxx,
+    const std::string& mode) {
+    const auto shape = zxx.shape();
+    const size_t rows = shape[0];
+    const size_t cols = shape[1];
+    std::vector<Complex> zxx_host;
+    zxx.to_host(zxx_host);
+    std::vector<float> out(zxx_host.size(), 0.0f);
+    for (size_t i = 0; i < zxx_host.size(); ++i) {
+        if (mode == "magnitude") {
+            out[i] = std::abs(zxx_host[i]);
+        } else {
+            out[i] = std::atan2(zxx_host[i].imag(), zxx_host[i].real());
+        }
+    }
+    if (mode == "phase") {
+        out = unwrap_phase_rows(out, rows, cols);
+    }
+    return cusignal::cpu::spectral::SpectrogramData{
+        to_host_array_2d(out, rows, cols)};
+}
+
 int compute_num_segments(int Nx, int nperseg, int step) {
     return (Nx <= nperseg) ? 1 : (1 + (Nx - nperseg) / step);
+}
+
+float median_bias(int n) {
+    if (n <= 1) {
+        return 1.0f;
+    }
+    float bias = 1.0f;
+    for (int k = 1; k <= (n - 1) / 2; ++k) {
+        const float even = static_cast<float>(2 * k);
+        bias += 1.0f / (even + 1.0f) - 1.0f / even;
+    }
+    return bias;
+}
+
+float vector_median(std::vector<float>& values) {
+    if (values.empty()) {
+        return 0.0f;
+    }
+    const size_t mid = values.size() / 2;
+    std::nth_element(values.begin(), values.begin() + mid, values.end());
+    const float upper = values[mid];
+    if (values.size() % 2 == 1) {
+        return upper;
+    }
+    std::nth_element(values.begin(), values.begin() + mid - 1, values.begin() + mid);
+    return 0.5f * (values[mid - 1] + upper);
 }
 
 std::vector<float> prepare_stft_signal(
@@ -115,8 +239,17 @@ std::vector<float> prepare_stft_signal(
         std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
         std::copy(signal.begin(), signal.end(), extended.begin() + pad);
         signal = std::move(extended);
+    } else if (boundary == "constant") {
+        const int pad = nperseg / 2;
+        std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
+        const float left = signal.empty() ? 0.0f : signal.front();
+        const float right = signal.empty() ? 0.0f : signal.back();
+        std::fill(extended.begin(), extended.begin() + pad, left);
+        std::copy(signal.begin(), signal.end(), extended.begin() + pad);
+        std::fill(extended.end() - pad, extended.end(), right);
+        signal = std::move(extended);
     } else if (!boundary.empty() && boundary != "none") {
-        throw std::invalid_argument("stft boundary must be 'zeros' or 'none'");
+        throw std::invalid_argument("stft boundary must be 'zeros', 'constant', or 'none'");
     }
 
     if (padded) {
@@ -145,6 +278,67 @@ float compute_window_sum_squared(const std::vector<float>& win) {
     return sum * sum;
 }
 
+DetrendMode parse_detrend_mode(const std::string& detrend, const char* context) {
+    if (detrend == "none" || detrend == "false" || detrend == "False") {
+        return DetrendMode::None;
+    }
+    if (detrend == "constant" || detrend == "c") {
+        return DetrendMode::Constant;
+    }
+    if (detrend == "linear" || detrend == "l") {
+        return DetrendMode::Linear;
+    }
+    throw std::invalid_argument(std::string(context) + " unsupported detrend mode");
+}
+
+void apply_detrend_segment(std::vector<float>& values, int valid_count, DetrendMode mode) {
+    if (mode == DetrendMode::None || valid_count <= 0) {
+        return;
+    }
+    if (mode == DetrendMode::Constant) {
+        float mean = 0.0f;
+        for (int i = 0; i < valid_count; ++i) {
+            mean += values[static_cast<size_t>(i)];
+        }
+        mean /= static_cast<float>(valid_count);
+        for (int i = 0; i < valid_count; ++i) {
+            values[static_cast<size_t>(i)] -= mean;
+        }
+        return;
+    }
+
+    if (valid_count == 1) {
+        values[0] = 0.0f;
+        return;
+    }
+
+    const double N = static_cast<double>(valid_count);
+    double sum_x = 0.0;
+    double sum_y = 0.0;
+    double sum_xx = 0.0;
+    double sum_xy = 0.0;
+    for (int i = 0; i < valid_count; ++i) {
+        const double x = static_cast<double>(i) / N;
+        const double y = static_cast<double>(values[static_cast<size_t>(i)]);
+        sum_x += x;
+        sum_y += y;
+        sum_xx += x * x;
+        sum_xy += x * y;
+    }
+    const double denom = N * sum_xx - sum_x * sum_x;
+    if (std::fabs(denom) <= 1e-12) {
+        apply_detrend_segment(values, valid_count, DetrendMode::Constant);
+        return;
+    }
+    const double m = (N * sum_xy - sum_x * sum_y) / denom;
+    const double c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
+    for (int i = 0; i < valid_count; ++i) {
+        const double x = static_cast<double>(i) / N;
+        values[static_cast<size_t>(i)] =
+            static_cast<float>(static_cast<double>(values[static_cast<size_t>(i)]) - (m * x + c));
+    }
+}
+
 }  // namespace
 
 namespace cusignal {
@@ -154,7 +348,7 @@ namespace spectral {
 std::tuple<
     cusignal::core::HostArray<float>,
     cusignal::core::HostArray<float>,
-    cusignal::core::HostArray<float>>
+    cusignal::cpu::spectral::SpectrogramData>
 spectrogram(
     const cusignal::core::HostArray<float>& x,
     float fs,
@@ -170,12 +364,10 @@ spectrogram(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D spectrogram is supported.");
     }
-    if (mode != "psd") {
-        throw std::invalid_argument("Only mode='psd' is supported.");
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("spectrogram requires fs > 0");
     }
-    if (detrend != "constant" && detrend != "false" && detrend != "False" && detrend != "none") {
-        throw std::invalid_argument("Unsupported detrend mode.");
-    }
+    const auto detrend_mode = parse_detrend_mode(detrend, "spectrogram");
     const int Nx = static_cast<int>(x.size());
     if (Nx <= 0) {
         throw std::invalid_argument("spectrogram input must be non-empty");
@@ -192,13 +384,46 @@ spectrogram(
     if (scaling != "density" && scaling != "spectrum") {
         throw std::invalid_argument("spectrogram scaling must be 'density' or 'spectrum'");
     }
+    if (mode != "psd" && mode != "magnitude" && mode != "angle" && mode != "phase" && mode != "complex") {
+        throw std::invalid_argument("spectrogram mode must be one of 'psd', 'complex', 'magnitude', 'angle', or 'phase'");
+    }
+
+    if (mode != "psd") {
+        auto [freqs, times, zxx] = stft(
+            x,
+            fs,
+            window,
+            resolved_nperseg,
+            resolved_noverlap,
+            resolved_nfft,
+            detrend,
+            return_onesided,
+            "none",
+            false,
+            axis);
+        if (mode == "complex") {
+            return std::make_tuple(
+                std::move(freqs),
+                std::move(times),
+                cusignal::cpu::spectral::SpectrogramData{std::move(zxx)});
+        }
+        auto transformed = spectrogram_mode_from_stft(zxx, mode);
+        return std::make_tuple(std::move(freqs), std::move(times), std::move(transformed));
+    }
+
     const int step = resolved_nperseg - resolved_noverlap;
     const int num_segments = compute_num_segments(Nx, resolved_nperseg, step);
     const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
 
     auto win = build_window(window, resolved_nperseg);
     const float win_energy = compute_window_energy(win);
-    const float scale = 1.0f / (fs * win_energy);
+    const float win_sum_sq = compute_window_sum_squared(win);
+    if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
+        throw std::invalid_argument("spectrogram invalid window statistics");
+    }
+    const float scale = (scaling == "density")
+                            ? (1.0f / (fs * win_energy))
+                            : (1.0f / win_sum_sq);
 
     std::vector<float> freqs(static_cast<size_t>(num_freqs), 0.0f);
     for (int i = 0; i < num_freqs; ++i) {
@@ -214,33 +439,24 @@ spectrogram(
     for (int seg = 0; seg < num_segments; ++seg) {
         const int start = seg * step;
         std::vector<Complex> segment(static_cast<size_t>(resolved_nfft), Complex(0.0f, 0.0f));
-        float mean = 0.0f;
-        if (detrend == "constant") {
-            int count = 0;
-            for (int i = 0; i < resolved_nperseg; ++i) {
-                if (start + i < Nx) {
-                    mean += x[static_cast<size_t>(start + i)];
-                    ++count;
-                }
-            }
-            if (count > 0) {
-                mean /= count;
-            }
-        }
+        std::vector<float> segment_values(static_cast<size_t>(resolved_nperseg), 0.0f);
+        int count = 0;
         for (int i = 0; i < resolved_nperseg; ++i) {
             if (start + i < Nx) {
-                segment[static_cast<size_t>(i)] =
-                    Complex((x[static_cast<size_t>(start + i)] - mean) * win[static_cast<size_t>(i)], 0.0f);
+                segment_values[static_cast<size_t>(i)] = x[static_cast<size_t>(start + i)];
+                ++count;
             }
+        }
+        apply_detrend_segment(segment_values, count, detrend_mode);
+        for (int i = 0; i < resolved_nperseg; ++i) {
+            segment[static_cast<size_t>(i)] =
+                Complex(segment_values[static_cast<size_t>(i)] * win[static_cast<size_t>(i)], 0.0f);
         }
         const auto fft = dft_complex(segment, resolved_nfft, false);
         for (int f = 0; f < num_freqs; ++f) {
             float power = std::norm(fft[static_cast<size_t>(f)]) * scale;
             if (return_onesided && f > 0 && !(resolved_nfft % 2 == 0 && f == num_freqs - 1)) {
                 power *= 2.0f;
-            }
-            if (scaling == "spectrum") {
-                power *= fs;
             }
             sxx[static_cast<size_t>(f * num_segments + seg)] = power;
         }
@@ -253,7 +469,7 @@ spectrogram(
     return std::make_tuple(
         to_host_array_1d(freqs),
         to_host_array_1d(times),
-        std::move(sxx_array));
+        cusignal::cpu::spectral::SpectrogramData{std::move(sxx_array)});
 }
 
 std::tuple<
@@ -267,16 +483,18 @@ stft(
     int nperseg,
     int noverlap,
     int nfft,
-    bool detrend,
+    const std::string& detrend,
     bool return_onesided,
     const std::string& boundary,
     bool padded,
     int axis) {
-    (void)boundary;
-    (void)padded;
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D stft is supported.");
     }
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("stft requires fs > 0");
+    }
+    const auto detrend_mode = parse_detrend_mode(detrend, "stft");
     const int Nx = static_cast<int>(x.size());
     if (Nx <= 0) {
         throw std::invalid_argument("stft input must be non-empty");
@@ -313,24 +531,16 @@ stft(
         const int start = seg * step;
         times[static_cast<size_t>(seg)] = (start + resolved_nperseg / 2.0f) / fs;
         std::vector<Complex> segment(static_cast<size_t>(resolved_nfft), Complex(0.0f, 0.0f));
-        float mean = 0.0f;
-        if (detrend) {
-            int count = 0;
-            for (int i = 0; i < resolved_nperseg; ++i) {
-                if (start + i < signal_len) {
-                    mean += signal[static_cast<size_t>(start + i)];
-                    ++count;
-                }
-            }
-            if (count > 0) {
-                mean /= count;
-            }
-        }
+        std::vector<float> segment_values(static_cast<size_t>(resolved_nperseg), 0.0f);
         for (int i = 0; i < resolved_nperseg; ++i) {
             if (start + i < signal_len) {
-                segment[static_cast<size_t>(i)] =
-                    Complex((signal[static_cast<size_t>(start + i)] - mean) * win[static_cast<size_t>(i)], 0.0f);
+                segment_values[static_cast<size_t>(i)] = signal[static_cast<size_t>(start + i)];
             }
+        }
+        apply_detrend_segment(segment_values, resolved_nperseg, detrend_mode);
+        for (int i = 0; i < resolved_nperseg; ++i) {
+            segment[static_cast<size_t>(i)] =
+                Complex(segment_values[static_cast<size_t>(i)] * win[static_cast<size_t>(i)], 0.0f);
         }
         const auto fft = dft_complex(segment, resolved_nfft, false);
         for (int f = 0; f < num_freqs; ++f) {
@@ -360,9 +570,16 @@ csd(
     const std::string& scaling,
     int axis,
     const std::string& average) {
-    if (average != "mean") {
-        throw std::invalid_argument("Only average='mean' is supported.");
+    if (average != "mean" && average != "median") {
+        throw std::invalid_argument("Only average='mean' and average='median' are supported.");
     }
+    if (axis != -1 && axis != 0) {
+        throw std::invalid_argument("Only 1D csd is supported.");
+    }
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("csd requires fs > 0");
+    }
+    (void)parse_detrend_mode(detrend, "csd");
     const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
     const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
     const auto win = build_window(window, resolved_nperseg);
@@ -373,22 +590,37 @@ csd(
     }
     auto [freqs, tx, zxx_x] = stft(
         x, fs, window, nperseg, noverlap, nfft,
-        detrend == "constant", return_onesided, "zeros", true, axis);
+        detrend, return_onesided, "zeros", true, axis);
     auto [_, ty, zxx_y] = stft(
         y, fs, window, nperseg, noverlap, nfft,
-        detrend == "constant", return_onesided, "zeros", true, axis);
+        detrend, return_onesided, "zeros", true, axis);
     (void)tx;
     (void)ty;
 
     const size_t num_freqs = zxx_x.shape()[0];
     const size_t num_segments = zxx_x.shape()[1];
     std::vector<Complex> out(num_freqs, Complex(0.0f, 0.0f));
+    const float med_bias = median_bias(static_cast<int>(num_segments));
     for (size_t f = 0; f < num_freqs; ++f) {
         Complex accum(0.0f, 0.0f);
-        for (size_t s = 0; s < num_segments; ++s) {
-            accum += zxx_x[f * num_segments + s] * std::conj(zxx_y[f * num_segments + s]);
+        if (average == "mean") {
+            for (size_t s = 0; s < num_segments; ++s) {
+                accum += zxx_x[f * num_segments + s] * std::conj(zxx_y[f * num_segments + s]);
+            }
+            accum /= static_cast<float>(num_segments);
+        } else {
+            std::vector<float> real_parts(num_segments, 0.0f);
+            std::vector<float> imag_parts(num_segments, 0.0f);
+            for (size_t s = 0; s < num_segments; ++s) {
+                const auto cross = zxx_x[f * num_segments + s] * std::conj(zxx_y[f * num_segments + s]);
+                real_parts[s] = cross.real();
+                imag_parts[s] = cross.imag();
+            }
+            accum = Complex(vector_median(real_parts), vector_median(imag_parts));
+            if (med_bias > 1e-8f) {
+                accum /= med_bias;
+            }
         }
-        accum /= static_cast<float>(num_segments);
         float scale = 1.0f / (fs * win_energy);
         if (scaling == "spectrum") {
             scale = 1.0f / win_sum_sq;
@@ -421,11 +653,16 @@ istft(
     bool boundary,
     int time_axis,
     int freq_axis) {
-    (void)boundary;
-    (void)time_axis;
-    (void)freq_axis;
     if (Zxx.shape().size() != 2) {
         throw std::invalid_argument("istft requires 2D Zxx");
+    }
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("istft requires fs > 0");
+    }
+    const bool valid_axes =
+        ((time_axis == -1 || time_axis == 1) && (freq_axis == -2 || freq_axis == 0));
+    if (!valid_axes) {
+        throw std::invalid_argument("istft currently supports only (time_axis, freq_axis) of (-1,-2) or (1,0)");
     }
     const int num_freqs = static_cast<int>(Zxx.shape()[0]);
     const int num_segments = static_cast<int>(Zxx.shape()[1]);
@@ -466,11 +703,22 @@ istft(
             signal[i] /= norm[i];
         }
     }
-    std::vector<float> times(static_cast<size_t>(output_length), 0.0f);
-    for (int i = 0; i < output_length; ++i) {
+    int final_offset = 0;
+    int final_length = output_length;
+    if (boundary) {
+        const int trim = resolved_nperseg / 2;
+        if (output_length > 2 * trim) {
+            final_offset = trim;
+            final_length = output_length - 2 * trim;
+        }
+    }
+    std::vector<float> final_signal(static_cast<size_t>(final_length), 0.0f);
+    std::copy(signal.begin() + final_offset, signal.begin() + final_offset + final_length, final_signal.begin());
+    std::vector<float> times(static_cast<size_t>(final_length), 0.0f);
+    for (int i = 0; i < final_length; ++i) {
         times[static_cast<size_t>(i)] = static_cast<float>(i) / fs;
     }
-    return std::make_tuple(to_host_array_1d(times), to_host_array_1d(signal));
+    return std::make_tuple(to_host_array_1d(times), to_host_array_1d(final_signal));
 }
 
 cusignal::core::HostArray<float> lombscargle(

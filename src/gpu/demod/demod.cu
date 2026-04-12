@@ -34,22 +34,22 @@ cusignal::core::DeviceArray<float> fm_demod(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D fm_demod is supported.");
     }
-    
+
     int N = x.size();
-    if (N < 2) {
-        throw std::invalid_argument("fm_demod requires at least 2 samples.");
+    if (N <= 1) {
+        return cusignal::core::DeviceArray<float>(std::vector<size_t>{0});
     }
-    
+
     // 严格对齐 Python 中的 cp.diff 行为，输出长度为 N-1
     int N_out = N - 1;
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)N_out});
-    
+
     int blockSize = 256;
     int gridSize = (N_out + blockSize - 1) / blockSize;
-    
+
     fm_demod_kernel<<<gridSize, blockSize>>>(out.data(), x.data(), N_out);
     cudaDeviceSynchronize();
-    
+
     return out;
 }
 

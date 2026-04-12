@@ -1,6 +1,7 @@
 #include "cusignal/cpu/bsplines_cpu.h"
 
 #include <cmath>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -53,6 +54,9 @@ cusignal::core::HostArray<float> quadratic(
 cusignal::core::HostArray<float> gauss_spline(
     const cusignal::core::HostArray<float>& x,
     int n) {
+    if (n < 0) {
+        throw std::invalid_argument("gauss_spline requires n >= 0");
+    }
     std::vector<float> out(x.size(), 0.0f);
     const float sigma_sq = (n + 1.0f) / 12.0f;
     const float norm = 1.0f / std::sqrt(2.0f * kPi * sigma_sq);

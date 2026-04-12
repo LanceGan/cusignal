@@ -570,6 +570,8 @@ CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o: ../src/gpu/correl
   /usr/include/c++/11/bits/ostream.tcc \
   /usr/include/c++/11/istream \
   /usr/include/c++/11/bits/istream.tcc \
+  /usr/local/cuda-11.7/include/cufft.h \
+  /usr/local/cuda-11.7/include/cuComplex.h \
   /usr/include/c++/11/algorithm \
   /usr/include/c++/11/utility \
   /usr/include/c++/11/bits/stl_relops.h \
@@ -593,7 +595,92 @@ CMakeFiles/cuSignal_core.dir/src/gpu/correlate/correlate.cu.o: ../src/gpu/correl
   /usr/include/c++/11/bits/enable_special_members.h \
   /usr/include/c++/11/bits/node_handle.h \
   /usr/include/c++/11/bits/unordered_map.h \
-  /usr/include/c++/11/bits/erase_if.h
+  /usr/include/c++/11/bits/erase_if.h \
+  /usr/local/cuda-11.7/include/thrust/complex.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config.h \
+  /usr/local/cuda-11.7/include/thrust/version.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/config.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/simple_defines.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/compiler.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/cpp_dialect.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/cpp_compatibility.h \
+  /usr/include/c++/11/cstddef \
+  /usr/local/cuda-11.7/include/thrust/detail/config/deprecated.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/host_system.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/device_system.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/host_device.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/debug.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/forceinline.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/exec_check_disable.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/global_workarounds.h \
+  /usr/local/cuda-11.7/include/thrust/detail/config/namespace.h \
+  /usr/include/c++/11/complex \
+  /usr/include/c++/11/sstream \
+  /usr/include/c++/11/bits/sstream.tcc \
+  /usr/local/cuda-11.7/include/thrust/detail/type_traits.h \
+  /usr/local/cuda-11.7/include/thrust/detail/type_traits/has_trivial_assign.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/complex.inl \
+  /usr/local/cuda-11.7/include/thrust/type_traits/is_trivially_relocatable.h \
+  /usr/local/cuda-11.7/include/thrust/detail/static_assert.h \
+  /usr/local/cuda-11.7/include/thrust/detail/preprocessor.h \
+  /usr/local/cuda-11.7/include/thrust/type_traits/is_contiguous_iterator.h \
+  /usr/local/cuda-11.7/include/thrust/detail/type_traits/pointer_traits.h \
+  /usr/local/cuda-11.7/include/thrust/detail/type_traits/is_metafunction_defined.h \
+  /usr/local/cuda-11.7/include/thrust/detail/type_traits/has_nested_type.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/iterator_traits.h \
+  /usr/local/cuda-11.7/include/thrust/type_traits/void_t.h \
+  /usr/include/c++/11/iterator \
+  /usr/include/c++/11/bits/stream_iterator.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_traversal_tags.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/host_system_tag.h \
+  /usr/local/cuda-11.7/include/thrust/system/cpp/detail/execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/system/detail/sequential/execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/detail/execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/device_system_tag.h \
+  /usr/local/cuda-11.7/include/thrust/system/cuda/detail/execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/any_system_tag.h \
+  /usr/local/cuda-11.7/include/thrust/system/cuda/config.h \
+  /usr/local/cuda-11.7/include/cub/util_namespace.cuh \
+  /usr/local/cuda-11.7/include/cub/version.cuh \
+  /usr/local/cuda-11.7/include/thrust/detail/allocator_aware_execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/detail/execute_with_allocator_fwd.h \
+  /usr/local/cuda-11.7/include/thrust/detail/execute_with_dependencies.h \
+  /usr/local/cuda-11.7/include/thrust/detail/cpp11_required.h \
+  /usr/local/cuda-11.7/include/thrust/detail/type_deduction.h \
+  /usr/local/cuda-11.7/include/thrust/type_traits/remove_cvref.h \
+  /usr/include/c++/11/version \
+  /usr/local/cuda-11.7/include/thrust/detail/alignment.h \
+  /usr/local/cuda-11.7/include/thrust/detail/dependencies_aware_execution_policy.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_traits.inl \
+  /usr/local/cuda-11.7/include/thrust/iterator/iterator_categories.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_category_with_system_and_traversal.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/universal_categories.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_category_to_traversal.h \
+  /usr/local/cuda-11.7/include/thrust/iterator/detail/iterator_category_to_system.h \
+  /usr/local/cuda-11.7/include/thrust/system/cuda/detail/guarded_cuda_runtime_api.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/arithmetic.h \
+  /usr/include/c++/11/cfloat \
+  /usr/lib/gcc/x86_64-linux-gnu/11/include/float.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/c99math.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/math_private.h \
+  /usr/local/cuda-11.7/include/thrust/detail/cstdint.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/cproj.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/cexp.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/cexpf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/clog.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/clogf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/cpow.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/ccosh.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/ccoshf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/csinh.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/csinhf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/ctanh.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/ctanhf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/csqrt.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/csqrtf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/catrig.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/catrigf.h \
+  /usr/local/cuda-11.7/include/thrust/detail/complex/stream.h
 
 CMakeFiles/cuSignal_core.dir/src/gpu/demod/demod.cu.o: ../src/gpu/demod/demod.cu \
   /usr/include/stdc-predef.h \
@@ -4430,9 +4517,29 @@ CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o: ../src/gpu/spectral
   /usr/local/cuda-11.7/include/thrust/detail/complex/catrig.h \
   /usr/local/cuda-11.7/include/thrust/detail/complex/catrigf.h \
   /usr/local/cuda-11.7/include/thrust/detail/complex/stream.h \
+  /usr/include/c++/11/variant \
+  /usr/include/c++/11/bits/enable_special_members.h \
+  /usr/include/c++/11/ext/aligned_buffer.h \
+  /usr/include/c++/11/bits/parse_numbers.h \
   ../include/cusignal/gpu/windows.h \
   /usr/local/cuda-11.7/include/cufft.h \
-  /usr/local/cuda-11.7/include/cuComplex.h
+  /usr/local/cuda-11.7/include/cuComplex.h \
+  /usr/include/c++/11/algorithm \
+  /usr/include/c++/11/bits/stl_algo.h \
+  /usr/include/c++/11/bits/algorithmfwd.h \
+  /usr/include/c++/11/bits/stl_heap.h \
+  /usr/include/c++/11/bits/stl_tempbuf.h \
+  /usr/include/c++/11/bits/uniform_int_dist.h \
+  /usr/include/c++/11/pstl/glue_algorithm_defs.h \
+  /usr/include/c++/11/functional \
+  /usr/include/c++/11/bits/refwrap.h \
+  /usr/include/c++/11/bits/std_function.h \
+  /usr/include/c++/11/unordered_map \
+  /usr/include/c++/11/bits/hashtable.h \
+  /usr/include/c++/11/bits/hashtable_policy.h \
+  /usr/include/c++/11/bits/node_handle.h \
+  /usr/include/c++/11/bits/unordered_map.h \
+  /usr/include/c++/11/bits/erase_if.h
 
 CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: ../src/gpu/utils/utility.cu \
   /usr/include/stdc-predef.h \
@@ -5709,6 +5816,10 @@ CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/wi
 ../include/cusignal/gpu/wavelets.h:
 
 ../include/cusignal/gpu/utility.h:
+
+/usr/include/c++/11/bits/parse_numbers.h:
+
+/usr/include/c++/11/variant:
 
 ../src/gpu/radartools/pulse_doppler.cu:
 
@@ -7036,6 +7147,14 @@ CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/wi
 
 ../include/cusignal/gpu/correlate.h:
 
+/usr/local/cuda-11.7/include/cufft.h:
+
+/usr/local/cuda-11.7/include/thrust/system/cuda/detail/iter_swap.h:
+
+/usr/include/x86_64-linux-gnu/bits/mathcalls-narrow.h:
+
+/usr/local/cuda-11.7/include/thrust/system/detail/generic/select_system.h:
+
 /usr/local/cuda-11.7/include/surface_indirect_functions.h:
 
 /usr/include/c++/11/algorithm:
@@ -7063,10 +7182,6 @@ CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/wi
 /usr/include/c++/11/bits/hashtable.h:
 
 /usr/include/c++/11/bits/unordered_map.h:
-
-/usr/local/cuda-11.7/include/thrust/system/detail/generic/temporary_buffer.inl:
-
-../include/cusignal/gpu/demod.h:
 
 /usr/local/cuda-11.7/include/sm_32_atomic_functions.h:
 
@@ -7262,6 +7377,10 @@ CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/wi
 
 ../include/cusignal/gpu/windows.h:
 
+/usr/local/cuda-11.7/include/thrust/system/detail/generic/temporary_buffer.inl:
+
+../include/cusignal/gpu/demod.h:
+
 /usr/local/cuda-11.7/include/thrust/detail/static_assert.h:
 
 /usr/include/c++/11/memory:
@@ -7305,14 +7424,6 @@ CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.o: ../src/gpu/windows/wi
 /usr/local/cuda-11.7/include/thrust/detail/raw_pointer_cast.h:
 
 ../include/cusignal/gpu/filtering.h:
-
-/usr/local/cuda-11.7/include/cufft.h:
-
-/usr/local/cuda-11.7/include/thrust/system/cuda/detail/iter_swap.h:
-
-/usr/include/x86_64-linux-gnu/bits/mathcalls-narrow.h:
-
-/usr/local/cuda-11.7/include/thrust/system/detail/generic/select_system.h:
 
 ../src/gpu/peak_finding/peak_finding.cu:
 

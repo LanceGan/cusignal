@@ -52,6 +52,9 @@ cusignal::core::HostArray<float> general_cosine(int M, const std::vector<float>&
     if (M < 0) {
         throw std::invalid_argument("general_cosine requires M >= 0");
     }
+    if (a.size() > 16) {
+        throw std::invalid_argument("general_cosine supports at most 16 coefficients in the current implementation");
+    }
     std::vector<float> out(static_cast<size_t>(M), 0.0f);
     if (M == 0) {
         return to_host_array_1d(out);
@@ -90,6 +93,9 @@ cusignal::core::HostArray<float> taylor(int M, int nbar, float sll, bool sym) {
     if (nbar < 1) {
         throw std::invalid_argument("taylor requires nbar >= 1");
     }
+    if (!(sll > 0.0f)) {
+        throw std::invalid_argument("taylor requires sll > 0");
+    }
     std::vector<float> a(static_cast<size_t>(nbar), 0.0f);
     a[0] = 1.0f;
     const float B = std::pow(10.0f, sll / 20.0f);
@@ -112,6 +118,15 @@ cusignal::core::HostArray<float> taylor(int M, int nbar, float sll, bool sym) {
 }
 
 cusignal::core::HostArray<float> general_gaussian(int M, float p, float sig, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("general_gaussian requires M >= 0");
+    }
+    if (!(p > 0.0f)) {
+        throw std::invalid_argument("general_gaussian requires p > 0");
+    }
+    if (!(sig > 0.0f)) {
+        throw std::invalid_argument("general_gaussian requires sig > 0");
+    }
     std::vector<float> out(static_cast<size_t>(M), 0.0f);
     if (M == 0) {
         return to_host_array_1d(out);
@@ -129,6 +144,9 @@ cusignal::core::HostArray<float> general_gaussian(int M, float p, float sig, boo
 }
 
 cusignal::core::HostArray<float> kaiser(int M, float beta, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("kaiser requires M >= 0");
+    }
     std::vector<float> out(static_cast<size_t>(M), 0.0f);
     if (M == 0) {
         return to_host_array_1d(out);
@@ -150,6 +168,9 @@ cusignal::core::HostArray<float> kaiser(int M, float beta, bool sym) {
 }
 
 cusignal::core::HostArray<float> parzen(int M, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("parzen requires M >= 0");
+    }
     std::vector<float> out(static_cast<size_t>(M), 0.0f);
     if (M == 0) {
         return to_host_array_1d(out);
@@ -173,6 +194,9 @@ cusignal::core::HostArray<float> parzen(int M, bool sym) {
 }
 
 cusignal::core::HostArray<float> triang(int M, bool sym) {
+    if (M < 0) {
+        throw std::invalid_argument("triang requires M >= 0");
+    }
     std::vector<float> out(static_cast<size_t>(M));
     for (int i = 0; i < M; ++i) {
         out[static_cast<size_t>(i)] = window_value("triang", i, M, sym);

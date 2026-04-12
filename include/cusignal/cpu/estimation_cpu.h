@@ -11,12 +11,16 @@ public:
     int dim_x;
     int dim_z;
     int dim_u;
-    int points;
+    int points;  // `points == 1` 时优先采用单目标紧凑 shape
 
+    // 单目标: x[dim_x], P/Q/F[dim_x, dim_x], B[dim_x, dim_u],
+    // H[dim_z, dim_x], R[dim_z, dim_z], z[dim_z]
+    // 批处理: [points, ...] 展平存储
     cusignal::core::HostArray<float> x;
     cusignal::core::HostArray<float> P;
     cusignal::core::HostArray<float> Q;
     cusignal::core::HostArray<float> F;
+    cusignal::core::HostArray<float> B;
     cusignal::core::HostArray<float> H;
     cusignal::core::HostArray<float> R;
     cusignal::core::HostArray<float> z;
@@ -39,4 +43,3 @@ public:
 }  // namespace estimation
 }  // namespace cpu
 }  // namespace cusignal
-

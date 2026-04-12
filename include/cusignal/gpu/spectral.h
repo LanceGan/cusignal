@@ -3,16 +3,21 @@
 #include <thrust/complex.h>
 #include <tuple>
 #include <string>
+#include <variant>
 
 namespace cusignal {
 namespace gpu {
 namespace spectral {
 
+using SpectrogramData = std::variant<
+    cusignal::core::DeviceArray<float>,
+    cusignal::core::DeviceArray<thrust::complex<float>>>;
+
 // 1. spectrogram (时频分析 / 声谱图)
 std::tuple<
     cusignal::core::DeviceArray<float>, // freqs
     cusignal::core::DeviceArray<float>, // time
-    cusignal::core::DeviceArray<float>  // Sxx (实数功率谱)
+    SpectrogramData
 >
 spectrogram(
     const cusignal::core::DeviceArray<float>& x,
@@ -40,7 +45,7 @@ stft(
     int nperseg = 256,
     int noverlap = -1,
     int nfft = -1,
-    bool detrend = false,
+    const std::string& detrend = "false",
     bool return_onesided = true,
     const std::string& boundary = "zeros",
     bool padded = true,

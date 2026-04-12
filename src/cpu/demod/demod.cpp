@@ -25,8 +25,8 @@ cusignal::core::HostArray<float> fm_demod(
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D fm_demod is supported.");
     }
-    if (x.size() < 2) {
-        throw std::invalid_argument("fm_demod requires at least 2 samples.");
+    if (x.size() <= 1) {
+        return to_host_array_1d(std::vector<float>{});
     }
     std::vector<float> out(x.size() - 1, 0.0f);
     for (size_t i = 0; i + 1 < x.size(); ++i) {

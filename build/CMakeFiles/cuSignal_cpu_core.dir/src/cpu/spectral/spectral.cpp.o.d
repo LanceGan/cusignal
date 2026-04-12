@@ -176,7 +176,10 @@ CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o: \
  /usr/include/c++/10/bits/sstream.tcc /usr/include/c++/10/tuple \
  /usr/include/c++/10/utility /usr/include/c++/10/bits/stl_relops.h \
  /usr/include/c++/10/array /usr/include/c++/10/bits/uses_allocator.h \
- /usr/include/c++/10/bits/invoke.h \
+ /usr/include/c++/10/bits/invoke.h /usr/include/c++/10/variant \
+ /usr/include/c++/10/bits/enable_special_members.h \
+ /usr/include/c++/10/ext/aligned_buffer.h \
+ /usr/include/c++/10/bits/parse_numbers.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/host_array.h \
  /usr/include/c++/10/numeric /usr/include/c++/10/bits/stl_numeric.h \
  /usr/include/c++/10/pstl/glue_numeric_defs.h \
@@ -193,11 +196,8 @@ CMakeFiles/cuSignal_cpu_core.dir/src/cpu/spectral/spectral.cpp.o: \
  /usr/include/c++/10/pstl/glue_algorithm_defs.h \
  /usr/include/c++/10/functional /usr/include/c++/10/bits/refwrap.h \
  /usr/include/c++/10/bits/std_function.h \
- /usr/include/c++/10/unordered_map \
- /usr/include/c++/10/ext/aligned_buffer.h \
- /usr/include/c++/10/bits/hashtable.h \
+ /usr/include/c++/10/unordered_map /usr/include/c++/10/bits/hashtable.h \
  /usr/include/c++/10/bits/hashtable_policy.h \
- /usr/include/c++/10/bits/enable_special_members.h \
  /usr/include/c++/10/bits/node_handle.h /usr/include/c++/10/optional \
  /usr/include/c++/10/bits/unordered_map.h \
  /usr/include/c++/10/bits/erase_if.h

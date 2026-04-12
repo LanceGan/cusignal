@@ -1,5 +1,6 @@
 #include "cusignal/gpu/bsplines.h"
 #include <cmath>
+#include <stdexcept>
 
 namespace cusignal {
 namespace gpu {
@@ -85,6 +86,9 @@ __global__ void gauss_spline_kernel(float* out, const float* x, int N, int n) {
 }
 
 cusignal::core::DeviceArray<float> gauss_spline(const cusignal::core::DeviceArray<float>& x, int n) {
+    if (n < 0) {
+        throw std::invalid_argument("gauss_spline requires n >= 0");
+    }
     int N = x.size();
     cusignal::core::DeviceArray<float> out(x.shape());
     

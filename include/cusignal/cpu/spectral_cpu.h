@@ -3,6 +3,7 @@
 #include <complex>
 #include <string>
 #include <tuple>
+#include <variant>
 
 #include "cusignal/core/host_array.h"
 
@@ -10,10 +11,14 @@ namespace cusignal {
 namespace cpu {
 namespace spectral {
 
+using SpectrogramData = std::variant<
+    cusignal::core::HostArray<float>,
+    cusignal::core::HostArray<std::complex<float>>>;
+
 std::tuple<
     cusignal::core::HostArray<float>,
     cusignal::core::HostArray<float>,
-    cusignal::core::HostArray<float>>
+    SpectrogramData>
 spectrogram(
     const cusignal::core::HostArray<float>& x,
     float fs = 1.0f,
@@ -38,7 +43,7 @@ stft(
     int nperseg = 256,
     int noverlap = -1,
     int nfft = -1,
-    bool detrend = false,
+    const std::string& detrend = "false",
     bool return_onesided = true,
     const std::string& boundary = "zeros",
     bool padded = true,

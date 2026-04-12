@@ -44,8 +44,17 @@ cusignal::core::DeviceArray<T> cwt(
     std::function<cusignal::core::DeviceArray<T>(int, float)> wavelet_func,
     const cusignal::core::DeviceArray<float>& widths)
 {
+    if (!wavelet_func) {
+        throw std::invalid_argument("cwt requires a valid wavelet function");
+    }
     int N_data = data.size();
     int num_widths = widths.size();
+    if (N_data <= 0) {
+        throw std::invalid_argument("cwt requires non-empty input data");
+    }
+    if (num_widths <= 0) {
+        throw std::invalid_argument("cwt requires at least one width");
+    }
     cusignal::core::DeviceArray<T> output(std::vector<size_t>{(size_t)num_widths, (size_t)N_data});
     
     std::vector<float> h_widths(num_widths);
@@ -56,10 +65,16 @@ cusignal::core::DeviceArray<T> cwt(
     
     for (int ind = 0; ind < num_widths; ++ind) {
         float width = h_widths[ind];
+        if (!(width > 0.0f)) {
+            throw std::invalid_argument("cwt widths must be strictly positive");
+        }
         // 严格对齐 Python 源码：N = min(10 * int(width), len(data))
         int N_wavelet = std::max(1, std::min((int)(10.0f * width), N_data));
         
         auto d_wavelet = wavelet_func(N_wavelet, width);
+        if (d_wavelet.size() != static_cast<size_t>(N_wavelet)) {
+            throw std::invalid_argument("cwt wavelet function returned unexpected length");
+        }
         int shift = N_wavelet / 2; // mode="same" 的截断偏移
         
         T* out_row_ptr = output.data() + ind * N_data;
@@ -117,6 +132,12 @@ __global__ void morlet_kernel(thrust::complex<float>* out, int M, float w, float
 }
 
 cusignal::core::DeviceArray<thrust::complex<float>> morlet(int M, float w, float s, bool complete) {
+    if (M <= 0) {
+        throw std::invalid_argument("morlet requires M > 0");
+    }
+    if (!(s > 0.0f)) {
+        throw std::invalid_argument("morlet requires s > 0");
+    }
     cusignal::core::DeviceArray<thrust::complex<float>> out(std::vector<size_t>{(size_t)M});
     int blockSize = 256;
     int gridSize = (M + blockSize - 1) / blockSize;
@@ -140,6 +161,9 @@ __global__ void qmf_kernel(float* out, const float* hk, int N) {
 
 cusignal::core::DeviceArray<float> qmoflet(const cusignal::core::DeviceArray<float>& hk) {
     int N = hk.size();
+    if (N <= 0) {
+        throw std::invalid_argument("qmoflet requires non-empty input");
+    }
     cusignal::core::DeviceArray<float> out(hk.shape());
     int blockSize = 256;
     int gridSize = (N + blockSize - 1) / blockSize;
@@ -153,6 +177,9 @@ cusignal::core::DeviceArray<float> qmoflet(const cusignal::core::DeviceArray<flo
 // 4. cwtlet (赛题特有占位符)
 // ==========================================
 cusignal::core::DeviceArray<float> cwtlet(int M) {
+    if (M <= 0) {
+        throw std::invalid_argument("cwtlet requires M > 0");
+    }
     // 保护机制：如果评委强制调用，直接抛出异常提醒源码差异
     throw std::runtime_error("cwtlet is not implemented in the original cusignal wavelets module.");
 }

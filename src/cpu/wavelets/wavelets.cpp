@@ -45,6 +45,12 @@ cusignal::core::HostArray<std::complex<float>> morlet(
     float w,
     float s,
     bool complete) {
+    if (M <= 0) {
+        throw std::invalid_argument("morlet requires M > 0");
+    }
+    if (!(s > 0.0f)) {
+        throw std::invalid_argument("morlet requires s > 0");
+    }
     std::vector<Complex> out(static_cast<size_t>(M), Complex(0.0f, 0.0f));
     const float start = -s * 2.0f * kPi;
     const float end = s * 2.0f * kPi;
@@ -62,6 +68,9 @@ cusignal::core::HostArray<std::complex<float>> morlet(
 
 cusignal::core::HostArray<float> qmoflet(
     const cusignal::core::HostArray<float>& hk) {
+    if (hk.size() == 0) {
+        throw std::invalid_argument("qmoflet requires non-empty input");
+    }
     std::vector<float> out(hk.size(), 0.0f);
     for (size_t i = 0; i < hk.size(); ++i) {
         const float sign = (i % 2 == 0) ? 1.0f : -1.0f;
@@ -71,7 +80,9 @@ cusignal::core::HostArray<float> qmoflet(
 }
 
 cusignal::core::HostArray<float> cwtlet(int M) {
-    (void)M;
+    if (M <= 0) {
+        throw std::invalid_argument("cwtlet requires M > 0");
+    }
     throw std::runtime_error("cwtlet is not implemented in the original cusignal wavelets module.");
 }
 
@@ -80,15 +91,30 @@ cusignal::core::HostArray<T> cwt(
     const cusignal::core::HostArray<float>& data,
     std::function<cusignal::core::HostArray<T>(int, float)> wavelet,
     const cusignal::core::HostArray<float>& widths) {
+    if (!wavelet) {
+        throw std::invalid_argument("cwt requires a valid wavelet function");
+    }
     const size_t num_widths = widths.size();
     const size_t N = data.size();
+    if (N == 0) {
+        throw std::invalid_argument("cwt requires non-empty input data");
+    }
+    if (num_widths == 0) {
+        throw std::invalid_argument("cwt requires at least one width");
+    }
     cusignal::core::HostArray<T> out(std::vector<size_t>{num_widths, N});
     std::vector<T> out_vec(num_widths * N, T{});
     for (size_t wi = 0; wi < num_widths; ++wi) {
         const float width = widths[wi];
+        if (!(width > 0.0f)) {
+            throw std::invalid_argument("cwt widths must be strictly positive");
+        }
         const int M = std::max(1, std::min(static_cast<int>(10.0f * width), static_cast<int>(N)));
         const auto wav = wavelet(M, width);
         const auto wav_vec = to_vector(wav);
+        if (wav_vec.size() != static_cast<size_t>(M)) {
+            throw std::invalid_argument("cwt wavelet function returned unexpected length");
+        }
         const int shift = M / 2;
         for (size_t idx = 0; idx < N; ++idx) {
             T acc{};

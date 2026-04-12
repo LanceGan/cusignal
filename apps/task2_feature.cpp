@@ -190,6 +190,7 @@ int main() {
     for (int i = 0; i < numtaps; ++i) {
         taps_host[i] *= win_host[i];
     }
+    
     auto taps = to_device_1d(taps_host);
     auto filtered_signal = cusignal::gpu::filtering::firfilter(taps, rx_signal);
     auto t2 = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tic).count();
@@ -209,8 +210,9 @@ int main() {
 
     std::cout << "[4/6] 正在提取多域联合特征..." << std::endl;
     tic = std::chrono::steady_clock::now();
-    auto [freqs, stft_times, Sxx] = cusignal::gpu::spectral::spectrogram(
+    auto [freqs, stft_times, Sxx_variant] = cusignal::gpu::spectral::spectrogram(
         smoothed_signal, fs, "hann", 128, 64, 128, "constant", true, "density", -1, "psd");
+    auto& Sxx = std::get<cusignal::core::DeviceArray<float>>(Sxx_variant);
 
     auto analytic_signal = cusignal::gpu::filtering::hilbert(smoothed_signal);
     auto demod_signal = cusignal::gpu::demod::fm_demod(analytic_signal);
@@ -269,7 +271,7 @@ int main() {
     cudaMemcpy(kf.R.data(), h_R.data(), sizeof(float), cudaMemcpyHostToDevice);
     cudaMemcpy(kf.Q.data(), h_Q.data(), sizeof(float), cudaMemcpyHostToDevice);
 
-    cusignal::core::DeviceArray<float> measurement(std::vector<size_t>{1, 1, 1});
+    cusignal::core::DeviceArray<float> measurement(std::vector<size_t>{1});
     std::vector<float> estimated_freq_host(clean_demod_host.size(), 0.0f);
     for (size_t k = 0; k < clean_demod_host.size(); ++k) {
         kf.predict();

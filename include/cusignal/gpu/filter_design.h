@@ -18,6 +18,26 @@ cusignal::core::DeviceArray<float> firwin(
     float nyq = -1.0f,                    // 对应 Python 的 nyq=None
     float fs = -1.0f);                    // 对应 Python 的 fs=None
 
+cusignal::core::DeviceArray<float> firwin(
+    int numtaps,
+    const std::vector<float>& cutoff,
+    float width,
+    const std::string& window,
+    const std::string& pass_zero,
+    bool scale = true,
+    float nyq = -1.0f,
+    float fs = -1.0f);
+
+cusignal::core::DeviceArray<float> firwin(
+    int numtaps,
+    const std::vector<float>& cutoff,
+    float width,
+    const std::string& window,
+    const char* pass_zero,
+    bool scale = true,
+    float nyq = -1.0f,
+    float fs = -1.0f);
+
 // 2. firwin (单截止频率标量版)
 cusignal::core::DeviceArray<float> firwin(
     int numtaps, 
@@ -25,6 +45,26 @@ cusignal::core::DeviceArray<float> firwin(
     float width = -1.0f,
     const std::string& window = "hamming", 
     bool pass_zero = true,
+    bool scale = true,
+    float nyq = -1.0f,
+    float fs = -1.0f);
+
+cusignal::core::DeviceArray<float> firwin(
+    int numtaps,
+    float cutoff,
+    float width,
+    const std::string& window,
+    const std::string& pass_zero,
+    bool scale = true,
+    float nyq = -1.0f,
+    float fs = -1.0f);
+
+cusignal::core::DeviceArray<float> firwin(
+    int numtaps,
+    float cutoff,
+    float width,
+    const std::string& window,
+    const char* pass_zero,
     bool scale = true,
     float nyq = -1.0f,
     float fs = -1.0f);

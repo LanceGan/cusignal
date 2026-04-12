@@ -313,12 +313,15 @@ CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.o: ../apps/task2_fea
   ../include/cusignal/cpu/filtering_cpu.h \
   ../include/cusignal/cpu/peak_finding_cpu.h \
   ../include/cusignal/cpu/spectral_cpu.h \
+  /usr/include/c++/10/variant \
   ../include/cusignal/cpu/waveforms_cpu.h \
   ../include/cusignal/cpu/wavelets_cpu.h \
   ../include/cusignal/cpu/windows_cpu.h
 
 
 ../include/cusignal/cpu/waveforms_cpu.h:
+
+/usr/include/c++/10/variant:
 
 ../include/cusignal/cpu/spectral_cpu.h:
 
