@@ -1,6 +1,6 @@
 #pragma once
+#include "cusignal/core/complex.h"
 #include "cusignal/core/device_array.h"
-#include <thrust/complex.h>
 #include <functional>
 
 namespace cusignal {
@@ -17,7 +17,7 @@ cusignal::core::DeviceArray<T> cwt(
 
 // 2. morlet (复 Morlet 小波)
 // 100% 对齐 cusignal.morlet(M, w=5.0, s=1.0, complete=True)
-cusignal::core::DeviceArray<thrust::complex<float>> morlet(
+cusignal::core::DeviceArray<cusignal::core::Complex64> morlet(
     int M, float w = 5.0f, float s = 1.0f, bool complete = true);
 
 // 3. qmoflet (正交镜像滤波器)

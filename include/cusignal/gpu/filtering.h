@@ -1,6 +1,7 @@
 #pragma once
 #include "cusignal/core/device_array.h"
-#include <thrust/complex.h>
+#include "cusignal/core/complex.h"
+#include <string>
 #include <utility> // 用于 std::pair
 
 namespace cusignal {
@@ -18,6 +19,11 @@ cusignal::core::DeviceArray<float> firfilter(
     const cusignal::core::DeviceArray<float>& x,
     int axis = -1);
 
+cusignal::core::DeviceArray<float> firfilter2(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& x,
+    int axis = -1);
+
 // 版本 B：带 zi 状态 (返回 pair <out, zf>)
 std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>> firfilter(
     const cusignal::core::DeviceArray<float>& b,
@@ -25,26 +31,35 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     const cusignal::core::DeviceArray<float>& zi,
     int axis = -1);
 
+cusignal::core::DeviceArray<float> lfilter_zi(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& a);
+
 // ==========================================
 // 2. hilbert (希尔伯特变换)
 // 100% 对齐 cusignal: hilbert(x, N=None, axis=-1)
 // ==========================================
-cusignal::core::DeviceArray<thrust::complex<float>> hilbert(
+cusignal::core::DeviceArray<cusignal::core::Complex64> hilbert(
     const cusignal::core::DeviceArray<float>& x,
     int N = -1, // 使用 -1 代替 Python 中的 None
     int axis = -1);
+
+cusignal::core::DeviceArray<cusignal::core::Complex64> hilbert2(
+    const cusignal::core::DeviceArray<float>& x,
+    int N0 = -1,
+    int N1 = -1);
 
 // ------------------------------------------
 // 3. freq_shift (频率移位)
 // 100% 对齐 cusignal: freq_shift(x, freq, fs)
 // ------------------------------------------
-cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
+cusignal::core::DeviceArray<cusignal::core::Complex64> freq_shift(
     const cusignal::core::DeviceArray<float>& x,
     float freq,
     float fs);
 
-cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
-    const cusignal::core::DeviceArray<thrust::complex<float>>& x,
+cusignal::core::DeviceArray<cusignal::core::Complex64> freq_shift(
+    const cusignal::core::DeviceArray<cusignal::core::Complex64>& x,
     float freq,
     float fs);
 
@@ -91,6 +106,32 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     int axis = 0,
     const std::string& window = "",
     const std::string& domain = "time");
+
+cusignal::core::DeviceArray<float> upfirdn(
+    const cusignal::core::DeviceArray<float>& h,
+    const cusignal::core::DeviceArray<float>& x,
+    int up = 1,
+    int down = 1,
+    int axis = -1,
+    const std::string& mode = "constant",
+    float cval = 0.0f);
+
+cusignal::core::DeviceArray<float> resample_poly(
+    const cusignal::core::DeviceArray<float>& x,
+    int up,
+    int down,
+    int axis = 0,
+    const std::string& window = "kaiser:5.0",
+    const std::string& padtype = "constant",
+    float cval = 0.0f);
+
+cusignal::core::DeviceArray<float> decimate(
+    const cusignal::core::DeviceArray<float>& x,
+    int q,
+    int n = -1,
+    const std::string& ftype = "iir",
+    int axis = -1,
+    bool zero_phase = true);
 
 } // namespace filtering
 } // namespace gpu

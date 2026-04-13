@@ -1,5 +1,7 @@
 #include "cusignal/gpu/spectral.h"
+#include "cusignal/cpu/spectral_cpu.h"
 #include "cusignal/gpu/windows.h"
+#include "cusignal/core/host_array.h"
 #include <cufft.h>
 #include <cmath>
 #include <complex>
@@ -7,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <stdexcept>
+#include <variant>
 
 namespace cusignal {
 namespace gpu {
@@ -15,12 +18,52 @@ namespace spectral {
 namespace {
 
 using HostComplex = std::complex<float>;
+using GpuComplex = cusignal::core::Complex64;
 
 enum class DetrendMode {
     None,
     Constant,
     Linear,
 };
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array(const cusignal::core::DeviceArray<T>& input)
+{
+    cusignal::core::HostArray<T> out(input.shape());
+    std::vector<T> host(input.size());
+    input.to_host(host);
+    out.from_host(host);
+    return out;
+}
+
+template <typename T>
+cusignal::core::DeviceArray<T> to_device_array(const cusignal::core::HostArray<T>& input)
+{
+    cusignal::core::DeviceArray<T> out(input.shape());
+    std::vector<T> host;
+    input.to_host(host);
+    out.to_device(host);
+    return out;
+}
+
+cusignal::gpu::spectral::SpectrogramData to_device_spectrogram_data(
+    const cusignal::cpu::spectral::SpectrogramData& input)
+{
+    if (std::holds_alternative<cusignal::core::HostArray<float>>(input)) {
+        return cusignal::gpu::spectral::SpectrogramData{
+            to_device_array(std::get<cusignal::core::HostArray<float>>(input))};
+    }
+    const auto& host_complex = std::get<cusignal::core::HostArray<std::complex<float>>>(input);
+    std::vector<std::complex<float>> host_values;
+    host_complex.to_host(host_values);
+    std::vector<GpuComplex> device_values(host_values.size());
+    for (size_t i = 0; i < host_values.size(); ++i) {
+        device_values[i] = GpuComplex(host_values[i].real(), host_values[i].imag());
+    }
+    cusignal::core::DeviceArray<GpuComplex> out(host_complex.shape());
+    out.to_device(device_values);
+    return cusignal::gpu::spectral::SpectrogramData{std::move(out)};
+}
 
 cusignal::core::DeviceArray<float> get_window_array(const std::string& window, int M);
 
@@ -79,13 +122,13 @@ std::vector<float> unwrap_phase_rows(
 }
 
 cusignal::gpu::spectral::SpectrogramData spectrogram_mode_from_stft_host(
-    const cusignal::core::DeviceArray<thrust::complex<float>>& zxx,
+    const cusignal::core::DeviceArray<GpuComplex>& zxx,
     const std::string& mode)
 {
     const auto shape = zxx.shape();
     const size_t rows = shape[0];
     const size_t cols = shape[1];
-    std::vector<thrust::complex<float>> zxx_host(zxx.size());
+    std::vector<GpuComplex> zxx_host(zxx.size());
     zxx.to_host(zxx_host);
     std::vector<float> out(zxx_host.size(), 0.0f);
     for (size_t i = 0; i < zxx_host.size(); ++i) {
@@ -416,12 +459,12 @@ cusignal::core::DeviceArray<float> get_window_array(const std::string& window, i
 } // namespace
 
 // 公共 Kernel：计算 PSD 功率缩放 (用于 spectrogram)
-__global__ void psd_scale_kernel(float* out_psd, const thrust::complex<float>* in_fft, int num_segments, int num_freqs, float scale_factor, bool onesided, int nfft) {
+__global__ void psd_scale_kernel(float* out_psd, const GpuComplex* in_fft, int num_segments, int num_freqs, float scale_factor, bool onesided, int nfft) {
     int freq_idx = blockIdx.x * blockDim.x + threadIdx.x;
     int seg_idx = blockIdx.y * blockDim.y + threadIdx.y;
     if (seg_idx < num_segments && freq_idx < num_freqs) {
         int flat_idx = seg_idx * num_freqs + freq_idx;
-        thrust::complex<float> val = in_fft[flat_idx];
+        GpuComplex val = in_fft[flat_idx];
         float power = val.real() * val.real() + val.imag() * val.imag();
         power *= scale_factor;
         if (onesided && freq_idx > 0 && !(nfft % 2 == 0 && freq_idx == num_freqs - 1)) {
@@ -432,19 +475,19 @@ __global__ void psd_scale_kernel(float* out_psd, const thrust::complex<float>* i
 }
 
 // 公共 Kernel：CSD 复数交叉乘积与平均 (用于 csd)
-__global__ void csd_cross_average_kernel(thrust::complex<float>* Pxy, const thrust::complex<float>* Zxx_x, const thrust::complex<float>* Zxx_y, int num_freqs, int num_segments, float scale_factor) {
+__global__ void csd_cross_average_kernel(GpuComplex* Pxy, const GpuComplex* Zxx_x, const GpuComplex* Zxx_y, int num_freqs, int num_segments, float scale_factor) {
     int freq_idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (freq_idx < num_freqs) {
         float sum_r = 0.0f, sum_i = 0.0f;
         for (int i = 0; i < num_segments; ++i) {
-            thrust::complex<float> x_val = Zxx_x[i * num_freqs + freq_idx];
-            thrust::complex<float> y_val = Zxx_y[i * num_freqs + freq_idx];
+            GpuComplex x_val = Zxx_x[i * num_freqs + freq_idx];
+            GpuComplex y_val = Zxx_y[i * num_freqs + freq_idx];
             // 计算 cross spectrum: x * conj(y)
             float r = x_val.real() * y_val.real() + x_val.imag() * y_val.imag();
             float i_val = x_val.imag() * y_val.real() - x_val.real() * y_val.imag();
             sum_r += r; sum_i += i_val;
         }
-        Pxy[freq_idx] = thrust::complex<float>(
+        Pxy[freq_idx] = GpuComplex(
             (sum_r / num_segments) * scale_factor, 
             (sum_i / num_segments) * scale_factor
         );
@@ -478,8 +521,8 @@ __global__ void transpose_psd_kernel(float* out, const float* in, int num_segmen
 }
 
 __global__ void transpose_complex_kernel(
-    thrust::complex<float>* out,
-    const thrust::complex<float>* in,
+    GpuComplex* out,
+    const GpuComplex* in,
     int num_segments,
     int num_freqs)
 {
@@ -495,6 +538,15 @@ __global__ void transpose_complex_kernel(
 // ==========================================
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::gpu::spectral::SpectrogramData>
 spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& mode) {
+    if (x.shape().size() == 2 || mode == "phase") {
+        auto host_x = to_host_array(x);
+        auto [host_freqs, host_times, host_data] = cusignal::cpu::spectral::spectrogram(
+            host_x, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, axis, mode);
+        return std::make_tuple(
+            to_device_array(host_freqs),
+            to_device_array(host_times),
+            to_device_spectrogram_data(host_data));
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D spectrogram is supported.");
     }
@@ -582,7 +634,7 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
         detrend_mode);
     batched_segments.to_device(host_segments);
 
-    cusignal::core::DeviceArray<thrust::complex<float>> fft_out(
+    cusignal::core::DeviceArray<GpuComplex> fft_out(
         std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(resolved_nfft / 2 + 1)});
 
     cufftHandle plan;
@@ -632,8 +684,25 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
 // ==========================================
 // 函数 2: stft
 // ==========================================
-std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<thrust::complex<float>>>
+std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<GpuComplex>>
 stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& boundary, bool padded, int axis) {
+    if (x.shape().size() == 2) {
+        auto host_x = to_host_array(x);
+        auto [host_freqs, host_times, host_zxx] = cusignal::cpu::spectral::stft(
+            host_x, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, boundary, padded, axis);
+        std::vector<std::complex<float>> host_complex;
+        host_zxx.to_host(host_complex);
+        std::vector<GpuComplex> device_complex(host_complex.size());
+        for (size_t i = 0; i < host_complex.size(); ++i) {
+            device_complex[i] = GpuComplex(host_complex[i].real(), host_complex[i].imag());
+        }
+        cusignal::core::DeviceArray<GpuComplex> zxx(host_zxx.shape());
+        zxx.to_device(device_complex);
+        return std::make_tuple(
+            to_device_array(host_freqs),
+            to_device_array(host_times),
+            std::move(zxx));
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D stft is supported.");
     }
@@ -688,7 +757,7 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
         t.data(), num_segments, nstep, resolved_nperseg, fs);
 
     if (return_onesided) {
-        cusignal::core::DeviceArray<thrust::complex<float>> fft_segment_major(
+        cusignal::core::DeviceArray<GpuComplex> fft_segment_major(
             std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(num_freqs)});
         cufftHandle plan;
         int rank = 1;
@@ -700,7 +769,7 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
         cudaDeviceSynchronize();
         cufftDestroy(plan);
 
-        cusignal::core::DeviceArray<thrust::complex<float>> Zxx(
+        cusignal::core::DeviceArray<GpuComplex> Zxx(
             std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
         dim3 block_transpose(32, 8);
         dim3 grid_transpose((num_freqs + block_transpose.x - 1) / block_transpose.x,
@@ -713,7 +782,7 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
 
     std::vector<float> host_segments;
     batched_segments.to_host(host_segments);
-    std::vector<thrust::complex<float>> host_zxx(static_cast<size_t>(num_freqs * num_segments));
+    std::vector<GpuComplex> host_zxx(static_cast<size_t>(num_freqs * num_segments));
     for (int seg = 0; seg < num_segments; ++seg) {
         std::vector<HostComplex> segment(static_cast<size_t>(resolved_nfft), HostComplex(0.0f, 0.0f));
         for (int i = 0; i < resolved_nfft; ++i) {
@@ -722,10 +791,10 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
         const auto fft = dft_complex_host(segment, resolved_nfft, false);
         for (int f = 0; f < num_freqs; ++f) {
             host_zxx[static_cast<size_t>(f * num_segments + seg)] =
-                thrust::complex<float>(fft[static_cast<size_t>(f)].real(), fft[static_cast<size_t>(f)].imag());
+                GpuComplex(fft[static_cast<size_t>(f)].real(), fft[static_cast<size_t>(f)].imag());
         }
     }
-    cusignal::core::DeviceArray<thrust::complex<float>> Zxx(
+    cusignal::core::DeviceArray<GpuComplex> Zxx(
         std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
     Zxx.to_device(host_zxx);
     return std::make_tuple(std::move(freqs), std::move(t), std::move(Zxx));
@@ -734,88 +803,21 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
 // ==========================================
 // 函数 3: csd
 // ==========================================
-std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<thrust::complex<float>>>
+std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<GpuComplex>>
 csd(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArray<float>& y, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& average) {
-    if (average != "mean" && average != "median") {
-        throw std::invalid_argument("Only average='mean' and average='median' are supported.");
+    auto host_x = to_host_array(x);
+    auto host_y = to_host_array(y);
+    auto [host_freqs, host_pxy] = cusignal::cpu::spectral::csd(
+        host_x, host_y, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, axis, average);
+    std::vector<std::complex<float>> host_complex;
+    host_pxy.to_host(host_complex);
+    std::vector<GpuComplex> device_complex(host_complex.size());
+    for (size_t i = 0; i < host_complex.size(); ++i) {
+        device_complex[i] = GpuComplex(host_complex[i].real(), host_complex[i].imag());
     }
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D csd is supported.");
-    }
-    if (!(fs > 0.0f)) {
-        throw std::invalid_argument("csd: fs must be > 0.");
-    }
-    (void)parse_detrend_mode(detrend, "csd");
-    const int resolved_nperseg = (nperseg > 0) ? nperseg : 256;
-    const int resolved_nfft = (nfft > 0) ? nfft : resolved_nperseg;
-    std::vector<float> host_win;
-    fill_window_host(window, resolved_nperseg, host_win);
-    const float win_energy = compute_window_energy(host_win);
-    const float win_sum_sq = compute_window_sum_squared(host_win);
-    if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
-        throw std::invalid_argument("csd invalid window statistics");
-    }
-
-    auto [freqs, t_x, Zxx_x] = stft(x, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, "zeros", true, axis);
-    auto [_, t_y, Zxx_y] = stft(y, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, "zeros", true, axis);
-    (void)t_y;
-
-    int num_freqs = static_cast<int>(freqs.size());
-    int num_segments = static_cast<int>(t_x.size());
-    cusignal::core::DeviceArray<thrust::complex<float>> Pxy(std::vector<size_t>{(size_t)num_freqs});
-    float scale_factor = 1.0f / (fs * win_energy);
-    if (scaling == "spectrum") {
-        scale_factor = 1.0f / win_sum_sq;
-    } else if (scaling != "density") {
-        throw std::invalid_argument("csd scaling must be 'density' or 'spectrum'");
-    }
-    if (average == "mean") {
-        int blockSize = 256;
-        int gridSize = (num_freqs + blockSize - 1) / blockSize;
-        csd_cross_average_kernel<<<gridSize, blockSize>>>(Pxy.data(), Zxx_x.data(), Zxx_y.data(), num_freqs, num_segments, scale_factor);
-        cudaDeviceSynchronize();
-    } else {
-        std::vector<thrust::complex<float>> host_zxx_x;
-        std::vector<thrust::complex<float>> host_zxx_y;
-        Zxx_x.to_host(host_zxx_x);
-        Zxx_y.to_host(host_zxx_y);
-        std::vector<thrust::complex<float>> host_pxy(static_cast<size_t>(num_freqs));
-        const float med_bias = median_bias(num_segments);
-        for (int f = 0; f < num_freqs; ++f) {
-            std::vector<float> real_parts(static_cast<size_t>(num_segments), 0.0f);
-            std::vector<float> imag_parts(static_cast<size_t>(num_segments), 0.0f);
-            for (int s = 0; s < num_segments; ++s) {
-                const auto x_val = host_zxx_x[static_cast<size_t>(f * num_segments + s)];
-                const auto y_val = host_zxx_y[static_cast<size_t>(f * num_segments + s)];
-                const std::complex<float> cross(
-                    x_val.real() * y_val.real() + x_val.imag() * y_val.imag(),
-                    x_val.imag() * y_val.real() - x_val.real() * y_val.imag());
-                real_parts[static_cast<size_t>(s)] = cross.real();
-                imag_parts[static_cast<size_t>(s)] = cross.imag();
-            }
-            std::complex<float> accum(vector_median(real_parts), vector_median(imag_parts));
-            if (med_bias > 1e-8f) {
-                accum /= med_bias;
-            }
-            accum *= scale_factor;
-            host_pxy[static_cast<size_t>(f)] = thrust::complex<float>(accum.real(), accum.imag());
-        }
-        Pxy.to_device(host_pxy);
-    }
-
-    if (return_onesided) {
-        std::vector<thrust::complex<float>> host_pxy;
-        Pxy.to_host(host_pxy);
-        for (int f = 1; f < num_freqs; ++f) {
-            const bool is_nyquist = (resolved_nfft % 2 == 0) && (f == num_freqs - 1);
-            if (!is_nyquist) {
-                host_pxy[static_cast<size_t>(f)] *= 2.0f;
-            }
-        }
-        Pxy.to_device(host_pxy);
-    }
-
-    return std::make_tuple(std::move(freqs), std::move(Pxy));
+    cusignal::core::DeviceArray<GpuComplex> pxy(host_pxy.shape());
+    pxy.to_device(device_complex);
+    return std::make_tuple(to_device_array(host_freqs), std::move(pxy));
 }
 
 // ==========================================
@@ -843,7 +845,20 @@ __global__ void istft_ola_kernel(float* x_out, float* norm_out, const float* xsu
 }
 
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>>
-istft(const cusignal::core::DeviceArray<thrust::complex<float>>& Zxx, float fs, const std::string& window, int nperseg, int noverlap, int nfft, bool input_onesided, bool boundary, int time_axis, int freq_axis) {
+istft(const cusignal::core::DeviceArray<GpuComplex>& Zxx, float fs, const std::string& window, int nperseg, int noverlap, int nfft, bool input_onesided, bool boundary, int time_axis, int freq_axis) {
+    if (Zxx.shape().size() == 3) {
+        std::vector<GpuComplex> device_values;
+        Zxx.to_host(device_values);
+        std::vector<std::complex<float>> host_values(device_values.size());
+        for (size_t i = 0; i < device_values.size(); ++i) {
+            host_values[i] = std::complex<float>(device_values[i].real(), device_values[i].imag());
+        }
+        cusignal::core::HostArray<std::complex<float>> host_zxx(Zxx.shape());
+        host_zxx.from_host(host_values);
+        auto [host_t, host_x] = cusignal::cpu::spectral::istft(
+            host_zxx, fs, window, nperseg, noverlap, nfft, input_onesided, boundary, time_axis, freq_axis);
+        return std::make_tuple(to_device_array(host_t), to_device_array(host_x));
+    }
     if (Zxx.shape().size() != 2) {
         throw std::invalid_argument("istft: Zxx must be 2D.");
     }
@@ -870,7 +885,7 @@ istft(const cusignal::core::DeviceArray<thrust::complex<float>>& Zxx, float fs, 
     const int nstep = resolved_nperseg - resolved_noverlap;
     const int outputlength = (num_segments - 1) * nstep + resolved_nperseg;
 
-    std::vector<thrust::complex<float>> host_zxx;
+    std::vector<GpuComplex> host_zxx;
     Zxx.to_host(host_zxx);
     std::vector<float> host_win;
     fill_window_host(window, resolved_nperseg, host_win);

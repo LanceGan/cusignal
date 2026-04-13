@@ -1,8 +1,8 @@
 #include "cusignal/gpu/correlate.h"
+#include "cusignal/core/complex.h"
 #include <cufft.h>
 #include <algorithm>
 #include <stdexcept>
-#include <thrust/complex.h>
 #include <utility>
 #include <vector>
 
@@ -11,6 +11,8 @@ namespace gpu {
 namespace correlate {
 
 namespace {
+
+using GpuComplex = cusignal::core::Complex64;
 
 enum class BoundaryMode {
     FILL = 0,
@@ -76,20 +78,20 @@ __device__ int resolve_boundary_index(int idx, int size, BoundaryMode mode)
 }
 
 __global__ void real_to_complex_pad_kernel(
-    thrust::complex<float>* out,
+    GpuComplex* out,
     const float* in,
     int len)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < len) {
-        out[idx] = thrust::complex<float>(in[idx], 0.0f);
+        out[idx] = GpuComplex(in[idx], 0.0f);
     }
 }
 
 __global__ void pointwise_multiply_kernel(
-    thrust::complex<float>* out,
-    const thrust::complex<float>* a,
-    const thrust::complex<float>* b,
+    GpuComplex* out,
+    const GpuComplex* a,
+    const GpuComplex* b,
     int n)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
@@ -98,7 +100,7 @@ __global__ void pointwise_multiply_kernel(
     }
 }
 
-__global__ void normalize_ifft_kernel(thrust::complex<float>* data, int n)
+__global__ void normalize_ifft_kernel(GpuComplex* data, int n)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < n) {
@@ -106,7 +108,7 @@ __global__ void normalize_ifft_kernel(thrust::complex<float>* data, int n)
     }
 }
 
-__global__ void extract_real_kernel(float* out, const thrust::complex<float>* in, int n)
+__global__ void extract_real_kernel(float* out, const GpuComplex* in, int n)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < n) {
@@ -131,11 +133,11 @@ cusignal::core::DeviceArray<float> correlate_fft_full(
     const int full_size = N + M - 1;
     const int nfft = next_power_of_two(full_size);
 
-    cusignal::core::DeviceArray<thrust::complex<float>> a(std::vector<size_t>{static_cast<size_t>(nfft)});
-    cusignal::core::DeviceArray<thrust::complex<float>> b(std::vector<size_t>{static_cast<size_t>(nfft)});
-    cusignal::core::DeviceArray<thrust::complex<float>> c(std::vector<size_t>{static_cast<size_t>(nfft)});
-    cudaMemset(a.data(), 0, static_cast<size_t>(nfft) * sizeof(thrust::complex<float>));
-    cudaMemset(b.data(), 0, static_cast<size_t>(nfft) * sizeof(thrust::complex<float>));
+    cusignal::core::DeviceArray<GpuComplex> a(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cusignal::core::DeviceArray<GpuComplex> b(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cusignal::core::DeviceArray<GpuComplex> c(std::vector<size_t>{static_cast<size_t>(nfft)});
+    cudaMemset(a.data(), 0, static_cast<size_t>(nfft) * sizeof(GpuComplex));
+    cudaMemset(b.data(), 0, static_cast<size_t>(nfft) * sizeof(GpuComplex));
 
     const int block = 256;
     real_to_complex_pad_kernel<<<(N + block - 1) / block, block>>>(a.data(), in1.data(), N);

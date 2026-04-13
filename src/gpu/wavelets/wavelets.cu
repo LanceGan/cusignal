@@ -6,14 +6,16 @@ namespace cusignal {
 namespace gpu {
 namespace wavelets {
 
+using GpuComplex = cusignal::core::Complex64;
+
 template <typename T>
 __device__ inline T wavelet_coeff(T value) {
     return value;
 }
 
 template <>
-__device__ inline thrust::complex<float> wavelet_coeff(thrust::complex<float> value) {
-    return thrust::conj(value);
+__device__ inline GpuComplex wavelet_coeff(GpuComplex value) {
+    return cusignal::core::conj(value);
 }
 
 // ==========================================
@@ -95,22 +97,22 @@ template cusignal::core::DeviceArray<float> cwt<float>(
     std::function<cusignal::core::DeviceArray<float>(int, float)>, 
     const cusignal::core::DeviceArray<float>&);
 
-template cusignal::core::DeviceArray<thrust::complex<float>> cwt<thrust::complex<float>>(
+template cusignal::core::DeviceArray<GpuComplex> cwt<GpuComplex>(
     const cusignal::core::DeviceArray<float>&, 
-    std::function<cusignal::core::DeviceArray<thrust::complex<float>>(int, float)>, 
+    std::function<cusignal::core::DeviceArray<GpuComplex>(int, float)>, 
     const cusignal::core::DeviceArray<float>&);
 
 
 // ==========================================
 // 2. morlet 复小波
 // ==========================================
-__global__ void morlet_kernel(thrust::complex<float>* out, int M, float w, float s, bool complete) {
+__global__ void morlet_kernel(GpuComplex* out, int M, float w, float s, bool complete) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < M) {
         if (M == 1) {
-            thrust::complex<float> temp(1.0f, 0.0f);
+            GpuComplex temp(1.0f, 0.0f);
             if (complete) {
-                temp -= thrust::complex<float>(expf(-0.5f * w * w), 0.0f);
+                temp -= GpuComplex(expf(-0.5f * w * w), 0.0f);
             }
             out[i] = temp * powf(M_PI, -0.25f);
             return;
@@ -121,24 +123,24 @@ __global__ void morlet_kernel(thrust::complex<float>* out, int M, float w, float
         float delta = (end - start) / (float)(M - 1);
         float x = start + delta * i;
 
-        thrust::complex<float> temp(cosf(w * x), sinf(w * x));
+        GpuComplex temp(cosf(w * x), sinf(w * x));
         if (complete) {
-            temp -= thrust::complex<float>(expf(-0.5f * w * w), 0.0f);
+            temp -= GpuComplex(expf(-0.5f * w * w), 0.0f);
         }
         
         float gauss = expf(-0.5f * x * x) * powf(M_PI, -0.25f);
-        out[i] = thrust::complex<float>(temp.real() * gauss, temp.imag() * gauss);
+        out[i] = GpuComplex(temp.real() * gauss, temp.imag() * gauss);
     }
 }
 
-cusignal::core::DeviceArray<thrust::complex<float>> morlet(int M, float w, float s, bool complete) {
+cusignal::core::DeviceArray<GpuComplex> morlet(int M, float w, float s, bool complete) {
     if (M <= 0) {
         throw std::invalid_argument("morlet requires M > 0");
     }
     if (!(s > 0.0f)) {
         throw std::invalid_argument("morlet requires s > 0");
     }
-    cusignal::core::DeviceArray<thrust::complex<float>> out(std::vector<size_t>{(size_t)M});
+    cusignal::core::DeviceArray<GpuComplex> out(std::vector<size_t>{(size_t)M});
     int blockSize = 256;
     int gridSize = (M + blockSize - 1) / blockSize;
     morlet_kernel<<<gridSize, blockSize>>>(out.data(), M, w, s, complete);

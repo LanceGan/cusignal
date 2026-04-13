@@ -276,6 +276,13 @@ CPU 对照版本分别位于：
 - GPU：`include/cusignal/gpu/*.h`
 - CPU：`include/cusignal/cpu/*_cpu.h`
 
+需要特别说明的是，依据比赛方约束，项目 GPU 代码不得依赖 `thrust` 库。针对这一要求，当前工程已完成一轮统一替换：
+
+- 新增自有 GPU 复数类型：`include/cusignal/core/complex.h`
+- GPU 公开接口中的复数类型统一改为 `cusignal::core::Complex64`
+- `peak_finding` 中原先依赖 `thrust::sort` 的排序路径，已改为不依赖 `thrust` 的普通排序实现
+- 当前 `include/`、`src/`、`apps/`、`tests/` 范围内已不再保留 `thrust` 头文件与 `thrust::*` 调用
+
 围绕任务二当前主链路，近期已经完成的关键接口收紧包括：
 
 - `waveforms`
@@ -288,6 +295,13 @@ CPU 对照版本分别位于：
 - `filtering`
   - `resample(window)` 已支持 `hann/hamming/blackman/triang/parzen/bartlett/kaiser:beta`
   - `resample(x, num, t=...)` 时间轴公式已按采样间隔修正
+  - `firfilter / hilbert / detrend / resample` 已支持 2D 输入与 `axis=0/1/-1`
+  - 本轮进一步补齐 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2`
+  - 新增扩展接口均提供 CPU/GPU 双版本声明，GPU 侧优先采用 CPU 语义 fallback 保证结果一致
+  - GPU 二维路径当前优先复用 CPU 对齐语义，保证接口行为与 CPU 对照一致
+- `demod`
+  - `fm_demod` 已支持 2D 复信号输入
+  - 输出在目标轴上执行相位差分，长度随目标轴减少 `1`
 - `correlate`
   - `correlate` 已支持 `method="auto" / "direct" / "fft"`
   - CPU 版本已补齐 FFT 路径，GPU 版本已补齐 cuFFT 路径
@@ -300,6 +314,13 @@ CPU 对照版本分别位于：
   - `csd` 已支持 `average=mean/median`
   - `spectrogram` 已支持 `mode="psd" / "magnitude" / "angle" / "phase" / "complex"`
   - `stft / spectrogram / csd` 已支持 `detrend="constant" / "linear" / "none"` 及常用别名
+  - `spectrogram / stft / csd` 已支持 2D 输入按 `axis` 逐条处理，二维输入输出采用 batch-first 组织
+  - `istft` 已支持 batch-first 3D 频谱输入重构为二维批量时域信号
+  - 最近一轮进一步修复了 `spectrogram(mode="phase")` 与 `csd` 的一致性问题，解决了相位模式不稳定、不同长度输入下 `csd` 不稳定等问题
+  - 当前 GPU 版 `spectrogram(mode="phase")` 与 `csd` 采用 CPU 语义 fallback 以优先保证一致性；该策略会影响这两个扩展接口本身的 GPU 性能，但不影响任务二主程序当前使用的 `spectrogram(mode="psd")` 主链路性能
+- `peak_finding`
+  - `argrelextrema / argrelmin / argrelmax` 已支持 2D 输入与 `axis=0/1/-1`
+  - 二维结果以 `[num_extrema, 2]` 的坐标矩阵返回
 - `estimation`
   - `KalmanFilter` 已按“单目标原接口优先”收紧
   - 紧凑 shape、默认 `B` 路径与异常输入检查已补齐
@@ -380,7 +401,7 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 - 因此，在当前任务二场景下，GPU 版 `KalmanFilter` 的意义主要在于接口一致性、库完备性与后续批处理扩展能力，而不是在该单目标标量场景下追求绝对耗时优势
 - 换言之，任务二中 `KalmanFilter` 出现 “GPU 慢于 CPU” 属于任务规模与执行模式共同决定的正常现象，并不意味着 GPU 算子实现错误
 
-另外，需要说明的是：任务二近期已继续完成 `correlate(method="fft")` 的 CPU FFT 路径与 GPU cuFFT 路径，补齐了 `correlate2d` 的 `fill / symm / wrap` 边界模式，并完成 `spectrogram` 的 `magnitude / angle / phase / complex` 模式收紧。上表中的历史误差数据主要用于展示已有对比结果；最终提交时应以用户环境下重新运行得到的最新对比报告为准。
+另外，需要说明的是：任务二近期已继续完成 `correlate(method="fft")` 的 CPU FFT 路径与 GPU cuFFT 路径，补齐了 `correlate2d` 的 `fill / symm / wrap` 边界模式，并完成 `spectrogram` 的 `magnitude / angle / phase / complex` 模式收紧。本轮还进一步补齐了 `filtering / demod / spectral / peak_finding` 的 2D/axis 支持，并补齐 `filtering` 中 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2` 等任务二相关扩展接口。上表中的历史误差数据主要用于展示已有对比结果；最终提交时应以用户环境下重新运行得到的最新对比报告为准。
 
 因此，任务二当前状态可以总结为：
 
@@ -414,16 +435,33 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 - GPU/CPU 数值一致性检查
 - 单目标 `KalmanFilter` 紧凑 shape 检查
 - `firwin/firwin2/resample/stft/istft/csd` 等近期收紧接口的参数回归
+- `lfilter_zi/firfilter2/upfirdn/resample_poly/decimate/hilbert2` 等 filtering 扩展接口回归
 - `correlate(method="fft"/"auto")`、`correlate2d(boundary)` 与 `spectrogram(mode)` 等新增接口路径回归
 - `spectral` 中 `detrend="linear"` 与相位周期误差处理回归
+- `filtering / demod / spectral / peak_finding` 的 2D 输入、`axis` 切换与 CPU/GPU 一致性回归
 - 异常输入与非法参数的显式报错检查
 
 需要说明的是：
 
 - 本地编译验证已经通过
 - `task2_feature` 与 `task2_feature_cpu` 主程序均已具备成功运行记录
+- 最新编译验证已覆盖新增的 `2d_axis_support` 一致性测试用例
+- 最新编译验证已覆盖新增的 filtering 扩展接口一致性测试用例
+- `task2_feature_cpu` 已在 `build/` 目录成功运行，输出 `peak_count = 3`、首个特征点 `846`、频谱图 `65 x 30`
 - 在当前开发环境中，整套 `task2_operator_consistency` 的完整运行仍可能受到显存容量限制
 - 用户环境中已经存在任务二 GPU/CPU 主程序、对比脚本和一致性测试的成功运行基础，因此最终提交前应在目标 GPU 环境重新固化一次完整记录
+
+最近一次用户环境中的完整一致性测试结果为：
+
+```text
+[PASS] waveforms_and_windows
+[PASS] filtering_chain
+[PASS] feature_extractors
+[PASS] peak_finding_and_kalman
+[PASS] 2d_axis_support
+[PASS] invalid_argument_guards
+All task2 operator consistency checks passed.
+```
 
 ### 4.6 任务二当前边界
 
@@ -435,7 +473,8 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
    - 已补充任务二模块级一致性测试
 2. 若以“完整复刻原始 `cuSignal` 相关模块的全部次级接口”作为目标，仍有扩展空间
    - 当前任务二主程序实际使用到的核心参数已完成
-   - 但 `spectral`、`filtering`、`wavelets` 等模块中，仍可继续扩展更宽泛的次级 `mode / boundary / axis / 额外参数` 语义
+   - `spectral / filtering / demod / peak_finding` 已补齐基础 2D/axis 语义
+   - 但 `sosfilt / channelize_poly` 等未进入任务二主链的 filtering 附加函数、完整 ND `axis` 语义，以及 `spectrogram(mode="phase")`、`csd` 等当前 fallback 路径的 GPU 原生化仍可继续扩展
 3. 验证闭环仍需在最终比赛环境中补一轮固定回归
    - 当前代码编译已通过
    - 对比脚本和主程序已有成功运行记录

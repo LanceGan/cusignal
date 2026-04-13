@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <complex>
 #include <cmath>
+#include <cstddef>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -35,6 +36,73 @@ cusignal::core::HostArray<T> to_host_array_2d(
     cusignal::core::HostArray<T> out(std::vector<size_t>{rows, cols});
     out.from_host(values);
     return out;
+}
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_3d(
+    const std::vector<T>& values,
+    size_t dim0,
+    size_t dim1,
+    size_t dim2) {
+    cusignal::core::HostArray<T> out(std::vector<size_t>{dim0, dim1, dim2});
+    out.from_host(values);
+    return out;
+}
+
+int normalize_signal_axis(const std::vector<size_t>& shape, int axis, const char* context) {
+    if (shape.size() == 1) {
+        if (axis == -1 || axis == 0) {
+            return 0;
+        }
+    } else if (shape.size() == 2) {
+        if (axis == -1) {
+            return 1;
+        }
+        if (axis == 0 || axis == 1) {
+            return axis;
+        }
+    }
+    throw std::invalid_argument(std::string(context) + " currently supports only 1D/2D input with axis in {0, 1, -1}");
+}
+
+cusignal::core::HostArray<float> extract_real_signal(
+    const cusignal::core::HostArray<float>& x,
+    int axis,
+    size_t batch_index) {
+    const auto& shape = x.shape();
+    if (shape.size() == 1) {
+        std::vector<float> values;
+        x.to_host(values);
+        return to_host_array_1d(values);
+    }
+    const size_t rows = shape[0];
+    const size_t cols = shape[1];
+    std::vector<float> values(axis == 1 ? cols : rows, 0.0f);
+    if (axis == 1) {
+        for (size_t c = 0; c < cols; ++c) {
+            values[c] = x[batch_index * cols + c];
+        }
+    } else {
+        for (size_t r = 0; r < rows; ++r) {
+            values[r] = x[r * cols + batch_index];
+        }
+    }
+    return to_host_array_1d(values);
+}
+
+cusignal::core::HostArray<std::complex<float>> extract_complex_signal_2d(
+    const cusignal::core::HostArray<std::complex<float>>& x,
+    size_t batch_index) {
+    const auto& shape = x.shape();
+    const size_t rows = shape[0];
+    const size_t cols = shape[1];
+    std::vector<std::complex<float>> values(rows * cols, std::complex<float>(0.0f, 0.0f));
+    for (size_t r = 0; r < rows; ++r) {
+        for (size_t c = 0; c < cols; ++c) {
+            values[r * cols + c] = x[batch_index * rows * cols + r * cols + c];
+        }
+    }
+    return to_host_array_2d(values, rows, cols);
 }
 
 float window_value(const std::string& window, int index, int length, bool sym = true) {
@@ -361,8 +429,73 @@ spectrogram(
     const std::string& scaling,
     int axis,
     const std::string& mode) {
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D spectrogram is supported.");
+    const auto& input_shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(input_shape, axis, "spectrogram");
+    if (input_shape.size() == 2) {
+        const size_t batch = (resolved_axis == 1) ? input_shape[0] : input_shape[1];
+        cusignal::core::HostArray<float> freqs(std::vector<size_t>{0});
+        cusignal::core::HostArray<float> times(std::vector<size_t>{0});
+        std::vector<float> real_values;
+        std::vector<std::complex<float>> complex_values;
+        size_t num_freqs = 0;
+        size_t num_times = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal = extract_real_signal(x, resolved_axis, batch_index);
+            auto [local_freqs, local_times, local_sxx] = spectrogram(
+                signal,
+                fs,
+                window,
+                nperseg,
+                noverlap,
+                nfft,
+                detrend,
+                return_onesided,
+                scaling,
+                -1,
+                mode);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                times = std::move(local_times);
+                num_freqs = freqs.size();
+                num_times = times.size();
+                if (mode == "complex") {
+                    complex_values.resize(batch * num_freqs * num_times, std::complex<float>(0.0f, 0.0f));
+                } else {
+                    real_values.resize(batch * num_freqs * num_times, 0.0f);
+                }
+            } else if (freqs.size() != local_freqs.size() || times.size() != local_times.size()) {
+                throw std::runtime_error("spectrogram 2D batching produced inconsistent output grids");
+            }
+            if (mode == "complex") {
+                const auto& local_complex = std::get<cusignal::core::HostArray<std::complex<float>>>(local_sxx);
+                std::vector<std::complex<float>> host_complex;
+                local_complex.to_host(host_complex);
+                std::copy(
+                    host_complex.begin(),
+                    host_complex.end(),
+                    complex_values.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+            } else {
+                const auto& local_real = std::get<cusignal::core::HostArray<float>>(local_sxx);
+                std::vector<float> host_real;
+                local_real.to_host(host_real);
+                std::copy(
+                    host_real.begin(),
+                    host_real.end(),
+                    real_values.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+            }
+        }
+        if (mode == "complex") {
+            return std::make_tuple(
+                std::move(freqs),
+                std::move(times),
+                cusignal::cpu::spectral::SpectrogramData{
+                    to_host_array_3d(complex_values, batch, num_freqs, num_times)});
+        }
+        return std::make_tuple(
+            std::move(freqs),
+            std::move(times),
+            cusignal::cpu::spectral::SpectrogramData{
+                to_host_array_3d(real_values, batch, num_freqs, num_times)});
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("spectrogram requires fs > 0");
@@ -400,7 +533,7 @@ spectrogram(
             return_onesided,
             "none",
             false,
-            axis);
+            -1);
         if (mode == "complex") {
             return std::make_tuple(
                 std::move(freqs),
@@ -488,8 +621,47 @@ stft(
     const std::string& boundary,
     bool padded,
     int axis) {
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D stft is supported.");
+    const auto& input_shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(input_shape, axis, "stft");
+    if (input_shape.size() == 2) {
+        const size_t batch = (resolved_axis == 1) ? input_shape[0] : input_shape[1];
+        cusignal::core::HostArray<float> freqs(std::vector<size_t>{0});
+        cusignal::core::HostArray<float> times(std::vector<size_t>{0});
+        std::vector<std::complex<float>> batched_zxx;
+        size_t num_freqs = 0;
+        size_t num_times = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal = extract_real_signal(x, resolved_axis, batch_index);
+            auto [local_freqs, local_times, local_zxx] = stft(
+                signal,
+                fs,
+                window,
+                nperseg,
+                noverlap,
+                nfft,
+                detrend,
+                return_onesided,
+                boundary,
+                padded,
+                -1);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                times = std::move(local_times);
+                num_freqs = freqs.size();
+                num_times = times.size();
+                batched_zxx.resize(batch * num_freqs * num_times, std::complex<float>(0.0f, 0.0f));
+            }
+            std::vector<std::complex<float>> local_values;
+            local_zxx.to_host(local_values);
+            std::copy(
+                local_values.begin(),
+                local_values.end(),
+                batched_zxx.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+        }
+        return std::make_tuple(
+            std::move(freqs),
+            std::move(times),
+            to_host_array_3d(batched_zxx, batch, num_freqs, num_times));
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("stft requires fs > 0");
@@ -570,11 +742,62 @@ csd(
     const std::string& scaling,
     int axis,
     const std::string& average) {
+    const auto& shape_x = x.shape();
+    const auto& shape_y = y.shape();
+    if (shape_x.size() != shape_y.size()) {
+        throw std::invalid_argument("csd requires x and y to have the same number of dimensions");
+    }
+    const int resolved_axis = normalize_signal_axis(shape_x, axis, "csd");
+    const int resolved_axis_y = normalize_signal_axis(shape_y, axis, "csd");
+    if (resolved_axis != resolved_axis_y) {
+        throw std::invalid_argument("csd requires x and y to share a compatible axis");
+    }
+    if (shape_x.size() == 2) {
+        const size_t batch_x = (resolved_axis == 1) ? shape_x[0] : shape_x[1];
+        const size_t batch_y = (resolved_axis == 1) ? shape_y[0] : shape_y[1];
+        if (batch_x != batch_y) {
+            throw std::invalid_argument("csd 2D inputs must match on non-axis dimensions");
+        }
+    }
+    if (shape_x.size() == 2) {
+        const size_t batch = (resolved_axis == 1) ? shape_x[0] : shape_x[1];
+        cusignal::core::HostArray<float> freqs(std::vector<size_t>{0});
+        std::vector<std::complex<float>> batched_pxy;
+        size_t num_freqs = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal_x = extract_real_signal(x, resolved_axis, batch_index);
+            auto signal_y = extract_real_signal(y, resolved_axis, batch_index);
+            auto [local_freqs, local_pxy] = csd(
+                signal_x,
+                signal_y,
+                fs,
+                window,
+                nperseg,
+                noverlap,
+                nfft,
+                detrend,
+                return_onesided,
+                scaling,
+                -1,
+                average);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                num_freqs = freqs.size();
+                batched_pxy.resize(batch * num_freqs, std::complex<float>(0.0f, 0.0f));
+            }
+            std::vector<std::complex<float>> local_values;
+            local_pxy.to_host(local_values);
+            std::copy(
+                local_values.begin(),
+                local_values.end(),
+                batched_pxy.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs));
+        }
+        return std::make_tuple(
+            std::move(freqs),
+            to_host_array_2d(batched_pxy, batch, num_freqs));
+    }
     if (average != "mean" && average != "median") {
         throw std::invalid_argument("Only average='mean' and average='median' are supported.");
-    }
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D csd is supported.");
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("csd requires fs > 0");
@@ -588,17 +811,30 @@ csd(
     if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
         throw std::invalid_argument("csd invalid window statistics");
     }
+    auto x_padded = x;
+    auto y_padded = y;
+    const size_t target_len = std::max(x.size(), y.size());
+    if (x.size() != y.size()) {
+        std::vector<float> x_values;
+        std::vector<float> y_values;
+        x.to_host(x_values);
+        y.to_host(y_values);
+        x_values.resize(target_len, 0.0f);
+        y_values.resize(target_len, 0.0f);
+        x_padded = to_host_array_1d(x_values);
+        y_padded = to_host_array_1d(y_values);
+    }
     auto [freqs, tx, zxx_x] = stft(
-        x, fs, window, nperseg, noverlap, nfft,
-        detrend, return_onesided, "zeros", true, axis);
+        x_padded, fs, window, nperseg, noverlap, nfft,
+        detrend, return_onesided, "zeros", true, -1);
     auto [_, ty, zxx_y] = stft(
-        y, fs, window, nperseg, noverlap, nfft,
-        detrend, return_onesided, "zeros", true, axis);
+        y_padded, fs, window, nperseg, noverlap, nfft,
+        detrend, return_onesided, "zeros", true, -1);
     (void)tx;
     (void)ty;
 
     const size_t num_freqs = zxx_x.shape()[0];
-    const size_t num_segments = zxx_x.shape()[1];
+    const size_t num_segments = std::min(zxx_x.shape()[1], zxx_y.shape()[1]);
     std::vector<Complex> out(num_freqs, Complex(0.0f, 0.0f));
     const float med_bias = median_bias(static_cast<int>(num_segments));
     for (size_t f = 0; f < num_freqs; ++f) {
@@ -653,8 +889,46 @@ istft(
     bool boundary,
     int time_axis,
     int freq_axis) {
-    if (Zxx.shape().size() != 2) {
-        throw std::invalid_argument("istft requires 2D Zxx");
+    const auto& shape = Zxx.shape();
+    if (shape.size() == 3) {
+        const bool valid_batch_axes =
+            ((time_axis == -1 || time_axis == 2) && (freq_axis == -2 || freq_axis == 1));
+        if (!valid_batch_axes) {
+            throw std::invalid_argument("istft 3D batch input currently supports only (time_axis, freq_axis) of (-1,-2) or (2,1)");
+        }
+        const size_t batch = shape[0];
+        cusignal::core::HostArray<float> t(std::vector<size_t>{0});
+        std::vector<float> batched_signal;
+        size_t final_length = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal_slice = extract_complex_signal_2d(Zxx, batch_index);
+            auto [local_t, local_x] = istft(
+                signal_slice,
+                fs,
+                window,
+                nperseg,
+                noverlap,
+                nfft,
+                input_onesided,
+                boundary,
+                1,
+                0);
+            if (batch_index == 0) {
+                t = std::move(local_t);
+                final_length = t.size();
+                batched_signal.resize(batch * final_length, 0.0f);
+            }
+            std::vector<float> local_values;
+            local_x.to_host(local_values);
+            std::copy(
+                local_values.begin(),
+                local_values.end(),
+                batched_signal.begin() + static_cast<std::ptrdiff_t>(batch_index * final_length));
+        }
+        return std::make_tuple(std::move(t), to_host_array_2d(batched_signal, batch, final_length));
+    }
+    if (shape.size() != 2) {
+        throw std::invalid_argument("istft requires 2D Zxx or 3D batch-first Zxx");
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("istft requires fs > 0");

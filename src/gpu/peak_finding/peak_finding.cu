@@ -1,11 +1,35 @@
 #include "cusignal/gpu/peak_finding.h"
-#include <thrust/sort.h>
-#include <thrust/execution_policy.h>
+#include "cusignal/cpu/peak_finding_cpu.h"
+#include "cusignal/core/host_array.h"
+#include <algorithm>
 #include <stdexcept>
+#include <vector>
 
 namespace cusignal {
 namespace gpu {
 namespace peak_finding {
+
+namespace {
+
+cusignal::core::HostArray<float> to_host_array(const cusignal::core::DeviceArray<float>& input)
+{
+    cusignal::core::HostArray<float> out(input.shape());
+    std::vector<float> host(input.size());
+    input.to_host(host);
+    out.from_host(host);
+    return out;
+}
+
+cusignal::core::DeviceArray<int> to_device_array(const cusignal::core::HostArray<int>& input)
+{
+    cusignal::core::DeviceArray<int> out(input.shape());
+    std::vector<int> host;
+    input.to_host(host);
+    out.to_device(host);
+    return out;
+}
+
+}  // namespace
 
 // 定义用于底层的比较器枚举
 enum class ComparatorOp {
@@ -82,6 +106,11 @@ cusignal::core::DeviceArray<int> argrelextrema(
     int order,
     const std::string& mode)
 {
+    if (data.shape().size() == 2) {
+        auto host_out = cusignal::cpu::peak_finding::argrelextrema(
+            to_host_array(data), comparator, axis, order, mode);
+        return to_device_array(host_out);
+    }
     if (axis != 0 && axis != -1) {
         throw std::invalid_argument("Only 1D argrelextrema is supported.");
     }
@@ -133,11 +162,10 @@ cusignal::core::DeviceArray<int> argrelextrema(
     // 4. 精确分配最终输出数组
     cusignal::core::DeviceArray<int> final_out(std::vector<size_t>{(size_t)h_count});
     if (h_count > 0) {
-        cudaMemcpy(final_out.data(), d_out_indices, h_count * sizeof(int), cudaMemcpyDeviceToDevice);
-        
-        // 关键补丁：因为 GPU 的 atomicAdd 执行顺序是由线程束(Warp)调度的，
-        // 写入数组的索引可能是乱序的。这里使用 thrust::sort 完美还原 Python 的有序输出！
-        thrust::sort(thrust::device, final_out.data(), final_out.data() + h_count);
+        std::vector<int> host_indices(static_cast<size_t>(h_count));
+        cudaMemcpy(host_indices.data(), d_out_indices, h_count * sizeof(int), cudaMemcpyDeviceToHost);
+        std::sort(host_indices.begin(), host_indices.end());
+        final_out.to_device(host_indices);
     }
 
     // 清理临时内存

@@ -18,6 +18,7 @@ conda install -c rapidsai-nightly -c conda-forge -c nvidia cusignal python=3.9 c
 
 - 任务一已经进入“核心算子成熟、GPU/CPU 对账完整、具备展示价值”的阶段。
 - 任务二已经进入“主链路完成、任务所需算子核心开发完成、需要最终环境回归与文档固化”的阶段。
+- 当前代码开发需额外遵守一条比赛硬约束：绝对禁止使用 `thrust` 库。
 - `RECORD.md` 现作为正式技术报告底稿。
 - 本 `README.md` 继续作为内部开发记录、现状说明与收尾参照。
 
@@ -84,11 +85,22 @@ conda install -c rapidsai-nightly -c conda-forge -c nvidia cusignal python=3.9 c
 - 近期已经完成多轮接口收紧，重点包括：
   - `waveforms`：`chirp` 多方法、`linspace(endpoint)`、异常输入检查
   - `filter_design`：`firwin(width)`、字符串 `pass_zero`、`firwin2(nfreqs/type)` 约束、`kaiser:beta`
-  - `filtering`：`resample(window)`、`resample(t)` 时间轴公式、窗口别名、`kaiser:beta`
+  - `filtering`：`resample(window)`、`resample(t)` 时间轴公式、窗口别名、`kaiser:beta`、`firfilter/hilbert/detrend/resample` 的 2D/axis 支持，以及 `lfilter_zi/firfilter2/upfirdn/resample_poly/decimate/hilbert2` 扩展接口
+  - `demod`：`fm_demod` 已支持 2D 复信号沿指定 axis 做相位差分
   - `correlate`：`method=auto/direct/fft`、CPU FFT 路径、GPU cuFFT 路径、`correlate2d(boundary=fill/symm/wrap)`
-  - `spectral`：更多窗口类型、`boundary=zeros/none/constant`、`istft(boundary=true/false)`、`csd(average=mean/median)`、`spectrogram(mode=psd/magnitude/angle/phase/complex)`、`detrend=constant/linear/none`
+  - `spectral`：更多窗口类型、`boundary=zeros/none/constant`、`istft(boundary=true/false)`、`csd(average=mean/median)`、`spectrogram(mode=psd/magnitude/angle/phase/complex)`、`detrend=constant/linear/none`、`spectrogram/stft/csd/istft` 的 2D 批处理支持
+  - `peak_finding`：`argrelextrema/argrelmin/argrelmax` 已支持 2D/axis，并以 `[num_extrema, 2]` 返回二维坐标
   - `estimation`：`KalmanFilter` 单目标紧凑 shape 优先、默认 `B` 路径、异常显式抛出
-- 当前剩余工作已从“继续补任务二必需算子”转为“最终环境回归、对比报告刷新、技术文档打磨”。
+- 最近一轮又完成了两项关键收尾：
+  - `spectral::spectrogram(mode="phase")` 与 `spectral::csd` 的一致性修复，解决了 `phase matrix mismatch`、不同长度输入下 `csd` 不稳定等问题
+  - GPU 公开接口、应用层和测试层全面移除 `thrust` 依赖，统一改为项目自有 `cusignal::core::Complex64`
+- 当前剩余工作已从“继续补任务二必需算子”转为“最终环境回归、对比报告刷新、技术文档打磨”；未进入任务二主链的 `sosfilt/channelize_poly` 暂不伪实现，后续若作为加分项扩展，应先严格核对原 cuSignal 接口签名。
+
+### 当前硬约束
+
+- 比赛要求下，项目代码绝对不允许使用 `thrust` 库。
+- 当前 `include/src/apps/tests` 已完成一轮 `thrust` 清理，不再暴露 `thrust::complex<float>` 或 `thrust::sort`。
+- GPU 复数接口当前统一使用 [`include/cusignal/core/complex.h`](/home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/complex.h) 中的 `cusignal::core::Complex64`。
 
 ## 关键验证现状
 
@@ -112,6 +124,18 @@ All task1 operator consistency checks passed.
 ### 任务二
 
 - 任务二对比报告显示 GPU/CPU 都可成功运行。
+- 你最新环境下的 `task2_operator_consistency` 已完整通过：
+
+```text
+[PASS] waveforms_and_windows
+[PASS] filtering_chain
+[PASS] feature_extractors
+[PASS] peak_finding_and_kalman
+[PASS] 2d_axis_support
+[PASS] invalid_argument_guards
+All task2 operator consistency checks passed.
+```
+
 - 当前对比结果中：
   - `peak_count`、`first_peak_index`、`cwt_shape`、`kalman_mean_hz` 已较好对齐
   - `target_signal`、`rx_signal`、`filtered_signal`、`smoothed_signal`、`cwt_abs_matrix` 也已较好对齐
@@ -124,13 +148,16 @@ All task1 operator consistency checks passed.
   - GPU 总耗时约 `69.975 ms`
   - CPU 总耗时约 `719.257 ms`
   - GPU/CPU 总体加速比约 `10.279x`
-- 最近一次开发侧编译验证已覆盖 `task2_operator_consistency`、`task2_feature` 与 `task2_feature_cpu`。
+- 最近一次开发侧编译验证已覆盖 `task2_operator_consistency`、`task2_feature`、`task2_feature_cpu`、`task1_operator_consistency`、`task1_radar` 与 `task1_radar_cpu`。
 - 本地完整运行 `task2_operator_consistency` 仍可能受显存容量限制，最终通过记录建议以你的 GPU 环境为准。
+- 最新一轮二维与 filtering 扩展支持已新增 `filtering / demod / spectral / peak_finding` 的 2D/axis 一致性测试用例，并覆盖 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2`；本地已完成编译，完整运行仍受当前显存限制。
+- `task2_feature_cpu` 已在 `build/` 目录成功运行，输出 `peak_count = 3`、首个特征点 `846`、频谱图 `65 x 30`。
+- 近期为保证一致性，GPU 版 `spectrogram(mode="phase")` 与 `csd` 当前采用 CPU 语义 fallback；这会影响这两个扩展接口本身的 GPU 性能，但不影响任务二主程序当前使用的 `spectrogram(mode="psd")` 主链路性能。
 
 ### 任务二完成度判断
 
 - 如果以比赛任务链是否完成为标准，任务二已经完成核心开发，可以开始撰写技术文档。
-- 如果以“是否完整复刻原始 cuSignal 全部模块级次级接口”作为标准，任务二仍可继续做附加扩展，例如更广泛的多维 `axis` 语义与更多非任务必需参数。
+- 如果以“是否完整复刻原始 cuSignal 全部模块级次级接口”作为标准，任务二仍可继续做附加扩展，例如完整 ND `axis` 语义、`sosfilt/channelize_poly` 等未进入任务二主链的附加 filtering 算子，以及 GPU 二维路径的原生化优化。
 - 如果以“是否具备展示、答辩、写报告基础”作为标准，任务二已经具备。
 
 ## 后续收尾与补齐缺口
@@ -141,12 +168,13 @@ All task1 operator consistency checks passed.
 
 - 在你的 GPU 环境中重新运行任务二主程序、CPU 对照程序和对比脚本，刷新 [`tests/task2_comparison_report.md`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_comparison_report.md)。
 - 在你的开发环境中重新运行 [`tests/task2_operator_consistency.cpp`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp)，补一份完整通过记录。
+- 重点确认新增 `2d_axis_support` 一致性测试在你的 GPU 环境通过。
 - 基于最新 [`tests/task2_comparison_report.md`](/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_comparison_report.md) 重新筛选任务二文档中的关键截图与表格。
 - 在 `RECORD.md` 中继续固化任务二最终性能表、误差表和一致性测试通过记录。
 
 ### 中优先级
 
-- 如比赛时间允许，继续扩展非任务必需的完整 cuSignal 次级语义，重点是更广的多维 `axis` 兼容与更多边界模式组合。
+- 如比赛时间允许，继续扩展非任务必需的完整 cuSignal 次级语义，重点是完整 ND `axis` 兼容、更多边界模式组合，以及 GPU 二维路径的原生 kernel/cuFFT batch 化。
 - 继续核对 GPU/CPU 对未知窗口名、非法模式参数的报错语义，避免文档描述与实际行为不一致。
 - 在技术文档中明确说明 `KalmanFilter` 单目标标量场景 GPU 不占优的原因，避免将该阶段耗时误读为实现问题。
 - 重新核对所有对外头文件中的注释，避免“100% 对齐”这类表述超过当前代码真实能力。

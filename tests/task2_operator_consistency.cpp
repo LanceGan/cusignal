@@ -7,9 +7,8 @@
 #include <tuple>
 #include <vector>
 
-#include <thrust/complex.h>
-
 #include "cusignal/core/device_array.h"
+#include "cusignal/core/complex.h"
 #include "cusignal/core/host_array.h"
 #include "cusignal/cpu/bsplines_cpu.h"
 #include "cusignal/cpu/correlate_cpu.h"
@@ -37,7 +36,7 @@
 namespace {
 
 using CpuComplex = std::complex<float>;
-using GpuComplex = thrust::complex<float>;
+using GpuComplex = cusignal::core::Complex64;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
@@ -82,6 +81,20 @@ cusignal::core::HostArray<T> to_host_array(const std::vector<T>& values) {
 template <typename T>
 cusignal::core::DeviceArray<T> to_device_array(const std::vector<T>& values) {
     cusignal::core::DeviceArray<T> out(std::vector<size_t>{values.size()});
+    out.to_device(values);
+    return out;
+}
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_2d(const std::vector<T>& values, size_t rows, size_t cols) {
+    cusignal::core::HostArray<T> out(std::vector<size_t>{rows, cols});
+    out.from_host(values);
+    return out;
+}
+
+template <typename T>
+cusignal::core::DeviceArray<T> to_device_array_2d(const std::vector<T>& values, size_t rows, size_t cols) {
+    cusignal::core::DeviceArray<T> out(std::vector<size_t>{rows, cols});
     out.to_device(values);
     return out;
 }
@@ -300,6 +313,42 @@ void test_filtering_chain() {
            "filtering::resample(t) time-axis mismatch");
     const auto cpu_t_values = to_vector(cpu_resample_t);
     expect(std::fabs(cpu_t_values[1] - 0.05f) < 1e-6f, "filtering::resample(t) must use sample-spacing formula");
+
+    auto cpu_zi = cusignal::cpu::filtering::lfilter_zi(
+        to_host_array(std::vector<float>{0.5f, 0.5f}),
+        to_host_array(std::vector<float>{1.0f}));
+    auto gpu_zi = cusignal::gpu::filtering::lfilter_zi(
+        to_device_array(std::vector<float>{0.5f, 0.5f}),
+        to_device_array(std::vector<float>{1.0f}));
+    expect(rmse_real(to_vector(cpu_zi), to_vector(gpu_zi)) < 1e-6,
+           "filtering::lfilter_zi mismatch");
+    expect(std::fabs(to_vector(cpu_zi)[0] - 0.5f) < 1e-6f,
+           "filtering::lfilter_zi FIR steady-state mismatch");
+
+    auto cpu_fir2 = cusignal::cpu::filtering::firfilter2(to_host_array(cpu_taps), to_host_array(rx));
+    auto gpu_fir2 = cusignal::gpu::filtering::firfilter2(to_device_array(gpu_taps), to_device_array(rx));
+    expect(rmse_real(to_vector(cpu_fir2), to_vector(gpu_fir2)) < 1e-4,
+           "filtering::firfilter2 mismatch");
+
+    auto cpu_upfirdn = cusignal::cpu::filtering::upfirdn(
+        to_host_array(std::vector<float>{0.25f, 0.5f, 0.25f}), to_host_array(rx), 2, 3);
+    auto gpu_upfirdn = cusignal::gpu::filtering::upfirdn(
+        to_device_array(std::vector<float>{0.25f, 0.5f, 0.25f}), to_device_array(rx), 2, 3);
+    expect(cpu_upfirdn.shape() == gpu_upfirdn.shape(), "filtering::upfirdn shape mismatch");
+    expect(rmse_real(to_vector(cpu_upfirdn), to_vector(gpu_upfirdn)) < 1e-5,
+           "filtering::upfirdn mismatch");
+
+    auto cpu_resample_poly = cusignal::cpu::filtering::resample_poly(to_host_array(rx), 3, 2, 0, "hann");
+    auto gpu_resample_poly = cusignal::gpu::filtering::resample_poly(to_device_array(rx), 3, 2, 0, "hann");
+    expect(cpu_resample_poly.shape() == gpu_resample_poly.shape(), "filtering::resample_poly shape mismatch");
+    expect(rmse_real(to_vector(cpu_resample_poly), to_vector(gpu_resample_poly)) < 1e-5,
+           "filtering::resample_poly mismatch");
+
+    auto cpu_decimated = cusignal::cpu::filtering::decimate(to_host_array(rx), 2, -1, "fir");
+    auto gpu_decimated = cusignal::gpu::filtering::decimate(to_device_array(rx), 2, -1, "fir");
+    expect(cpu_decimated.shape() == gpu_decimated.shape(), "filtering::decimate shape mismatch");
+    expect(rmse_real(to_vector(cpu_decimated), to_vector(gpu_decimated)) < 1e-5,
+           "filtering::decimate mismatch");
 }
 
 void test_feature_extractors() {
@@ -740,6 +789,113 @@ void test_peak_finding_and_kalman() {
            "estimation::KalmanFilter large-dim covariance mismatch");
 }
 
+void test_2d_axis_support() {
+    std::vector<float> x2d(64, 0.0f);
+    for (size_t r = 0; r < 2; ++r) {
+        for (size_t c = 0; c < 32; ++c) {
+            const float t = static_cast<float>(c) / 32.0f;
+            x2d[r * 32 + c] =
+                std::sin(2.0f * static_cast<float>(M_PI) * (4.0f + static_cast<float>(r)) * t) +
+                0.1f * std::cos(2.0f * static_cast<float>(M_PI) * 9.0f * t);
+        }
+    }
+    auto cpu_x2d = to_host_array_2d(x2d, 2, 32);
+    auto gpu_x2d = to_device_array_2d(x2d, 2, 32);
+    const std::vector<float> taps = {0.25f, 0.5f, 0.25f};
+
+    auto cpu_fir = cusignal::cpu::filtering::firfilter(to_host_array(taps), cpu_x2d, 1);
+    auto gpu_fir = cusignal::gpu::filtering::firfilter(to_device_array(taps), gpu_x2d, 1);
+    expect(cpu_fir.shape() == gpu_fir.shape(), "2D firfilter shape mismatch");
+    expect(rmse_real(to_vector(cpu_fir), to_vector(gpu_fir)) < 1e-5, "2D firfilter mismatch");
+
+    auto cpu_hilbert = cusignal::cpu::filtering::hilbert(cpu_x2d, -1, 1);
+    auto gpu_hilbert = cusignal::gpu::filtering::hilbert(gpu_x2d, -1, 1);
+    expect(cpu_hilbert.shape() == gpu_hilbert.shape(), "2D hilbert shape mismatch");
+    expect(rmse_complex_value(to_vector(cpu_hilbert), to_vector(gpu_hilbert)) < 1e-4, "2D hilbert mismatch");
+
+    auto cpu_hilbert2 = cusignal::cpu::filtering::hilbert2(cpu_x2d);
+    auto gpu_hilbert2 = cusignal::gpu::filtering::hilbert2(gpu_x2d);
+    expect(cpu_hilbert2.shape() == gpu_hilbert2.shape(), "2D hilbert2 shape mismatch");
+    expect(rmse_complex_value(to_vector(cpu_hilbert2), to_vector(gpu_hilbert2)) < 1e-4, "2D hilbert2 mismatch");
+
+    auto cpu_detrend = cusignal::cpu::filtering::detrend(cpu_x2d, 1, "constant");
+    auto gpu_detrend = cusignal::gpu::filtering::detrend(gpu_x2d, 1, "constant");
+    expect(cpu_detrend.shape() == gpu_detrend.shape(), "2D detrend shape mismatch");
+    expect(rmse_real(to_vector(cpu_detrend), to_vector(gpu_detrend)) < 1e-5, "2D detrend mismatch");
+
+    auto cpu_resample = cusignal::cpu::filtering::resample(cpu_x2d, 16, 1, "hann");
+    auto gpu_resample = cusignal::gpu::filtering::resample(gpu_x2d, 16, 1, "hann");
+    expect(cpu_resample.shape() == gpu_resample.shape(), "2D resample shape mismatch");
+    expect(cpu_resample.shape() == std::vector<size_t>({2, 16}), "2D resample expected shape mismatch");
+    expect(rmse_real(to_vector(cpu_resample), to_vector(gpu_resample)) < 1e-4, "2D resample mismatch");
+
+    auto cpu_upfirdn2 = cusignal::cpu::filtering::upfirdn(to_host_array(taps), cpu_x2d, 2, 3, 1);
+    auto gpu_upfirdn2 = cusignal::gpu::filtering::upfirdn(to_device_array(taps), gpu_x2d, 2, 3, 1);
+    expect(cpu_upfirdn2.shape() == gpu_upfirdn2.shape(), "2D upfirdn shape mismatch");
+    expect(rmse_real(to_vector(cpu_upfirdn2), to_vector(gpu_upfirdn2)) < 1e-5, "2D upfirdn mismatch");
+
+    auto cpu_resample_poly2 = cusignal::cpu::filtering::resample_poly(cpu_x2d, 3, 2, 1, "hann");
+    auto gpu_resample_poly2 = cusignal::gpu::filtering::resample_poly(gpu_x2d, 3, 2, 1, "hann");
+    expect(cpu_resample_poly2.shape() == gpu_resample_poly2.shape(), "2D resample_poly shape mismatch");
+    expect(cpu_resample_poly2.shape() == std::vector<size_t>({2, 48}), "2D resample_poly expected shape mismatch");
+    expect(rmse_real(to_vector(cpu_resample_poly2), to_vector(gpu_resample_poly2)) < 1e-5, "2D resample_poly mismatch");
+
+    auto cpu_decimate2 = cusignal::cpu::filtering::decimate(cpu_x2d, 2, -1, "fir", 1);
+    auto gpu_decimate2 = cusignal::gpu::filtering::decimate(gpu_x2d, 2, -1, "fir", 1);
+    expect(cpu_decimate2.shape() == gpu_decimate2.shape(), "2D decimate shape mismatch");
+    expect(cpu_decimate2.shape() == std::vector<size_t>({2, 16}), "2D decimate expected shape mismatch");
+    expect(rmse_real(to_vector(cpu_decimate2), to_vector(gpu_decimate2)) < 1e-5, "2D decimate mismatch");
+
+    auto cpu_demod = cusignal::cpu::demod::fm_demod(cpu_hilbert, 1);
+    auto gpu_demod = cusignal::gpu::demod::fm_demod(gpu_hilbert, 1);
+    expect(cpu_demod.shape() == gpu_demod.shape(), "2D fm_demod shape mismatch");
+    expect(cpu_demod.shape() == std::vector<size_t>({2, 31}), "2D fm_demod expected shape mismatch");
+    expect(rmse_real(to_vector(cpu_demod), to_vector(gpu_demod)) < 1e-4, "2D fm_demod mismatch");
+
+    auto [cpu_freqs2, cpu_times2, cpu_sxx2_variant] = cusignal::cpu::spectral::spectrogram(
+        cpu_x2d, 32.0f, "hann", 8, 4, 8, "constant", true, "density", 1, "psd");
+    auto [gpu_freqs2, gpu_times2, gpu_sxx2_variant] = cusignal::gpu::spectral::spectrogram(
+        gpu_x2d, 32.0f, "hann", 8, 4, 8, "constant", true, "density", 1, "psd");
+    auto& cpu_sxx2 = std::get<cusignal::core::HostArray<float>>(cpu_sxx2_variant);
+    auto& gpu_sxx2 = std::get<cusignal::core::DeviceArray<float>>(gpu_sxx2_variant);
+    expect(cpu_sxx2.shape() == gpu_sxx2.shape(), "2D spectrogram shape mismatch");
+    expect(cpu_sxx2.shape().size() == 3 && cpu_sxx2.shape()[0] == 2, "2D spectrogram expected batch-first shape mismatch");
+    expect(rmse_real(to_vector(cpu_freqs2), to_vector(gpu_freqs2)) < 1e-6, "2D spectrogram freqs mismatch");
+    expect(rmse_real(to_vector(cpu_times2), to_vector(gpu_times2)) < 1e-6, "2D spectrogram times mismatch");
+    expect(rmse_real(to_vector(cpu_sxx2), to_vector(gpu_sxx2)) < 1e-4, "2D spectrogram matrix mismatch");
+
+    auto [cpu_stft_freqs2, cpu_stft_times2, cpu_zxx2] = cusignal::cpu::spectral::stft(
+        cpu_x2d, 32.0f, "hann", 8, 4, 8, "constant", true, "zeros", true, 1);
+    auto [gpu_stft_freqs2, gpu_stft_times2, gpu_zxx2] = cusignal::gpu::spectral::stft(
+        gpu_x2d, 32.0f, "hann", 8, 4, 8, "constant", true, "zeros", true, 1);
+    expect(cpu_zxx2.shape() == gpu_zxx2.shape(), "2D stft shape mismatch");
+    expect(cpu_zxx2.shape().size() == 3 && cpu_zxx2.shape()[0] == 2, "2D stft expected batch-first shape mismatch");
+    expect(rmse_real(to_vector(cpu_stft_freqs2), to_vector(gpu_stft_freqs2)) < 1e-6, "2D stft freqs mismatch");
+    expect(rmse_real(to_vector(cpu_stft_times2), to_vector(gpu_stft_times2)) < 1e-6, "2D stft times mismatch");
+    expect(rmse_complex_value(to_vector(cpu_zxx2), to_vector(gpu_zxx2)) < 1e-4, "2D stft matrix mismatch");
+
+    auto [cpu_istft_t2, cpu_istft_x2] = cusignal::cpu::spectral::istft(
+        cpu_zxx2, 32.0f, "hann", 8, 4, 8, true, true, -1, -2);
+    auto [gpu_istft_t2, gpu_istft_x2] = cusignal::gpu::spectral::istft(
+        gpu_zxx2, 32.0f, "hann", 8, 4, 8, true, true, -1, -2);
+    expect(cpu_istft_x2.shape() == gpu_istft_x2.shape(), "2D istft batch shape mismatch");
+    expect(cpu_istft_x2.shape().size() == 2 && cpu_istft_x2.shape()[0] == 2, "2D istft expected batch-first output mismatch");
+    expect(rmse_real(to_vector(cpu_istft_t2), to_vector(gpu_istft_t2)) < 1e-6, "2D istft time mismatch");
+    expect(rmse_real(to_vector(cpu_istft_x2), to_vector(gpu_istft_x2)) < 1e-4, "2D istft signal mismatch");
+
+    std::vector<float> peak_matrix = {
+        0.0f, 1.0f, 0.0f, 2.0f, 0.0f,
+        0.0f, 3.0f, 0.0f, 1.5f, 0.0f,
+    };
+    auto cpu_peaks2 = cusignal::cpu::peak_finding::argrelmax(
+        to_host_array_2d(peak_matrix, 2, 5), 1, 1, "clip");
+    auto gpu_peaks2 = cusignal::gpu::peak_finding::argrelmax(
+        to_device_array_2d(peak_matrix, 2, 5), 1, 1, "clip");
+    expect(cpu_peaks2.shape() == gpu_peaks2.shape(), "2D argrelmax shape mismatch");
+    expect(cpu_peaks2.shape().size() == 2 && cpu_peaks2.shape()[1] == 2, "2D argrelmax coordinate shape mismatch");
+    expect(rmse_int(to_vector(cpu_peaks2), to_vector(gpu_peaks2)) < 1e-6, "2D argrelmax mismatch");
+}
+
 void test_invalid_argument_guards() {
     expect_throw(
         []() { (void)cusignal::cpu::waveforms::chirp(to_host_array(std::vector<float>{0.0f}), 1.0f, 0.0f, 2.0f); },
@@ -958,8 +1114,8 @@ void test_invalid_argument_guards() {
         "cpu istft must reject unsupported axis pair");
     expect_throw(
         []() {
-            cusignal::core::DeviceArray<thrust::complex<float>> zxx(std::vector<size_t>{2, 2});
-            zxx.to_device(std::vector<thrust::complex<float>>{
+            cusignal::core::DeviceArray<GpuComplex> zxx(std::vector<size_t>{2, 2});
+            zxx.to_device(std::vector<GpuComplex>{
                 {1.0f, 0.0f}, {0.0f, 0.0f},
                 {0.0f, 0.0f}, {0.0f, 0.0f}});
             (void)cusignal::gpu::spectral::istft(zxx, 1.0f, "hann", -1, -1, -1, true, true, 0, 1);
@@ -972,6 +1128,36 @@ void test_invalid_argument_guards() {
     expect_throw(
         []() { (void)cusignal::gpu::filtering::freq_shift(to_device_array(std::vector<float>{1.0f}), 10.0f, 0.0f); },
         "gpu freq_shift must reject fs <= 0");
+    expect_throw(
+        []() { (void)cusignal::cpu::filtering::lfilter_zi(to_host_array(std::vector<float>{1.0f}), to_host_array(std::vector<float>{0.0f})); },
+        "cpu lfilter_zi must reject a[0] == 0");
+    expect_throw(
+        []() { (void)cusignal::gpu::filtering::lfilter_zi(to_device_array(std::vector<float>{1.0f}), to_device_array(std::vector<float>{0.0f})); },
+        "gpu lfilter_zi must reject a[0] == 0");
+    expect_throw(
+        []() { (void)cusignal::cpu::filtering::upfirdn(to_host_array(std::vector<float>{1.0f}), to_host_array(std::vector<float>{1.0f}), 0, 1); },
+        "cpu upfirdn must reject up <= 0");
+    expect_throw(
+        []() { (void)cusignal::gpu::filtering::upfirdn(to_device_array(std::vector<float>{1.0f}), to_device_array(std::vector<float>{1.0f}), 0, 1); },
+        "gpu upfirdn must reject up <= 0");
+    expect_throw(
+        []() { (void)cusignal::cpu::filtering::resample_poly(to_host_array(std::vector<float>{1.0f}), 1, 0); },
+        "cpu resample_poly must reject down <= 0");
+    expect_throw(
+        []() { (void)cusignal::gpu::filtering::resample_poly(to_device_array(std::vector<float>{1.0f}), 1, 0); },
+        "gpu resample_poly must reject down <= 0");
+    expect_throw(
+        []() { (void)cusignal::cpu::filtering::decimate(to_host_array(std::vector<float>{1.0f}), 0); },
+        "cpu decimate must reject q <= 0");
+    expect_throw(
+        []() { (void)cusignal::gpu::filtering::decimate(to_device_array(std::vector<float>{1.0f}), 0); },
+        "gpu decimate must reject q <= 0");
+    expect_throw(
+        []() { (void)cusignal::cpu::filtering::hilbert2(to_host_array(std::vector<float>{1.0f, 2.0f})); },
+        "cpu hilbert2 must reject non-2D input");
+    expect_throw(
+        []() { (void)cusignal::gpu::filtering::hilbert2(to_device_array(std::vector<float>{1.0f, 2.0f})); },
+        "gpu hilbert2 must reject non-2D input");
     expect_throw(
         []() {
             (void)cusignal::cpu::wavelets::cwt<CpuComplex>(
@@ -1094,6 +1280,9 @@ int main() {
 
         test_peak_finding_and_kalman();
         std::cout << "[PASS] peak_finding_and_kalman" << std::endl;
+
+        test_2d_axis_support();
+        std::cout << "[PASS] 2d_axis_support" << std::endl;
 
         test_invalid_argument_guards();
         std::cout << "[PASS] invalid_argument_guards" << std::endl;

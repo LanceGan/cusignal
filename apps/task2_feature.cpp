@@ -7,7 +7,6 @@
 #include <limits>
 #include <filesystem>
 #include <iomanip>
-#include <thrust/complex.h>
 #include "cnpy.h"
 
 // 引入我们的基础库
@@ -24,6 +23,7 @@
 #include "cusignal/gpu/estimation.h"
 #include "cusignal/core/device_array.h"
 #include "cusignal/gpu/utility.h"
+#include "cusignal/core/complex.h"
 
 namespace {
 
@@ -90,7 +90,7 @@ std::vector<float> normalize_kernel(std::vector<float> kernel)
 }
 
 std::vector<float> magnitude_matrix_column_max(
-    const std::vector<thrust::complex<float>>& matrix,
+    const std::vector<cusignal::core::Complex64>& matrix,
     size_t rows,
     size_t cols)
 {
@@ -107,7 +107,7 @@ std::vector<float> magnitude_matrix_column_max(
 }
 
 std::vector<float> magnitude_matrix(
-    const std::vector<thrust::complex<float>>& matrix)
+    const std::vector<cusignal::core::Complex64>& matrix)
 {
     std::vector<float> out(matrix.size(), 0.0f);
     for (size_t i = 0; i < matrix.size(); ++i) {
@@ -229,7 +229,7 @@ int main() {
         widths_host[i] = static_cast<float>(i + 1);
     }
     auto widths = to_device_1d(widths_host);
-    auto cwt_matrix = cusignal::gpu::wavelets::cwt<thrust::complex<float>>(
+    auto cwt_matrix = cusignal::gpu::wavelets::cwt<cusignal::core::Complex64>(
         smoothed_signal,
         [](int M, float width) {
             return cusignal::gpu::wavelets::morlet(M, 5.0f, width, true);

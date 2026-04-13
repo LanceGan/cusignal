@@ -1,6 +1,6 @@
 #pragma once
+#include "cusignal/core/complex.h"
 #include "cusignal/core/device_array.h"
-#include <thrust/complex.h>
 #include <tuple>
 #include <string>
 #include <variant>
@@ -11,7 +11,7 @@ namespace spectral {
 
 using SpectrogramData = std::variant<
     cusignal::core::DeviceArray<float>,
-    cusignal::core::DeviceArray<thrust::complex<float>>>;
+    cusignal::core::DeviceArray<cusignal::core::Complex64>>;
 
 // 1. spectrogram (时频分析 / 声谱图)
 std::tuple<
@@ -36,7 +36,7 @@ spectrogram(
 std::tuple<
     cusignal::core::DeviceArray<float>, // freqs
     cusignal::core::DeviceArray<float>, // time
-    cusignal::core::DeviceArray<thrust::complex<float>> // Zxx (复数频域序列)
+    cusignal::core::DeviceArray<cusignal::core::Complex64> // Zxx (复数频域序列)
 >
 stft(
     const cusignal::core::DeviceArray<float>& x,
@@ -54,7 +54,7 @@ stft(
 // 3. csd (交叉功率谱密度)
 std::tuple<
     cusignal::core::DeviceArray<float>, // freqs
-    cusignal::core::DeviceArray<thrust::complex<float>> // Pxy (交叉复数谱)
+    cusignal::core::DeviceArray<cusignal::core::Complex64> // Pxy (交叉复数谱)
 >
 csd(
     const cusignal::core::DeviceArray<float>& x,
@@ -76,7 +76,7 @@ std::tuple<
     cusignal::core::DeviceArray<float>  // x (重构后的时域信号)
 >
 istft(
-    const cusignal::core::DeviceArray<thrust::complex<float>>& Zxx,
+    const cusignal::core::DeviceArray<cusignal::core::Complex64>& Zxx,
     float fs = 1.0f,
     const std::string& window = "hann",
     int nperseg = -1,

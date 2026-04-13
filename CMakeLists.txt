@@ -66,7 +66,7 @@ add_library(cnpy_lib STATIC third_party/cnpy/cnpy.cpp)#cnpy 库
 
 # 链接部分
 target_link_libraries(cnpy_lib PRIVATE ZLIB::ZLIB)#  链接 ZLIB 给 cnpy，因为 cnpy 依赖它来处理压缩的 npy 文件
-target_link_libraries(cuSignal_core PRIVATE CUDA::cufft) # 链接 cuFFT 给核心算法库，因为它使用了 cuFFT 来进行快速傅里叶变换
+target_link_libraries(cuSignal_core PUBLIC cuSignal_cpu_core PRIVATE CUDA::cufft) # GPU 二维/批处理对齐路径复用 CPU 参考语义，同时链接 cuFFT
 
 # 编译测试主程序 (任务一)
 add_executable(task1_radar apps/task1_radar.cpp)

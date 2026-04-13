@@ -1,4 +1,6 @@
 #include "cusignal/gpu/filtering.h"
+#include "cusignal/cpu/filtering_cpu.h"
+#include "cusignal/core/host_array.h"
 #include <cufft.h>
 #include <stdexcept>
 #include <algorithm>
@@ -13,8 +15,57 @@ namespace filtering {
 namespace {
 
 using HostComplex = std::complex<float>;
+using GpuComplex = cusignal::core::Complex64;
 
 constexpr float kPi = 3.14159265358979323846f;
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array(const cusignal::core::DeviceArray<T>& input)
+{
+    cusignal::core::HostArray<T> out(input.shape());
+    std::vector<T> host(input.size());
+    input.to_host(host);
+    out.from_host(host);
+    return out;
+}
+
+template <typename T>
+cusignal::core::DeviceArray<T> to_device_array(const cusignal::core::HostArray<T>& input)
+{
+    cusignal::core::DeviceArray<T> out(input.shape());
+    std::vector<T> host;
+    input.to_host(host);
+    out.to_device(host);
+    return out;
+}
+
+cusignal::core::HostArray<std::complex<float>> to_host_complex_array(
+    const cusignal::core::DeviceArray<GpuComplex>& input)
+{
+    std::vector<GpuComplex> device_values(input.size());
+    input.to_host(device_values);
+    std::vector<std::complex<float>> host_values(device_values.size());
+    for (size_t i = 0; i < device_values.size(); ++i) {
+        host_values[i] = std::complex<float>(device_values[i].real(), device_values[i].imag());
+    }
+    cusignal::core::HostArray<std::complex<float>> out(input.shape());
+    out.from_host(host_values);
+    return out;
+}
+
+cusignal::core::DeviceArray<GpuComplex> to_device_complex_array(
+    const cusignal::core::HostArray<std::complex<float>>& input)
+{
+    std::vector<std::complex<float>> host_values;
+    input.to_host(host_values);
+    std::vector<GpuComplex> device_values(host_values.size());
+    for (size_t i = 0; i < host_values.size(); ++i) {
+        device_values[i] = GpuComplex(host_values[i].real(), host_values[i].imag());
+    }
+    cusignal::core::DeviceArray<GpuComplex> out(input.shape());
+    out.to_device(device_values);
+    return out;
+}
 
 float kaiser_window_value(float index, int length, float beta, bool sym = false) {
     if (length <= 1) {
@@ -248,6 +299,11 @@ cusignal::core::DeviceArray<float> firfilter(
     const cusignal::core::DeviceArray<float>& x,
     int axis) 
 {
+    if (x.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::firfilter(
+            to_host_array(b), to_host_array(x), axis);
+        return to_device_array(host_out);
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D firfilter is supported.");
     }
@@ -267,6 +323,16 @@ cusignal::core::DeviceArray<float> firfilter(
     return out;
 }
 
+cusignal::core::DeviceArray<float> firfilter2(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& x,
+    int axis)
+{
+    auto host_out = cusignal::cpu::filtering::firfilter2(
+        to_host_array(b), to_host_array(x), axis);
+    return to_device_array(host_out);
+}
+
 // 接口 B 的实现 (带 zi)
 std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>> firfilter(
     const cusignal::core::DeviceArray<float>& b,
@@ -274,6 +340,11 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     const cusignal::core::DeviceArray<float>& zi,
     int axis)
 {
+    if (x.shape().size() == 2) {
+        auto [host_out, host_zf] = cusignal::cpu::filtering::firfilter(
+            to_host_array(b), to_host_array(x), to_host_array(zi), axis);
+        return std::make_pair(to_device_array(host_out), to_device_array(host_zf));
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D firfilter is supported.");
     }
@@ -306,22 +377,30 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     return std::make_pair(std::move(out), std::move(zf));
 }
 
+cusignal::core::DeviceArray<float> lfilter_zi(
+    const cusignal::core::DeviceArray<float>& b,
+    const cusignal::core::DeviceArray<float>& a)
+{
+    auto host_out = cusignal::cpu::filtering::lfilter_zi(
+        to_host_array(b), to_host_array(a));
+    return to_device_array(host_out);
+}
+
 
 // ==========================================
 // 2. hilbert 核心底层实现
 // ==========================================
 
-__global__ void real_to_complex_kernel(thrust::complex<float>* out, const float* in, int N, int original_len) {
+__global__ void real_to_complex_kernel(GpuComplex* out, const float* in, int N, int original_len) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         float val = (idx < original_len) ? in[idx] : 0.0f;
-        // 【极致优雅】：直接调用 thrust::complex 的构造函数
-        out[idx] = thrust::complex<float>(val, 0.0f);
+        out[idx] = GpuComplex(val, 0.0f);
     }
 }
 
 // 100% 还原 cusignal 源码中的 _hilbert_kernel 逻辑
-__global__ void hilbert_step_kernel(thrust::complex<float>* X, int N) {
+__global__ void hilbert_step_kernel(GpuComplex* X, int N) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         bool odd = (N % 2 != 0);
@@ -338,13 +417,11 @@ __global__ void hilbert_step_kernel(thrust::complex<float>* X, int N) {
             else h_val = 0.0f;
         }
         
-        // 【极致优雅】：thrust::complex 原生支持与标量 (float) 的乘法重载！
-        // 彻底抛弃 .x 和 .y 的落后写法
         X[idx] *= h_val; 
     }
 }
 
-__global__ void normalize_ifft_kernel(thrust::complex<float>* out, int N) {
+__global__ void normalize_ifft_kernel(GpuComplex* out, int N) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         // 【极致优雅】：直接除以标量
@@ -352,15 +429,19 @@ __global__ void normalize_ifft_kernel(thrust::complex<float>* out, int N) {
     }
 }
 
-cusignal::core::DeviceArray<thrust::complex<float>> hilbert(
+cusignal::core::DeviceArray<GpuComplex> hilbert(
     const cusignal::core::DeviceArray<float>& x, int N, int axis) 
 {
+    if (x.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::hilbert(to_host_array(x), N, axis);
+        return to_device_complex_array(host_out);
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D hilbert is supported.");
     }
     int original_len = x.size();
     if (original_len == 0 && N == -1) {
-        return cusignal::core::DeviceArray<thrust::complex<float>>(std::vector<size_t>{0});
+        return cusignal::core::DeviceArray<GpuComplex>(std::vector<size_t>{0});
     }
     if (N < -1) {
         throw std::invalid_argument("hilbert requires N >= -1");
@@ -370,7 +451,7 @@ cusignal::core::DeviceArray<thrust::complex<float>> hilbert(
         throw std::invalid_argument("hilbert requires N > 0");
     }
 
-    cusignal::core::DeviceArray<thrust::complex<float>> complex_signal(std::vector<size_t>{(size_t)nfft});
+    cusignal::core::DeviceArray<GpuComplex> complex_signal(std::vector<size_t>{(size_t)nfft});
     int blockSize = 256;
     int gridSize = (nfft + blockSize - 1) / blockSize;
     
@@ -397,35 +478,47 @@ cusignal::core::DeviceArray<thrust::complex<float>> hilbert(
     return complex_signal;
 }
 
+cusignal::core::DeviceArray<GpuComplex> hilbert2(
+    const cusignal::core::DeviceArray<float>& x,
+    int N0,
+    int N1)
+{
+    auto host_out = cusignal::cpu::filtering::hilbert2(to_host_array(x), N0, N1);
+    return to_device_complex_array(host_out);
+}
+
 // ==========================================
 // 3. freq_shift 核心实现 (极其优雅的复数极坐标生成)
 // ==========================================
-__global__ void freq_shift_real_kernel(thrust::complex<float>* out, const float* x, float freq, float fs, int N) {
+__global__ void freq_shift_real_kernel(GpuComplex* out, const float* x, float freq, float fs, int N) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         float angle = -2.0f * M_PI * freq / fs * idx;
         // 完美对齐 Python 源码：out = x * exp(temp)
-        // 使用 thrust::polar(rho, theta) 生成复指数信号，优雅且安全
-        out[idx] = x[idx] * thrust::polar(1.0f, angle);
+        out[idx] = x[idx] * cusignal::core::polar(1.0f, angle);
     }
 }
 
-__global__ void freq_shift_complex_kernel(thrust::complex<float>* out, const thrust::complex<float>* x, float freq, float fs, int N) {
+__global__ void freq_shift_complex_kernel(GpuComplex* out, const GpuComplex* x, float freq, float fs, int N) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         float angle = -2.0f * M_PI * freq / fs * idx;
-        out[idx] = x[idx] * thrust::polar(1.0f, angle);
+        out[idx] = x[idx] * cusignal::core::polar(1.0f, angle);
     }
 }
 
-cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
+cusignal::core::DeviceArray<GpuComplex> freq_shift(
     const cusignal::core::DeviceArray<float>& x, float freq, float fs)
 {
+    if (x.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::freq_shift(to_host_array(x), freq, fs);
+        return to_device_complex_array(host_out);
+    }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("freq_shift requires fs > 0");
     }
     int N = x.size();
-    cusignal::core::DeviceArray<thrust::complex<float>> out(x.shape());
+    cusignal::core::DeviceArray<GpuComplex> out(x.shape());
     int blockSize = 256;
     int gridSize = (N + blockSize - 1) / blockSize;
     freq_shift_real_kernel<<<gridSize, blockSize>>>(out.data(), x.data(), freq, fs, N);
@@ -433,14 +526,18 @@ cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
     return out;
 }
 
-cusignal::core::DeviceArray<thrust::complex<float>> freq_shift(
-    const cusignal::core::DeviceArray<thrust::complex<float>>& x, float freq, float fs)
+cusignal::core::DeviceArray<GpuComplex> freq_shift(
+    const cusignal::core::DeviceArray<GpuComplex>& x, float freq, float fs)
 {
+    if (x.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::freq_shift(to_host_complex_array(x), freq, fs);
+        return to_device_complex_array(host_out);
+    }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("freq_shift requires fs > 0");
     }
     int N = x.size();
-    cusignal::core::DeviceArray<thrust::complex<float>> out(x.shape());
+    cusignal::core::DeviceArray<GpuComplex> out(x.shape());
     int blockSize = 256;
     int gridSize = (N + blockSize - 1) / blockSize;
     freq_shift_complex_kernel<<<gridSize, blockSize>>>(out.data(), x.data(), freq, fs, N);
@@ -506,6 +603,16 @@ cusignal::core::DeviceArray<float> detrend(
     int bp,
     bool overwrite_data)
 {
+    if (data.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::detrend(
+            to_host_array(data), axis, type, bp, false);
+        if (overwrite_data) {
+            auto device_out = to_device_array(host_out);
+            cudaMemcpy((void*)data.data(), device_out.data(), data.size() * sizeof(float), cudaMemcpyDeviceToDevice);
+            return device_out;
+        }
+        return to_device_array(host_out);
+    }
     if (axis != -1 && axis != 0) {
         throw std::invalid_argument("Only 1D detrend is supported.");
     }
@@ -699,7 +806,7 @@ cusignal::core::DeviceArray<float> wiener(
 // ==========================================
 // 将原频域数组拷贝到新频域数组并截取低频，处理奈奎斯特频率点的对折逻辑
 __global__ void resample_freq_copy_kernel(
-    thrust::complex<float>* Y, const thrust::complex<float>* X, int N_new, int Nx) 
+    GpuComplex* Y, const GpuComplex* X, int N_new, int Nx) 
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N_new) {
@@ -707,14 +814,14 @@ __global__ void resample_freq_copy_kernel(
 
         if (idx < nyq) {
             // 拷贝正半轴低频
-            Y[idx] = (idx < Nx) ? X[idx] : thrust::complex<float>(0, 0);
+            Y[idx] = (idx < Nx) ? X[idx] : GpuComplex(0.0f, 0.0f);
         } else if (idx >= N_new - nyq + 1) {
             // 拷贝负半轴低频
             int rev_idx = Nx - (N_new - idx);
-            Y[idx] = (rev_idx >= 0 && rev_idx < Nx) ? X[rev_idx] : thrust::complex<float>(0, 0);
+            Y[idx] = (rev_idx >= 0 && rev_idx < Nx) ? X[rev_idx] : GpuComplex(0.0f, 0.0f);
         } else {
             // 补零区域
-            Y[idx] = thrust::complex<float>(0, 0);
+            Y[idx] = GpuComplex(0.0f, 0.0f);
         }
 
         // 极其苛刻的奈奎斯特平分边界处理 (完美对齐 scipy.signal.resample 的偶数截断机制)
@@ -739,7 +846,7 @@ __global__ void resample_freq_copy_kernel(
 }
 
 // IFFT 后的归一化 (提取实部并放缩)
-__global__ void resample_normalize_kernel(float* out, const thrust::complex<float>* in, int num, int Nx) {
+__global__ void resample_normalize_kernel(float* out, const GpuComplex* in, int num, int Nx) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < num) {
         // 【修复致命手误】：使用极其优雅的 C++ .real() 成员函数提取实部！
@@ -751,6 +858,11 @@ cusignal::core::DeviceArray<float> resample(
     const cusignal::core::DeviceArray<float>& x, int num, int axis, 
     const std::string& window, const std::string& domain)
 {
+    if (x.shape().size() == 2) {
+        auto host_out = cusignal::cpu::filtering::resample(
+            to_host_array(x), num, axis, window, domain);
+        return to_device_array(host_out);
+    }
     if (axis != 0 && axis != -1) {
         throw std::invalid_argument("Only 1D resample is supported.");
     }
@@ -773,6 +885,11 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     const cusignal::core::DeviceArray<float>& x, int num, const cusignal::core::DeviceArray<float>& t, 
     int axis, const std::string& window, const std::string& domain)
 {
+    if (x.shape().size() == 2) {
+        auto [host_y, host_t] = cusignal::cpu::filtering::resample(
+            to_host_array(x), num, to_host_array(t), axis, window, domain);
+        return std::make_pair(to_device_array(host_y), to_device_array(host_t));
+    }
     if (t.size() != 0 && t.size() != x.size()) {
         throw std::invalid_argument("resample t must be empty or match x in length");
     }
@@ -798,6 +915,47 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     new_t.to_device(h_new_t);
 
     return std::make_pair(std::move(y), std::move(new_t));
+}
+
+cusignal::core::DeviceArray<float> upfirdn(
+    const cusignal::core::DeviceArray<float>& h,
+    const cusignal::core::DeviceArray<float>& x,
+    int up,
+    int down,
+    int axis,
+    const std::string& mode,
+    float cval)
+{
+    auto host_out = cusignal::cpu::filtering::upfirdn(
+        to_host_array(h), to_host_array(x), up, down, axis, mode, cval);
+    return to_device_array(host_out);
+}
+
+cusignal::core::DeviceArray<float> resample_poly(
+    const cusignal::core::DeviceArray<float>& x,
+    int up,
+    int down,
+    int axis,
+    const std::string& window,
+    const std::string& padtype,
+    float cval)
+{
+    auto host_out = cusignal::cpu::filtering::resample_poly(
+        to_host_array(x), up, down, axis, window, padtype, cval);
+    return to_device_array(host_out);
+}
+
+cusignal::core::DeviceArray<float> decimate(
+    const cusignal::core::DeviceArray<float>& x,
+    int q,
+    int n,
+    const std::string& ftype,
+    int axis,
+    bool zero_phase)
+{
+    auto host_out = cusignal::cpu::filtering::decimate(
+        to_host_array(x), q, n, ftype, axis, zero_phase);
+    return to_device_array(host_out);
 }
 
 } // namespace filtering
