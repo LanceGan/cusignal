@@ -333,7 +333,7 @@ libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/build.make
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Linking CUDA static library libcuSignal_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Linking CXX static library libcuSignal_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/cuSignal_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/cuSignal_core.dir/link.txt --verbose=$(VERBOSE)
 

@@ -96,6 +96,7 @@ task2_feature: libcuSignal_core.a
 task2_feature: libcnpy_lib.a
 task2_feature: /usr/local/cuda-11.7/lib64/libcudart.so
 task2_feature: /usr/local/cuda-11.7/lib64/libcufft.so
+task2_feature: libcuSignal_cpu_core.a
 task2_feature: /usr/lib/x86_64-linux-gnu/libz.so
 task2_feature: CMakeFiles/task2_feature.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX executable task2_feature"

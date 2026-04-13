@@ -12,8 +12,8 @@
 		"commands" : 
 		[
 			"add_library",
-			"include_directories",
-			"target_link_libraries"
+			"target_link_libraries",
+			"include_directories"
 		],
 		"files" : 
 		[
@@ -33,19 +33,19 @@
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 17,
-				"parent" : 0
-			},
-			{
-				"command" : 1,
-				"file" : 0,
-				"line" : 18,
+				"line" : 69,
 				"parent" : 0
 			},
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 69,
+				"line" : 17,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 18,
 				"parent" : 0
 			}
 		]
@@ -65,15 +65,15 @@
 			"includes" : 
 			[
 				{
-					"backtrace" : 2,
+					"backtrace" : 3,
 					"path" : "/home/lancegan/Datas/Codes/Python/cusignal/include"
 				},
 				{
-					"backtrace" : 3,
+					"backtrace" : 4,
 					"path" : "/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy"
 				},
 				{
-					"backtrace" : 4,
+					"backtrace" : 2,
 					"isSystem" : true,
 					"path" : "/usr/local/cuda-11.7/include"
 				}
@@ -106,6 +106,13 @@
 				14,
 				15
 			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "cuSignal_cpu_core::@6890427a1f51a3e7e1df"
 		}
 	],
 	"id" : "cuSignal_core::@6890427a1f51a3e7e1df",

@@ -100,6 +100,10 @@
 		},
 		{
 			"backtrace" : 2,
+			"id" : "cuSignal_cpu_core::@6890427a1f51a3e7e1df"
+		},
+		{
+			"backtrace" : 2,
 			"id" : "cnpy_lib::@6890427a1f51a3e7e1df"
 		}
 	],
@@ -150,6 +154,10 @@
 			{
 				"backtrace" : 2,
 				"fragment" : "/usr/local/cuda-11.7/lib64/libcudart.so",
+				"role" : "libraries"
+			},
+			{
+				"fragment" : "libcuSignal_cpu_core.a",
 				"role" : "libraries"
 			},
 			{

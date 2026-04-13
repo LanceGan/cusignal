@@ -96,6 +96,7 @@ task1_radar: libcuSignal_core.a
 task1_radar: libcnpy_lib.a
 task1_radar: /usr/local/cuda-11.7/lib64/libcufft.so
 task1_radar: /usr/local/cuda-11.7/lib64/libcudart.so
+task1_radar: libcuSignal_cpu_core.a
 task1_radar: /usr/lib/x86_64-linux-gnu/libz.so
 task1_radar: CMakeFiles/task1_radar.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX executable task1_radar"
