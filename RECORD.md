@@ -66,6 +66,103 @@
 - 任务一雷达工具：`cusignal::gpu::radartools`、`cusignal::cpu::radartools`
 - 任务二谱分析：`cusignal::gpu::spectral`、`cusignal::cpu::spectral`
 
+### 2.4 算子库架构与开发创新点
+
+本节所述“架构设计/创新点”仅针对算子库本身的组织方式、接口迁移策略与实现方法，不涉及项目目录管理、报告生成或验证流程。
+
+1. GPU/CPU 镜像式算子架构
+
+本项目没有将 CPU 版本做成简单参考实现，而是将 GPU 与 CPU 两套算子都按相同模块组织，并尽量保持一致的接口风格：
+
+- GPU：`cusignal::gpu::*`
+- CPU：`cusignal::cpu::*`
+
+在任务一中，对应为 `radartools` 系列算子；在任务二中，对应为 `waveforms`、`windows`、`filter_design`、`filtering`、`demod`、`correlate`、`spectral`、`wavelets`、`peak_finding`、`estimation` 等模块。该镜像式架构的意义在于：
+
+- 每个 GPU 算子都能找到明确的 CPU 语义参考
+- 便于逐算子对齐原 `cuSignal` 接口与默认参数
+- 便于后续继续补充任务外附加算子，而不破坏现有模块边界
+
+从算子库设计角度看，这一结构本质上是一种“模块同构、接口镜像、实现分层”的迁移架构。
+
+2. 自定义 GPU 复数抽象 `Complex64`
+
+针对比赛方“禁止使用 `thrust` 库”的明确约束，项目没有继续沿用 `thrust::complex<float>`，也没有直接将上层接口全面切换为偏底层风格的 `cuComplex`/`cuFloatComplex`，而是在 `include/cusignal/core/complex.h` 中设计了自有 GPU 复数类型 `cusignal::core::Complex64`。该做法的核心优势在于：
+
+- 满足比赛约束，从公开接口到算子实现彻底摆脱 `thrust`
+- 保留 `real()`、`imag()`、运算符重载、`conj()`、`polar()` 等更适合算子库迁移的 C++ 风格使用方式
+- 统一任务二中 `hilbert`、`freq_shift`、`fm_demod`、`stft`、`spectrogram(complex)`、`csd`、`morlet`、`cwt` 等复数算子的接口表示
+- 降低 `std::complex`、CUDA 原生复数类型与 GPU 公开接口之间来回转换的复杂度
+
+这一设计的创新点，不在于“重新发明复数类型”，而在于面向比赛限制，构建一套既适合 CUDA 算子开发、又便于接口统一迁移的工程化复数抽象。
+
+3. 面向算子迁移的轻量级数组抽象 `DeviceArray` / `HostArray`
+
+项目在 `include/cusignal/core/` 中设计了轻量级基础数据抽象 `DeviceArray<T>` 与 `HostArray<T>`，用于承接 CUDA C++ 版本算子库的数据管理与形状表达。该设计并非重新实现通用数组框架，而是面向 `cuSignal` 算子迁移场景，在裸指针 CUDA 编程与库级算子接口之间提供一层轻量封装。
+
+其中，`DeviceArray<T>` 主要用于 GPU 算子的显存生命周期管理、主机/设备数据传输与设备端指针访问；`HostArray<T>` 主要用于 CPU 算子的一维、二维数据表示与形状信息维护。二者共同服务于以下算子开发目标：
+
+- 降低各算子内部重复书写 `cudaMalloc / cudaMemcpy / cudaFree` 等样板代码的比例
+- 让 GPU 与 CPU 两套算子在调用风格、数据形状表达和结果回传方式上保持接近
+- 为任务一、任务二中逐步扩展的 2D 输入、`axis` 语义和批处理路径提供统一的数据承载方式
+- 将底层内存管理与上层算子语义适度解耦，使算子实现更接近“库级函数”而不是“单个应用程序中的临时数组处理”
+
+这一设计的创新点在于：以比赛算子迁移为边界，构建足够轻量、可控、易替换的数据抽象层，既避免直接把裸 CUDA 指针暴露到所有算子接口中，也避免引入不符合比赛限制或复杂度过高的第三方数组框架。
+
+4. 面向原 `cuSignal` 语义的“接口优先”迁移策略
+
+项目在算子移植时，并未只追求“功能能跑通”，而是优先围绕原 `cuSignal` 的函数签名、默认参数、异常行为与返回形式做接口收紧。例如：
+
+- `firwin / firwin2` 的 `width`、`pass_zero`、`nfreqs`、类型边界约束
+- `resample` 的 `window`、`t` 时间轴返回、`domain`
+- `spectrogram / stft / csd / istft` 的 `mode`、`boundary`、`detrend`、`average`
+- `KalmanFilter` 的紧凑 shape 输入与显式异常抛出
+
+这种迁移策略的价值在于：算子库最终不仅是“一个可运行的比赛程序”，而是更接近原库接口语义的 C++ 算子集合，便于比赛展示“库级迁移能力”。
+
+5. 基于 `axis` 的批处理算子展开方式
+
+针对任务二中逐步暴露出来的 2D 输入需求，项目没有简单为每个算子单独硬编码二维版本，而是尽量采用“先规范 `axis` 语义，再沿目标轴逐条展开批处理”的实现方式。当前该思路已经体现在：
+
+- `filtering` 中的 `firfilter / hilbert / detrend / resample / upfirdn / resample_poly / decimate`
+- `demod` 中的 `fm_demod`
+- `spectral` 中的 `spectrogram / stft / csd / istft`
+- `peak_finding` 中的 `argrelextrema / argrelmin / argrelmax`
+
+这种算子架构方式的优点是：
+
+- 先统一 1D 基础语义，再向 2D/axis 扩展
+- 避免为每个算子写多套彼此割裂的二维专用实现
+- 更接近科学计算库中“沿指定轴处理”的通用设计思路
+
+6. “语义先对齐、性能后原生化”的算子实现策略
+
+在部分高风险算子上，项目采用了“先保证语义一致，再逐步进行 GPU 原生优化”的策略，而不是一开始就强行追求完全原生化。例如近期任务二中：
+
+- `spectrogram(mode="phase")`
+- `csd`
+- 部分二维谱分析路径
+
+这些路径在相位处理、不同长度输入、二维 batch 组织等方面更容易出现细小数值偏差和接口行为分歧，因此当前优先复用 CPU 对齐语义，先保证：
+
+- 与 CPU 版本结果一致
+- 与原 `cuSignal` 语义尽量一致
+- 返回形态、边界行为与参数解释保持一致
+
+这一策略的创新点在于：将“接口语义一致性”置于“局部路径的短期极限性能”之前，更符合算子库迁移工作的阶段性规律，也更利于后续逐步替换为更高性能的原生 GPU 实现。
+
+7. 显式异常语义纳入算子设计
+
+项目在算子开发过程中，将错误输入、非法参数、形状不匹配、轴越界等情况显式纳入接口设计，而不是默认静默处理。例如：
+
+- `fs <= 0`
+- `nfft < nperseg`
+- 非法 `boundary / average / mode`
+- `KalmanFilter` 中形状不匹配的紧凑矩阵输入
+- `upfirdn / resample_poly / decimate` 中不合法的倍率参数
+
+这意味着当前算子库不仅关注“正常输入下得到结果”，也关注“异常输入下给出明确错误”。对比赛中的库级移植任务而言，这一点同样属于重要的实现质量体现。
+
 ## 3. 任务一：雷达目标检测与多普勒分析算法
 
 ### 3.1 任务目标
