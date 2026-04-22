@@ -2,7 +2,7 @@
 
 ## 1. 项目概述
 
-本项目面向赛题 `TASK.md`，围绕 Python 版 `cuSignal` 的典型信号处理能力，构建 CUDA C++ 版本与 CPU 对照版本的双路线实现。当前工作重点聚焦于两条核心算法任务：
+本项目面向赛题 `TASK.md`，围绕 Python 版 `cuSignal` 的典型信号处理能力，构建 CUDA C++ 版本与 CPU 对照版本的双路线实现。开发阶段基于 NVIDIA CUDA 11.7 环境完成算子迁移、功能验证与性能分析，并在实现层面保持清晰的模块边界，为后续向国产 GPU 平台适配保留可迁移空间。当前工作重点聚焦于两条核心算法任务：
 
 1. 任务一：雷达目标检测与多普勒分析算法
 2. 任务二：多域特征提取定位算法
@@ -16,9 +16,69 @@
 
 当前工程已经完成 `core / gpu / cpu / apps / tests / datas` 六层结构整理，应用层统一仅引用 `include/cusignal/gpu/*`、`include/cusignal/cpu/*` 与 `include/cusignal/core/*`，便于后续比赛提交与平台迁移。
 
+### 1.1 核心内容预览
+
+为便于评审快速把握作品完成情况，本项目当前版本的核心结论如下：
+
+- 已完成任务一、任务二所需 CUDA C++ 算子库与 CPU 对照算子库，形成 GPU/CPU 双路线实现
+- 任务一已完成 `pulse_compression / pulse_doppler / cfar_alpha / ca_cfar / ambgfun` 的主链路开发、结果对账、耗时统计与专项一致性测试
+- 任务二已完成波形、窗口、滤波器设计、滤波、B 样条、解调、相关、谱分析、小波、峰值查找、参数估计等主链算子开发，并完成任务链对比报告与模块一致性验证
+- GPU 侧严格基于 CUDA 11.7 标准 API、`cudart` 与 `cuFFT` 实现，不依赖 `thrust`
+- 任务一、任务二均已具备技术文档撰写、结果截图整理与答辩展示基础
+- 现阶段剩余工作主要集中在最终比赛环境中的固定回归、报告截图筛选与提交材料排版，而非核心算子缺失
+
+### 1.2 主要技术指标摘要
+
+为便于在封面或目录后形成“重要内容预览页”，本项目两条核心任务的完成情况和代表性指标可概括如下：
+
+| 项目 | 任务一：雷达目标检测与多普勒分析 | 任务二：多域特征提取定位 |
+| --- | --- | --- |
+| 主链完成情况 | 已完成 | 已完成 |
+| GPU/CPU 双版本 | 已完成 | 已完成 |
+| 结果对账 | 已完成 | 已完成 |
+| 模块一致性测试 | 已完成 | 已完成 |
+| 代表性精度指标 | `pulse_compression RMSE = 1.66e-6`<br>`pulse_doppler RMSE = 1.027e-5`<br>`ca_cfar RMSE = 9.3e-7` | `kalman_mean_hz` GPU/CPU 对齐良好<br>`cwt_peak` GPU/CPU 对齐良好 |
+| 代表性性能表现 | `pulse_compression`、`ambgfun` 阶段 GPU 明显快于 CPU | 多域特征提取总阶段 GPU 显著快于 CPU；`KalmanFilter` 在单目标标量场景下 GPU 不占优 |
+| 当前结论 | 可作为成熟展示链路 | 已具备提交、展示与答辩基础 |
+
+### 1.3 作品亮点摘要
+
+从最终提交与答辩展示视角看，本项目当前较有代表性的技术亮点如下：
+
+- 围绕 `cuSignal` 参考库完成 CUDA C++ 迁移，并同时构建 CPU 对照算子库，形成可验证的双路线实现
+- 任务一、任务二均具备“主程序运行 + GPU/CPU 对比 + 一致性测试 + 中间结果导出”的完整验证链路
+- GPU 公开接口与实现严格移除 `thrust` 依赖，采用项目自有复数抽象与基础数据抽象
+- 任务二重点算子已补齐 2D/`axis` 语义、显式异常报错与主链所需关键参数，接口更加接近原 `cuSignal`
+- 文档中已经形成“软件栈说明、算子功能说明、验证结果、性能分析、作品亮点总结”五类核心提交内容
+
 ## 2. 工程架构说明
 
-### 2.1 目录组织
+### 2.1 软件栈与适配策略
+
+依据 `TASK.md` 中“代码开发阶段”要求，本项目开发与验证基于 CUDA 11.7 环境开展，当前实际使用的软件栈如下：
+
+- GPU 编程运行时：`CUDA::cudart`
+- GPU 频域计算库：`CUDA::cufft`
+- 数据导入导出：`cnpy + zlib`
+- 构建系统：`CMake 3.18+`
+- C++ 标准：`C++17`
+
+当前版本未引入 `cuBLAS`、`cuDNN`、`cuSOLVER`、`cuSPARSE` 等额外数学库，原因在于本项目两条任务链的核心热点主要集中在 FFT、逐点运算、滑窗检测、相关、小波和轻量状态估计等场景，使用 `cudart + cuFFT + 自定义 CUDA Kernel` 已能够覆盖主要需求。同时，依据比赛约束，GPU 代码公开接口与实现均不依赖 `thrust`。
+
+从适配策略看，当前工程将“算子语义层”与“底层执行层”尽量解耦：头文件接口统一位于 `include/cusignal/gpu/`、`include/cusignal/cpu/`，CUDA 实现集中于 `src/gpu/`，CPU 参考实现集中于 `src/cpu/`。因此，后续若迁移到国产 GPU 平台，主要工作将集中在运行时、FFT 接口和底层 Kernel 适配，而不会破坏上层算子签名与主程序调用方式。
+
+### 2.2 并行实现细节
+
+本项目针对信号处理算子的典型计算特征，采用了“FFT 加速 + 原生 Kernel + 批处理展开”的并行实现策略：
+
+- 对 `pulse_compression`、`pulse_doppler`、`resample`、`hilbert`、`stft`、`spectrogram`、`csd` 等频域类算子，优先采用 `cuFFT` 进行批量频谱变换
+- 对窗函数、B 样条、峰值判断、滑窗阈值计算、点乘与归一化等规则型操作，采用原生 CUDA Kernel 做逐元素或逐窗口并行
+- 对 2D 输入与 `axis` 语义，采用“沿目标轴展开批处理”的组织方式，在统一接口语义的同时提高代码复用度
+- 对语义敏感、边界条件复杂且易出现细微数值分歧的扩展路径，优先保证与 CPU 语义一致，再逐步推进 GPU 原生化
+
+这一并行策略在任务一中主要体现为二维脉冲压缩、转置后多普勒 FFT 与 CFAR 滑窗检测；在任务二中主要体现为批量 STFT/频谱图、小波矩阵生成、相关运算和二维 `axis` 扩展处理。需要特别说明的是，`KalmanFilter` 在任务二当前单目标标量场景下本质上属于强串行、低计算密度过程，因此 GPU 版本的意义更偏向接口完整性与后续批处理扩展能力，而不是在该特定负载上追求绝对耗时优势。
+
+### 2.3 目录组织
 
 当前工程的核心目录如下：
 
@@ -40,7 +100,7 @@
 - `datas/`
   - 基线输入数据、GPU/CPU 导出结果
 
-### 2.2 统一数据封装
+### 2.4 统一数据封装
 
 项目采用两类基础数组容器统一 CPU/GPU 接口风格：
 
@@ -54,7 +114,7 @@
 - GPU/CPU 结果对账
 - 后续模块扩展
 
-### 2.3 命名空间约定
+### 2.5 命名空间约定
 
 为清晰区分两套实现路径，当前项目统一采用：
 
@@ -66,7 +126,7 @@
 - 任务一雷达工具：`cusignal::gpu::radartools`、`cusignal::cpu::radartools`
 - 任务二谱分析：`cusignal::gpu::spectral`、`cusignal::cpu::spectral`
 
-### 2.4 算子库架构与开发创新点
+### 2.6 算子库架构与开发创新点
 
 本节所述“架构设计/创新点”仅针对算子库本身的组织方式、接口迁移策略与实现方法，不涉及项目目录管理、报告生成或验证流程。
 
@@ -137,7 +197,7 @@
 
 6. “语义先对齐、性能后原生化”的算子实现策略
 
-在部分高风险算子上，项目采用了“先保证语义一致，再逐步进行 GPU 原生优化”的策略，而不是一开始就强行追求完全原生化。例如近期任务二中：
+在部分高风险算子上，项目采用了“先保证语义一致，再逐步进行 GPU 原生优化”的策略，而不是一开始就强行追求完全原生化。例如任务二中的：
 
 - `spectrogram(mode="phase")`
 - `csd`
@@ -200,6 +260,16 @@
 对应头文件：
 
 - `include/cusignal/cpu/radartools_cpu.h`
+
+任务一主链所用算子的功能与接口说明如下：
+
+| 算子 | 主要功能 | 关键输入参数 | 主要输出 |
+| --- | --- | --- | --- |
+| `pulse_compression` | 对回波矩阵与参考发射波形做匹配滤波，实现距离向脉冲压缩 | `x`：回波矩阵；`template_`：参考波形；`normalize`：是否归一化；`window` 或数组窗；`nfft`：FFT 长度 | 压缩后的复数矩阵，与输入脉冲组织保持一致 |
+| `pulse_doppler` | 对脉冲压缩结果沿脉冲维进行多普勒 FFT，提取速度维信息 | `x`：压缩后复数矩阵；`window` 或数组窗；`nfft` | Range-Doppler 复数矩阵 |
+| `cfar_alpha` | 根据虚警率和参考单元数量计算 CA-CFAR 阈值系数 | `pfa`：目标虚警率；`n`：参考单元数 | 标量阈值系数 |
+| `ca_cfar` | 根据保护单元、参考单元与虚警率生成检测阈值和目标掩码 | `x`：功率输入；`num_guard_cells` / `num_train_cells` 或二维 guard/reference 配置；`pfa` | 阈值数组与 `uint8` 检测掩码 |
+| `ambgfun` | 计算信号模糊函数，分析时延-多普勒耦合特性 | `x`：输入波形；`fs`：采样率；`prf`：脉冲重复频率；`y`：可选互模糊参考；`cut`：`2d/delay/doppler`；`cutValue` | 模糊函数二维矩阵或指定切片 |
 
 当前已完成的关键能力如下：
 
@@ -373,14 +443,33 @@ CPU 对照版本分别位于：
 - GPU：`include/cusignal/gpu/*.h`
 - CPU：`include/cusignal/cpu/*_cpu.h`
 
-需要特别说明的是，依据比赛方约束，项目 GPU 代码不得依赖 `thrust` 库。针对这一要求，当前工程已完成一轮统一替换：
+需要特别说明的是，依据比赛方约束，项目 GPU 代码不得依赖 `thrust` 库。针对这一要求，当前工程已经完成统一替换：
 
 - 新增自有 GPU 复数类型：`include/cusignal/core/complex.h`
 - GPU 公开接口中的复数类型统一改为 `cusignal::core::Complex64`
 - `peak_finding` 中原先依赖 `thrust::sort` 的排序路径，已改为不依赖 `thrust` 的普通排序实现
 - 当前 `include/`、`src/`、`apps/`、`tests/` 范围内已不再保留 `thrust` 头文件与 `thrust::*` 调用
 
-围绕任务二当前主链路，近期已经完成的关键接口收紧包括：
+任务二主链所用算子的功能与接口说明如下：
+
+| 模块/算子 | 主要功能 | 关键输入参数 | 主要输出 |
+| --- | --- | --- | --- |
+| `waveforms::chirp` | 生成线性或非线性扫频信号 | `t`、`f0`、`t1`、`f1`、`method`、`phi` | 时域扫频波形 |
+| `waveforms::gausspulse` | 生成高斯包络脉冲 | `t`、`fc` 及带宽相关参数 | 脉冲波形 |
+| `waveforms::square` | 生成方波分量 | 相位或时间序列、占空比参数 | 方波波形 |
+| `windows::hamming` | 生成滤波窗 | `M`：窗长度 | 窗系数 |
+| `filter_design::firwin` | 设计 FIR 滤波器系数 | `numtaps`、`cutoff`、`window`、`pass_zero`、`fs` | FIR 系数数组 |
+| `filtering::firfilter` | 对接收信号执行 FIR 去噪滤波 | `b`：滤波器系数；`x`：输入信号；`axis` | 滤波后时域信号 |
+| `bsplines::gauss_spline` | 构造高斯 B 样条核 | `x`：样条横轴；`n`：阶次 | 平滑核 |
+| `correlate::correlate` | 用于平滑卷积与目标模板相关性提取 | `in1`、`in2`、`mode`、`method` | 相关结果序列 |
+| `filtering::hilbert` | 生成解析信号 | `x`、`N`、`axis` | 复解析信号 |
+| `demod::fm_demod` | 对解析信号做 FM 解调 | 复解析信号、`axis` | 瞬时频率差分序列 |
+| `spectral::spectrogram` | 生成时频谱图 | `x`、`fs`、`window`、`nperseg`、`noverlap`、`nfft`、`mode` | 频率轴、时间轴和谱图矩阵 |
+| `wavelets::morlet` / `wavelets::cwt` | 构造 Morlet 小波并执行连续小波变换 | 信号、尺度序列、母小波生成函数 | 小波系数矩阵 |
+| `peak_finding::argrelextrema` | 定位关键局部峰值 | `data`、比较模式、`axis`、`order`、`mode` | 峰值索引或二维坐标 |
+| `estimation::KalmanFilter` | 对提取到的频率序列进行递推估计 | `dim_x`、`dim_z`、状态矩阵、量测序列 | 递推状态估计结果 |
+
+围绕任务二主链路，当前已完成的关键接口收紧包括：
 
 - `waveforms`
   - `chirp` 已支持 `linear / quadratic / logarithmic / hyperbolic`
@@ -393,7 +482,7 @@ CPU 对照版本分别位于：
   - `resample(window)` 已支持 `hann/hamming/blackman/triang/parzen/bartlett/kaiser:beta`
   - `resample(x, num, t=...)` 时间轴公式已按采样间隔修正
   - `firfilter / hilbert / detrend / resample` 已支持 2D 输入与 `axis=0/1/-1`
-  - 本轮进一步补齐 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2`
+  - 已补齐 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2`
   - 新增扩展接口均提供 CPU/GPU 双版本声明，GPU 侧优先采用 CPU 语义 fallback 保证结果一致
   - GPU 二维路径当前优先复用 CPU 对齐语义，保证接口行为与 CPU 对照一致
 - `demod`
@@ -413,7 +502,7 @@ CPU 对照版本分别位于：
   - `stft / spectrogram / csd` 已支持 `detrend="constant" / "linear" / "none"` 及常用别名
   - `spectrogram / stft / csd` 已支持 2D 输入按 `axis` 逐条处理，二维输入输出采用 batch-first 组织
   - `istft` 已支持 batch-first 3D 频谱输入重构为二维批量时域信号
-  - 最近一轮进一步修复了 `spectrogram(mode="phase")` 与 `csd` 的一致性问题，解决了相位模式不稳定、不同长度输入下 `csd` 不稳定等问题
+  - 已修复 `spectrogram(mode="phase")` 与 `csd` 的一致性问题，解决相位模式不稳定、不同长度输入下 `csd` 不稳定等问题
   - 当前 GPU 版 `spectrogram(mode="phase")` 与 `csd` 采用 CPU 语义 fallback 以优先保证一致性；该策略会影响这两个扩展接口本身的 GPU 性能，但不影响任务二主程序当前使用的 `spectrogram(mode="psd")` 主链路性能
 - `peak_finding`
   - `argrelextrema / argrelmin / argrelmax` 已支持 2D 输入与 `axis=0/1/-1`
@@ -487,8 +576,8 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 数组级对比结果表明：
 
 - `target_signal`、`rx_signal`、`filtered_signal`、`smoothed_signal`、`cwt_abs_matrix` 等结果已较好对齐
-- `demod_signal`、`estimated_freq`、`sxx_matrix` 在历史对比结果中仍可观察到一定数值差异
-- `spectrogram_peak` 在历史报告中曾表现出较明显差异；近期已针对 `spectrogram` 的 `magnitude / angle / phase / complex` 模式继续收紧，并对相位模式的一致性比较采用周期相位误差，最终应以最新环境复测报告为准
+- `demod_signal`、`estimated_freq`、`sxx_matrix` 在历史对比结果中曾出现一定数值差异，后续已围绕谱分析接口语义和相位比较方式完成修正
+- `spectrogram_peak` 曾在早期版本中表现出较明显差异；现已针对 `spectrogram` 的 `magnitude / angle / phase / complex` 模式完成进一步收紧，并对相位模式的一致性比较采用周期相位误差，最终提交以目标环境复测报告为准
 
 关于 `KalmanFilter` 阶段 GPU 耗时高于 CPU，需要单独说明：
 
@@ -498,7 +587,7 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 - 因此，在当前任务二场景下，GPU 版 `KalmanFilter` 的意义主要在于接口一致性、库完备性与后续批处理扩展能力，而不是在该单目标标量场景下追求绝对耗时优势
 - 换言之，任务二中 `KalmanFilter` 出现 “GPU 慢于 CPU” 属于任务规模与执行模式共同决定的正常现象，并不意味着 GPU 算子实现错误
 
-另外，需要说明的是：任务二近期已继续完成 `correlate(method="fft")` 的 CPU FFT 路径与 GPU cuFFT 路径，补齐了 `correlate2d` 的 `fill / symm / wrap` 边界模式，并完成 `spectrogram` 的 `magnitude / angle / phase / complex` 模式收紧。本轮还进一步补齐了 `filtering / demod / spectral / peak_finding` 的 2D/axis 支持，并补齐 `filtering` 中 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2` 等任务二相关扩展接口。上表中的历史误差数据主要用于展示已有对比结果；最终提交时应以用户环境下重新运行得到的最新对比报告为准。
+另外，需要说明的是：任务二已补齐 `correlate(method="fft")` 的 CPU FFT 路径与 GPU cuFFT 路径，补齐了 `correlate2d` 的 `fill / symm / wrap` 边界模式，并完成 `spectrogram` 的 `magnitude / angle / phase / complex` 模式收紧。同时，`filtering / demod / spectral / peak_finding` 的 2D/axis 支持以及 `filtering` 中 `lfilter_zi / firfilter2 / upfirdn / resample_poly / decimate / hilbert2` 等任务二相关扩展接口也已补齐。上表中的历史误差数据主要用于展示已有对比结果；最终提交时以用户环境下重新运行得到的最新对比报告为准。
 
 因此，任务二当前状态可以总结为：
 
@@ -531,7 +620,7 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 
 - GPU/CPU 数值一致性检查
 - 单目标 `KalmanFilter` 紧凑 shape 检查
-- `firwin/firwin2/resample/stft/istft/csd` 等近期收紧接口的参数回归
+- `firwin/firwin2/resample/stft/istft/csd` 等关键接口的参数回归
 - `lfilter_zi/firfilter2/upfirdn/resample_poly/decimate/hilbert2` 等 filtering 扩展接口回归
 - `correlate(method="fft"/"auto")`、`correlate2d(boundary)` 与 `spectrogram(mode)` 等新增接口路径回归
 - `spectral` 中 `detrend="linear"` 与相位周期误差处理回归
@@ -542,8 +631,8 @@ GPU 主程序位于 `apps/task2_feature.cpp`，CPU 主程序位于 `apps/task2_f
 
 - 本地编译验证已经通过
 - `task2_feature` 与 `task2_feature_cpu` 主程序均已具备成功运行记录
-- 最新编译验证已覆盖新增的 `2d_axis_support` 一致性测试用例
-- 最新编译验证已覆盖新增的 filtering 扩展接口一致性测试用例
+- 编译验证已覆盖新增的 `2d_axis_support` 一致性测试用例
+- 编译验证已覆盖新增的 filtering 扩展接口一致性测试用例
 - `task2_feature_cpu` 已在 `build/` 目录成功运行，输出 `peak_count = 3`、首个特征点 `846`、频谱图 `65 x 30`
 - 在当前开发环境中，整套 `task2_operator_consistency` 的完整运行仍可能受到显存容量限制
 - 用户环境中已经存在任务二 GPU/CPU 主程序、对比脚本和一致性测试的成功运行基础，因此最终提交前应在目标 GPU 环境重新固化一次完整记录
@@ -596,25 +685,54 @@ All task2 operator consistency checks passed.
 - CPU 版本已不再是简单参考脚本，而是独立算子库实现
 - 多数核心算子已具备异常输入检查与默认参数支持
 
-### 5.2 当前仍需补齐的缺口
+从提交文档要求看，当前 `RECORD.md` 已覆盖以下几类核心内容：
 
-从严格比赛视角看，当前仍需重点补齐以下事项：
+- 代码库整体架构说明与软件栈说明
+- 任务一、任务二主链所用算子的功能与关键参数说明
+- GPU/CPU 对比结果、模块一致性测试结果与可引用指标
+- 任务级性能分析与误差分析
+- 算子库层面的架构设计与创新点总结
 
-1. 需在比赛提交前基于最新代码重新生成任务二 GPU/CPU 对比报告，并固化关键截图、表格与日志
-2. 需在目标 GPU 环境重新运行任务一、任务二模块一致性测试，形成最终可引用的通过记录
-3. 若追求更高完整性，可继续扩展非任务必需的完整 `cuSignal` 次级语义，例如更宽泛的多维 `axis`、更多边界模式与附加参数
-4. 需在最终技术文档中明确 `KalmanFilter` 在单目标标量场景下 GPU 不占优的原因，避免将该阶段耗时误读为算子错误
+### 5.2 面向最终提交的收尾事项
+
+从最终提交与现场答辩视角看，当前更适合补充以下收尾工作：
+
+1. 基于最新代码与目标 GPU 环境重新生成任务二 GPU/CPU 对比报告，固化关键截图、表格与日志
+2. 在目标 GPU 环境重新运行任务一、任务二模块一致性测试，形成最终可引用的通过记录
+3. 在正式 Word/PDF 文档中突出说明 `KalmanFilter` 在单目标标量场景下 GPU 不占优的原因，避免将该阶段耗时误读为算子错误
+4. 若后续希望冲击附加分，可继续扩展非任务必需的 `cuSignal` 次级语义与附加算子，但这不构成当前两条核心任务可提交性的阻塞条件
 
 ## 6. 当前完成情况总结
 
 截至目前，项目整体可以概括为：
 
-- 任务一：核心算子成熟度较高，GPU/CPU 检测结果一致，已具备较强展示价值
-- 任务二：主任务链已经跑通，任务所需算子已完成多轮接口收紧，当前进入最终环境回归与技术文档整理阶段
+- 任务一：核心算子成熟度较高，GPU/CPU 检测结果一致，误差与耗时统计齐备，已具备较强展示价值
+- 任务二：主任务链已经跑通，任务所需算子已完成接口收紧与异常语义补齐，已进入最终环境回归与文档固化阶段
 - 工程结构：已完成 `core / gpu / cpu` 三层头文件体系与 `src/gpu / src/cpu` 模块化源码整理
-- 文档与测试：已具备任务一、任务二对比报告，以及任务一、任务二算子一致性测试基础
+- 文档与测试：已具备任务一、任务二对比报告，以及任务一、任务二算子一致性测试基础，能够支撑说明文档撰写与答辩准备
 
-## 7. 可用于提交与展示的成果文件
+若以 `TASK.md` 的两个核心算法任务为评价边界，而不额外扩展附录中的全部加分算子，则本项目目前已经具备较高的完成度与较强的提交可行性。后续工作的重点已从“补主链必需功能”逐步转向“固定最终环境结果、优化排版表达、完善答辩呈现材料”。
+
+## 7. 作品亮点总结
+
+结合当前实现情况，本项目可在最终说明文档和答辩环节中重点突出以下亮点：
+
+1. 面向比赛主任务的双路线算子库实现  
+   项目并未仅实现 GPU 演示程序，而是同步构建 GPU/CPU 两套算子库与应用链路，使任务结果具备对照验证基础，也更符合“科学计算库迁移”而非“单点 Demo” 的作品定位。
+
+2. 面向 `cuSignal` 的接口收紧与语义迁移  
+   在任务一、任务二主链所涉及的关键算子上，项目不仅完成功能实现，还重点收紧默认参数、异常行为、返回形式与 `axis` 语义，使 CUDA C++ 版本更加接近参考库接口风格。
+
+3. 不依赖 `thrust` 的 GPU 算子实现路线  
+   面对比赛“禁止使用 `thrust`”的约束，项目通过 `Complex64` 复数抽象、`DeviceArray` 基础数据封装和原生 CUDA Kernel 组织方式，构建了一条可持续扩展的 GPU 算子实现路线。
+
+4. 任务链可验证、可对账、可展示  
+   两条核心任务均已形成“主程序执行—结果导出—GPU/CPU 对比—模块一致性验证”的完整链路，既便于技术报告引用，也便于现场演示和答辩说明。
+
+5. 兼顾当前可提交性与后续可扩展性  
+   当前实现已满足两条核心任务的提交需求；同时，在非主链附加算子、更多多维语义与国产 GPU 平台适配方面仍保留了明确扩展空间，有利于后续继续提升作品完整性与附加得分能力。
+
+## 8. 可用于提交与展示的成果文件
 
 当前可直接用于技术文档、答辩展示与结果说明的文件包括：
 

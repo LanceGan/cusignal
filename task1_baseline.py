@@ -3,6 +3,8 @@ import cusignal
 import numpy as np
 import matplotlib.pyplot as plt
 
+cp.random.seed(0)
+
 # ==========================================
 # 原函数 cusignal.pulse_doppler 存在严重 bug，导致多普勒处理结果完全错误！
 # 下面是修复后的正确实现，直接替换掉原函数即可。
@@ -157,6 +159,7 @@ final_targets_indices = []
 if len(det_idx_cpu) > 0:
     cluster_tol = len(waveform) // 2 # 聚类容忍度：半个脉宽内的点视为同一目标
     current_cluster = [det_idx_cpu[0]]
+    cluster_peaks = []
     
     for i in range(1, len(det_idx_cpu)):
         if det_idx_cpu[i] - det_idx_cpu[i-1] <= cluster_tol:
@@ -164,12 +167,20 @@ if len(det_idx_cpu) > 0:
         else:
             # 找出一个簇中的局部最大值所在的索引
             peak_idx = current_cluster[np.argmax(sig_cpu[current_cluster])]
-            final_targets_indices.append(peak_idx)
+            cluster_peaks.append((peak_idx, sig_cpu[peak_idx]))
             current_cluster = [det_idx_cpu[i]]
             
     # 处理最后一个簇
     peak_idx = current_cluster[np.argmax(sig_cpu[current_cluster])]
-    final_targets_indices.append(peak_idx)
+    cluster_peaks.append((peak_idx, sig_cpu[peak_idx]))
+
+    strongest_peak_power = max(power for _, power in cluster_peaks)
+    min_peak_ratio = 0.01
+    final_targets_indices = [
+        int(peak_idx)
+        for peak_idx, peak_power in cluster_peaks
+        if peak_power >= strongest_peak_power * min_peak_ratio
+    ]
 
 print(f"4. CA-CFAR 检测完成，凝聚后真实目标数量: {len(final_targets_indices)}")
 if len(final_targets_indices) > 0:

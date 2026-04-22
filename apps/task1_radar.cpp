@@ -13,32 +13,23 @@
 // ==========================================
 // 辅助后处理函数：目标凝聚 (NMS)
 // ==========================================
-std::vector<int> apply_nms(const std::vector<uint8_t>& mask, const std::vector<float>& power, int cluster_tol) {
-    std::vector<int> target_indices;
+std::vector<int> apply_nms(
+    const std::vector<uint8_t>& mask,
+    const std::vector<float>& power,
+    int cluster_tol,
+    float min_peak_ratio = 0.01f) {
+    struct ClusterPeak {
+        int index;
+        float power;
+    };
+
+    std::vector<ClusterPeak> cluster_peaks;
     std::vector<int> current_cluster;
     
-    for (int i = 0; i < mask.size(); ++i) {
-        if (mask[i]) {
-            if (current_cluster.empty() || (i - current_cluster.back() <= cluster_tol)) {
-                current_cluster.push_back(i);
-            } else {
-                // 凝聚上一个簇，寻找最高能量点
-                int peak_idx = current_cluster[0];
-                float max_pwr = power[peak_idx];
-                for (int idx : current_cluster) {
-                    if (power[idx] > max_pwr) {
-                        max_pwr = power[idx];
-                        peak_idx = idx;
-                    }
-                }
-                target_indices.push_back(peak_idx);
-                current_cluster.clear();
-                current_cluster.push_back(i);
-            }
+    auto push_cluster_peak = [&]() {
+        if (current_cluster.empty()) {
+            return;
         }
-    }
-    // 处理最后一个簇
-    if (!current_cluster.empty()) {
         int peak_idx = current_cluster[0];
         float max_pwr = power[peak_idx];
         for (int idx : current_cluster) {
@@ -47,7 +38,36 @@ std::vector<int> apply_nms(const std::vector<uint8_t>& mask, const std::vector<f
                 peak_idx = idx;
             }
         }
-        target_indices.push_back(peak_idx);
+        cluster_peaks.push_back({peak_idx, max_pwr});
+        current_cluster.clear();
+    };
+
+    for (int i = 0; i < mask.size(); ++i) {
+        if (mask[i]) {
+            if (current_cluster.empty() || (i - current_cluster.back() <= cluster_tol)) {
+                current_cluster.push_back(i);
+            } else {
+                push_cluster_peak();
+                current_cluster.push_back(i);
+            }
+        }
+    }
+    push_cluster_peak();
+
+    if (cluster_peaks.empty()) {
+        return {};
+    }
+
+    float strongest_power = 0.0f;
+    for (const auto& peak : cluster_peaks) {
+        strongest_power = std::max(strongest_power, peak.power);
+    }
+
+    std::vector<int> target_indices;
+    for (const auto& peak : cluster_peaks) {
+        if (peak.power >= strongest_power * min_peak_ratio) {
+            target_indices.push_back(peak.index);
+        }
     }
     return target_indices;
 }

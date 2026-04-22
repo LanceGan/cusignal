@@ -250,13 +250,18 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
     return comparison
 
 
-def derive_detection_from_exports(signal_db: np.ndarray, thresh_db: np.ndarray, cluster_tol: int) -> List[int]:
+def derive_detection_from_exports(
+    signal_db: np.ndarray,
+    thresh_db: np.ndarray,
+    cluster_tol: int,
+    min_peak_ratio: float = 0.01,
+) -> List[int]:
     mask = signal_db > thresh_db
     indices = np.flatnonzero(mask)
     if indices.size == 0:
         return []
 
-    targets: List[int] = []
+    cluster_peaks: List[Tuple[int, float]] = []
     current_cluster = [int(indices[0])]
     for value in indices[1:]:
         idx = int(value)
@@ -265,11 +270,15 @@ def derive_detection_from_exports(signal_db: np.ndarray, thresh_db: np.ndarray, 
             continue
 
         peak_idx = max(current_cluster, key=lambda item: signal_db[item])
-        targets.append(peak_idx)
+        cluster_peaks.append((peak_idx, float(signal_db[peak_idx])))
         current_cluster = [idx]
 
     peak_idx = max(current_cluster, key=lambda item: signal_db[item])
-    targets.append(peak_idx)
+    cluster_peaks.append((peak_idx, float(signal_db[peak_idx])))
+
+    strongest_db = max(peak_db for _, peak_db in cluster_peaks)
+    min_peak_db = strongest_db + 10.0 * math.log10(min_peak_ratio)
+    targets = [peak_idx for peak_idx, peak_db in cluster_peaks if peak_db >= min_peak_db]
     return targets
 
 

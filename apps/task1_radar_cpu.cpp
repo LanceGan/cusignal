@@ -15,9 +15,34 @@ namespace {
 
 using Complex = std::complex<float>;
 
-std::vector<int> apply_nms(const std::vector<uint8_t>& mask, const std::vector<float>& power, int cluster_tol) {
-    std::vector<int> target_indices;
+std::vector<int> apply_nms(
+    const std::vector<uint8_t>& mask,
+    const std::vector<float>& power,
+    int cluster_tol,
+    float min_peak_ratio = 0.01f) {
+    struct ClusterPeak {
+        int index;
+        float power;
+    };
+
+    std::vector<ClusterPeak> cluster_peaks;
     std::vector<int> current_cluster;
+
+    auto push_cluster_peak = [&]() {
+        if (current_cluster.empty()) {
+            return;
+        }
+        int peak_idx = current_cluster[0];
+        float max_power = power[peak_idx];
+        for (int candidate : current_cluster) {
+            if (power[candidate] > max_power) {
+                max_power = power[candidate];
+                peak_idx = candidate;
+            }
+        }
+        cluster_peaks.push_back({peak_idx, max_power});
+        current_cluster.clear();
+    };
 
     for (int index = 0; index < static_cast<int>(mask.size()); ++index) {
         if (!mask[index]) {
@@ -29,28 +54,26 @@ std::vector<int> apply_nms(const std::vector<uint8_t>& mask, const std::vector<f
             continue;
         }
 
-        int peak_idx = current_cluster[0];
-        float max_power = power[peak_idx];
-        for (int candidate : current_cluster) {
-            if (power[candidate] > max_power) {
-                max_power = power[candidate];
-                peak_idx = candidate;
-            }
-        }
-        target_indices.push_back(peak_idx);
+        push_cluster_peak();
         current_cluster = {index};
     }
 
-    if (!current_cluster.empty()) {
-        int peak_idx = current_cluster[0];
-        float max_power = power[peak_idx];
-        for (int candidate : current_cluster) {
-            if (power[candidate] > max_power) {
-                max_power = power[candidate];
-                peak_idx = candidate;
-            }
+    push_cluster_peak();
+
+    if (cluster_peaks.empty()) {
+        return {};
+    }
+
+    float strongest_power = 0.0f;
+    for (const auto& peak : cluster_peaks) {
+        strongest_power = std::max(strongest_power, peak.power);
+    }
+
+    std::vector<int> target_indices;
+    for (const auto& peak : cluster_peaks) {
+        if (peak.power >= strongest_power * min_peak_ratio) {
+            target_indices.push_back(peak.index);
         }
-        target_indices.push_back(peak_idx);
     }
 
     return target_indices;
