@@ -45,6 +45,7 @@ class ArrayComparison:
     dtype_gpu: Optional[str] = None
     dtype_cpu: Optional[str] = None
     rmse: Optional[float] = None
+    relative_error: Optional[float] = None
     max_abs_diff: Optional[float] = None
     mean_abs_diff: Optional[float] = None
     note: Optional[str] = None
@@ -137,12 +138,12 @@ def parse_metrics(output: str) -> Dict[str, object]:
     }
 
     patterns = {
-        "peak_count": r"显著峰值个数:\s*(\d+)",
-        "first_peak_index": r"首个显著特征点位置:\s*(\d+)",
-        "first_peak_time_s": r"首个显著特征点位置:\s*\d+\s*\(t=([0-9.eE+-]+)\s*s\)",
-        "kalman_mean_hz": r"Kalman 跟踪均值:\s*([0-9.eE+-]+)\s*Hz",
-        "spectrogram_peak": r"Spectrogram 最大能量:\s*([0-9.eE+-]+)",
-        "cwt_peak": r"CWT 最大响应幅值:\s*([0-9.eE+-]+)",
+        "peak_count": r"(?:显著峰值个数|显著峰数量)\s*[=:：]\s*(\d+)",
+        "first_peak_index": r"首个显著特征点位置\s*[=:：]\s*(\d+)",
+        "first_peak_time_s": r"首个显著特征点位置\s*[=:：]\s*\d+\s*\(t=([0-9.eE+-]+)\s*s\)",
+        "kalman_mean_hz": r"(?:Kalman 跟踪均值|跟踪均值)\s*[=:：]\s*([0-9.eE+-]+)\s*Hz",
+        "spectrogram_peak": r"(?:Spectrogram 最大能量|时频谱图最大能量)\s*[=:：]\s*([0-9.eE+-]+)",
+        "cwt_peak": r"(?:CWT 最大响应幅值|连续小波变换最大响应幅值)\s*[=:：]\s*([0-9.eE+-]+)",
     }
     for key, pattern in patterns.items():
         match = re.search(pattern, output)
@@ -151,21 +152,21 @@ def parse_metrics(output: str) -> Dict[str, object]:
             metrics[key] = int(value) if key in {"peak_count", "first_peak_index"} else float(value)
 
     for key, pattern in {
-        "spectrogram_shape": r"频谱图尺寸:\s*(\d+)\s*x\s*(\d+)",
-        "cwt_shape": r"小波矩阵尺寸:\s*(\d+)\s*x\s*(\d+)",
+        "spectrogram_shape": r"频谱图尺寸\s*[=:：]\s*(\d+)\s*x\s*(\d+)",
+        "cwt_shape": r"小波矩阵尺寸\s*[=:：]\s*(\d+)\s*x\s*(\d+)",
     }.items():
         match = re.search(pattern, output)
         if match:
             metrics[key] = (int(match.group(1)), int(match.group(2)))
 
     timing_patterns = {
-        "waveform_generation": r"波形生成与回波模拟:\s*([0-9.eE+-]+)\s*ms",
-        "filtering": r"滤波器设计与去噪:\s*([0-9.eE+-]+)\s*ms",
-        "bspline": r"B 样条平滑:\s*([0-9.eE+-]+)\s*ms",
-        "feature_extraction": r"多域特征提取:\s*([0-9.eE+-]+)\s*ms",
-        "peak_finding": r"峰值定位:\s*([0-9.eE+-]+)\s*ms",
-        "kalman": r"Kalman 参数估计:\s*([0-9.eE+-]+)\s*ms",
-        "total": r"总耗时:\s*([0-9.eE+-]+)\s*ms",
+        "waveform_generation": r"波形生成与回波模拟\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "filtering": r"滤波器设计与去噪\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "bspline": r"B\s*样条平滑\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "feature_extraction": r"多域特征提取\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "peak_finding": r"峰值定位\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "kalman": r"Kalman 参数估计\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
+        "total": r"总耗时\s*[=:：]\s*([0-9.eE+-]+)\s*ms",
     }
     for key, pattern in timing_patterns.items():
         match = re.search(pattern, output)
@@ -187,16 +188,17 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
     comparison = ArrayComparison(label=label, gpu_exists=gpu_arr is not None, cpu_exists=cpu_arr is not None)
 
     if gpu_arr is None or cpu_arr is None:
-        comparison.note = "missing output file"
+        comparison.note = "导出文件缺失"
         return comparison
     comparison.dtype_gpu = str(gpu_arr.dtype)
     comparison.dtype_cpu = str(cpu_arr.dtype)
     if gpu_arr.shape != cpu_arr.shape:
         comparison.shape_match = False
-        comparison.note = f"shape mismatch: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
+        comparison.note = f"形状不一致: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
         return comparison
 
     comparison.shape_match = True
+    cpu_data = np.asarray(cpu_arr)
     if np.iscomplexobj(gpu_arr) or np.iscomplexobj(cpu_arr):
         diff = gpu_arr.astype(np.complex128) - cpu_arr.astype(np.complex128)
         abs_diff = np.abs(diff)
@@ -206,6 +208,9 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
         abs_diff = np.abs(diff)
         mse = np.mean(diff ** 2)
     comparison.rmse = float(math.sqrt(mse))
+    cpu_energy = float(np.sum(np.abs(cpu_data.astype(np.complex128)) ** 2))
+    diff_energy = float(np.sum(abs_diff ** 2))
+    comparison.relative_error = None if cpu_energy <= 1e-24 else float(math.sqrt(diff_energy / cpu_energy))
     comparison.max_abs_diff = float(np.max(abs_diff))
     comparison.mean_abs_diff = float(np.mean(abs_diff))
     return comparison
@@ -214,13 +219,65 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
 def format_float(value: Optional[float], precision: int = 6) -> str:
     if value is None:
         return "-"
-    return f"{value:.{precision}f}"
+    return f"{value:.{precision}e}"
 
 
 def format_percent(value: Optional[float]) -> str:
     if value is None:
         return "-"
-    return f"{value:.2f}%"
+    return f"{value:.2e}%"
+
+
+def zh_bool(value: bool) -> str:
+    return "是" if value else "否"
+
+
+def zh_status(status: str) -> str:
+    return {
+        "passed": "通过",
+        "failed": "失败",
+        "unknown": "未知",
+    }.get(status, status)
+
+
+def normalize_report_text(text: str) -> str:
+    text = text.replace("图形处理器", "GPU").replace("中央处理器", "CPU")
+
+    def repl(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if "e" in token.lower():
+            return token
+        return f"{float(token):.8e}"
+
+    return re.sub(r"(?<![\w.])[-+]?\d+\.\d+(?![\w.])", repl, text)
+
+
+METRIC_LABELS = {
+    "peak_count": "显著峰值个数",
+    "first_peak_index": "首个显著特征点索引",
+    "first_peak_time_s": "首个显著特征点时间(s)",
+    "spectrogram_shape": "频谱图尺寸",
+    "cwt_shape": "小波矩阵尺寸",
+    "kalman_mean_hz": "Kalman 跟踪均值(Hz)",
+    "spectrogram_peak": "Spectrogram 最大能量",
+    "cwt_peak": "CWT 最大响应幅值",
+}
+
+
+ARRAY_LABELS = {
+    "target_signal": "目标信号",
+    "rx_signal": "接收信号",
+    "filtered_signal": "滤波后信号",
+    "smoothed_signal": "平滑后信号",
+    "demod_signal": "解调信号",
+    "corr_signal": "相关信号",
+    "estimated_freq": "Kalman 估计频率",
+    "peak_indices": "峰值索引",
+    "sxx_freqs": "频谱频率轴",
+    "sxx_times": "频谱时间轴",
+    "sxx_matrix": "频谱矩阵",
+    "cwt_abs_matrix": "小波幅值矩阵",
+}
 
 
 def locate_output_file(data_dir: Path, candidates: Sequence[str]) -> Optional[Path]:
@@ -253,22 +310,22 @@ def build_report(
     comparisons: List[ArrayComparison],
 ) -> str:
     lines: List[str] = []
-    lines.append("# Task 2 GPU/CPU Comparison Report")
+    lines.append("# 任务二 GPU/CPU 对比报告")
     lines.append("")
-    lines.append("## Run Summary")
+    lines.append("## 1. 执行概览")
     lines.append("")
-    lines.append("| Item | GPU | CPU |")
+    lines.append("| 项目 | GPU | CPU |")
     lines.append("| --- | --- | --- |")
-    lines.append(f"| Status | {gpu_result.status} | {cpu_result.status} |")
-    lines.append(f"| Return code | {gpu_result.returncode} | {cpu_result.returncode} |")
-    lines.append(f"| Wall time (s) | {gpu_result.duration_sec:.3f} | {cpu_result.duration_sec:.3f} |")
+    lines.append(f"| 状态 | {zh_status(gpu_result.status)} | {zh_status(cpu_result.status)} |")
+    lines.append(f"| 退出码 | {gpu_result.returncode} | {cpu_result.returncode} |")
+    lines.append(f"| 进程总耗时(s) | {gpu_result.duration_sec:.3e} | {cpu_result.duration_sec:.3e} |")
     lines.append(
-        f"| Failure reason | {gpu_result.failure_reason or '-'} | {cpu_result.failure_reason or '-'} |"
+        f"| 失败原因 | {gpu_result.failure_reason or '-'} | {cpu_result.failure_reason or '-'} |"
     )
     lines.append("")
-    lines.append("## Key Metrics")
+    lines.append("## 2. 关键指标")
     lines.append("")
-    lines.append("| Metric | GPU | CPU |")
+    lines.append("| 指标 | GPU | CPU |")
     lines.append("| --- | --- | --- |")
 
     def metric(name: str, fmt: str = "float") -> None:
@@ -283,7 +340,7 @@ def build_report(
         else:
             gpu_text = format_float(gpu_value)
             cpu_text = format_float(cpu_value)
-        lines.append(f"| {name} | {gpu_text} | {cpu_text} |")
+        lines.append(f"| {METRIC_LABELS.get(name, name)} | {gpu_text} | {cpu_text} |")
 
     metric("peak_count", "int")
     metric("first_peak_index", "int")
@@ -295,9 +352,9 @@ def build_report(
     metric("cwt_peak")
     lines.append("")
 
-    lines.append("## Scalar Metric Deltas")
+    lines.append("## 3. 标量指标差异（以 CPU 实现为基准）")
     lines.append("")
-    lines.append("| Metric | GPU | CPU | Abs diff | Relative diff |")
+    lines.append("| 指标 | GPU | CPU | 绝对差 | 相对误差（以 CPU 为基准） |")
     lines.append("| --- | --- | --- | --- | --- |")
     scalar_keys = [
         ("peak_count", "int"),
@@ -320,59 +377,66 @@ def build_report(
         gpu_text = "-" if gpu_value is None else (str(gpu_value) if kind == "int" else format_float(float(gpu_value)))
         cpu_text = "-" if cpu_value is None else (str(cpu_value) if kind == "int" else format_float(float(cpu_value)))
         lines.append(
-            f"| {key} | {gpu_text} | {cpu_text} | {format_float(abs_diff)} | {format_percent(rel_diff)} |"
+            f"| {METRIC_LABELS.get(key, key)} | {gpu_text} | {cpu_text} | {format_float(abs_diff)} | {format_percent(rel_diff)} |"
         )
     lines.append("")
 
-    lines.append("## Timing Breakdown")
+    lines.append("## 4. 阶段耗时")
     lines.append("")
-    lines.append("| Stage | GPU (ms) | CPU (ms) | CPU/GPU speedup |")
+    lines.append("| 阶段 | GPU (ms) | CPU (ms) | CPU/GPU 加速比 |")
     lines.append("| --- | --- | --- | --- |")
     timing_keys = [
-        ("waveform_generation", "Waveform generation"),
-        ("filtering", "Filtering"),
-        ("bspline", "B-spline smoothing"),
-        ("feature_extraction", "Feature extraction"),
-        ("peak_finding", "Peak finding"),
-        ("kalman", "Kalman estimation"),
-        ("total", "Total"),
+        ("waveform_generation", "波形生成与回波模拟"),
+        ("filtering", "滤波器设计与去噪"),
+        ("bspline", "B 样条平滑"),
+        ("feature_extraction", "多域特征提取"),
+        ("peak_finding", "峰值定位"),
+        ("kalman", "Kalman 参数估计"),
+        ("total", "总耗时"),
     ]
     for key, label in timing_keys:
         gpu_value = gpu_result.metrics.get("timings_ms", {}).get(key)
         cpu_value = cpu_result.metrics.get("timings_ms", {}).get(key)
         speedup = compute_speedup(gpu_value, cpu_value)
-        speedup_text = "-" if speedup is None else f"{speedup:.3f}x"
+        speedup_text = "-" if speedup is None else f"{speedup:.3e}x"
         lines.append(
             f"| {label} | {format_float(gpu_value, 3)} | {format_float(cpu_value, 3)} | {speedup_text} |"
         )
     lines.append("")
 
-    lines.append("## Array Comparisons")
+    lines.append("## 5. 导出数据文件对比（以 CPU 实现为基准）")
     lines.append("")
-    lines.append("| Output | GPU file | CPU file | GPU dtype | CPU dtype | Shape match | RMSE | Max abs diff | Mean abs diff | Note |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| 数据项 | GPU 文件 | CPU 文件 | GPU 类型 | CPU 类型 | 形状一致 | RMSE | 相对误差（以 CPU 为基准） | 最大绝对差 | 平均绝对差 | 备注 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |")
     for item in comparisons:
         lines.append(
-            f"| {item.label} | {'yes' if item.gpu_exists else 'no'} | {'yes' if item.cpu_exists else 'no'} | "
+            f"| {ARRAY_LABELS.get(item.label, item.label)} | {zh_bool(item.gpu_exists)} | {zh_bool(item.cpu_exists)} | "
             f"{item.dtype_gpu or '-'} | {item.dtype_cpu or '-'} | "
-            f"{'-' if item.shape_match is None else ('yes' if item.shape_match else 'no')} | "
-            f"{format_float(item.rmse)} | {format_float(item.max_abs_diff)} | {format_float(item.mean_abs_diff)} | "
+            f"{'-' if item.shape_match is None else zh_bool(item.shape_match)} | "
+            f"{format_float(item.rmse)} | {format_float(item.relative_error)} | "
+            f"{format_float(item.max_abs_diff)} | {format_float(item.mean_abs_diff)} | "
             f"{item.note or '-'} |"
         )
     lines.append("")
 
-    lines.append("## Raw Output")
+    lines.append("## 6. 原始程序输出")
     lines.append("")
-    lines.append("### GPU stdout")
+    lines.append("### GPU 标准输出")
     lines.append("")
     lines.append("```text")
-    lines.append(gpu_result.stdout.strip() or "(empty)")
+    lines.append(normalize_report_text(gpu_result.stdout.strip()) or "(空)")
+    if gpu_result.stderr:
+        lines.append("[stderr]")
+        lines.append(normalize_report_text(gpu_result.stderr.strip()))
     lines.append("```")
     lines.append("")
-    lines.append("### CPU stdout")
+    lines.append("### CPU 标准输出")
     lines.append("")
     lines.append("```text")
-    lines.append(cpu_result.stdout.strip() or "(empty)")
+    lines.append(normalize_report_text(cpu_result.stdout.strip()) or "(空)")
+    if cpu_result.stderr:
+        lines.append("[stderr]")
+        lines.append(normalize_report_text(cpu_result.stderr.strip()))
     lines.append("```")
     lines.append("")
     return "\n".join(lines)
@@ -384,7 +448,7 @@ def main() -> int:
     data_dir = args.data_dir.resolve()
     report_path = args.report.resolve()
 
-    gpu_exe = build_dir / "task2_feature"
+    gpu_exe = build_dir / "task2_feature_gpu"
     cpu_exe = build_dir / "task2_feature_cpu"
 
     gpu_result = run_binary("gpu", gpu_exe, build_dir, args.timeout)
@@ -392,18 +456,18 @@ def main() -> int:
 
     comparisons = []
     mapping: Dict[str, Tuple[Sequence[str], Sequence[str]]] = {
-        "target_signal": (("gpu_target_signal.npy", "cpp_target_signal.npy"), ("cpu_target_signal.npy",)),
-        "rx_signal": (("gpu_rx_signal.npy", "cpp_rx_signal.npy"), ("cpu_rx_signal.npy",)),
-        "filtered_signal": (("gpu_filtered_signal.npy", "cpp_filtered_signal.npy"), ("cpu_filtered_signal.npy",)),
-        "smoothed_signal": (("gpu_smoothed_signal.npy", "cpp_smoothed_signal.npy"), ("cpu_smoothed_signal.npy",)),
-        "demod_signal": (("gpu_demod_signal.npy", "cpp_demod_signal.npy"), ("cpu_demod_signal.npy",)),
-        "corr_signal": (("gpu_corr_signal.npy", "cpp_corr_signal.npy"), ("cpu_corr_signal.npy",)),
-        "estimated_freq": (("gpu_estimated_freq.npy", "cpp_estimated_freq.npy"), ("cpu_estimated_freq.npy",)),
-        "peak_indices": (("gpu_peak_indices.npy", "cpp_peak_indices.npy"), ("cpu_peak_indices.npy",)),
-        "sxx_freqs": (("gpu_sxx_freqs.npy", "cpp_sxx_freqs.npy"), ("cpu_sxx_freqs.npy",)),
-        "sxx_times": (("gpu_sxx_times.npy", "cpp_sxx_times.npy"), ("cpu_sxx_times.npy",)),
-        "sxx_matrix": (("gpu_sxx_matrix.npy", "cpp_sxx_matrix.npy"), ("cpu_sxx_matrix.npy",)),
-        "cwt_abs_matrix": (("gpu_cwt_abs_matrix.npy", "cpp_cwt_abs_matrix.npy"), ("cpu_cwt_abs_matrix.npy",)),
+        "target_signal": (("gpu_target_signal.npy",), ("cpu_target_signal.npy",)),
+        "rx_signal": (("gpu_rx_signal.npy",), ("cpu_rx_signal.npy",)),
+        "filtered_signal": (("gpu_filtered_signal.npy",), ("cpu_filtered_signal.npy",)),
+        "smoothed_signal": (("gpu_smoothed_signal.npy",), ("cpu_smoothed_signal.npy",)),
+        "demod_signal": (("gpu_demod_signal.npy",), ("cpu_demod_signal.npy",)),
+        "corr_signal": (("gpu_corr_signal.npy",), ("cpu_corr_signal.npy",)),
+        "estimated_freq": (("gpu_estimated_freq.npy",), ("cpu_estimated_freq.npy",)),
+        "peak_indices": (("gpu_peak_indices.npy",), ("cpu_peak_indices.npy",)),
+        "sxx_freqs": (("gpu_sxx_freqs.npy",), ("cpu_sxx_freqs.npy",)),
+        "sxx_times": (("gpu_sxx_times.npy",), ("cpu_sxx_times.npy",)),
+        "sxx_matrix": (("gpu_sxx_matrix.npy",), ("cpu_sxx_matrix.npy",)),
+        "cwt_abs_matrix": (("gpu_cwt_abs_matrix.npy",), ("cpu_cwt_abs_matrix.npy",)),
     }
     for label, (gpu_candidates, cpu_candidates) in mapping.items():
         gpu_path = fresh_output_path(gpu_result, data_dir, gpu_candidates)

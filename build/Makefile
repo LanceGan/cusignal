@@ -156,17 +156,17 @@ cnpy_lib/fast:
 .PHONY : cnpy_lib/fast
 
 #=============================================================================
-# Target rules for targets named task1_radar
+# Target rules for targets named task1_radar_gpu
 
 # Build rule for target.
-task1_radar: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task1_radar
-.PHONY : task1_radar
+task1_radar_gpu: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task1_radar_gpu
+.PHONY : task1_radar_gpu
 
 # fast build rule for target.
-task1_radar/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/build
-.PHONY : task1_radar/fast
+task1_radar_gpu/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/build
+.PHONY : task1_radar_gpu/fast
 
 #=============================================================================
 # Target rules for targets named task1_radar_cpu
@@ -182,17 +182,17 @@ task1_radar_cpu/fast:
 .PHONY : task1_radar_cpu/fast
 
 #=============================================================================
-# Target rules for targets named task2_feature
+# Target rules for targets named task2_feature_gpu
 
 # Build rule for target.
-task2_feature: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task2_feature
-.PHONY : task2_feature
+task2_feature_gpu: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 task2_feature_gpu
+.PHONY : task2_feature_gpu
 
 # fast build rule for target.
-task2_feature/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/build
-.PHONY : task2_feature/fast
+task2_feature_gpu/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/build
+.PHONY : task2_feature_gpu/fast
 
 #=============================================================================
 # Target rules for targets named task2_feature_cpu
@@ -233,29 +233,18 @@ task2_operator_consistency/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/build
 .PHONY : task2_operator_consistency/fast
 
-apps/task1_radar.o: apps/task1_radar.cpp.o
-.PHONY : apps/task1_radar.o
+#=============================================================================
+# Target rules for targets named appendix_operator_consistency
 
-# target to build an object file
-apps/task1_radar.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o
-.PHONY : apps/task1_radar.cpp.o
+# Build rule for target.
+appendix_operator_consistency: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 appendix_operator_consistency
+.PHONY : appendix_operator_consistency
 
-apps/task1_radar.i: apps/task1_radar.cpp.i
-.PHONY : apps/task1_radar.i
-
-# target to preprocess a source file
-apps/task1_radar.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.i
-.PHONY : apps/task1_radar.cpp.i
-
-apps/task1_radar.s: apps/task1_radar.cpp.s
-.PHONY : apps/task1_radar.s
-
-# target to generate assembly for a file
-apps/task1_radar.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.s
-.PHONY : apps/task1_radar.cpp.s
+# fast build rule for target.
+appendix_operator_consistency/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/build
+.PHONY : appendix_operator_consistency/fast
 
 apps/task1_radar_cpu.o: apps/task1_radar_cpu.cpp.o
 .PHONY : apps/task1_radar_cpu.o
@@ -281,29 +270,29 @@ apps/task1_radar_cpu.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/apps/task1_radar_cpu.cpp.s
 .PHONY : apps/task1_radar_cpu.cpp.s
 
-apps/task2_feature.o: apps/task2_feature.cpp.o
-.PHONY : apps/task2_feature.o
+apps/task1_radar_gpu.o: apps/task1_radar_gpu.cpp.o
+.PHONY : apps/task1_radar_gpu.o
 
 # target to build an object file
-apps/task2_feature.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
-.PHONY : apps/task2_feature.cpp.o
+apps/task1_radar_gpu.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/apps/task1_radar_gpu.cpp.o
+.PHONY : apps/task1_radar_gpu.cpp.o
 
-apps/task2_feature.i: apps/task2_feature.cpp.i
-.PHONY : apps/task2_feature.i
+apps/task1_radar_gpu.i: apps/task1_radar_gpu.cpp.i
+.PHONY : apps/task1_radar_gpu.i
 
 # target to preprocess a source file
-apps/task2_feature.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.i
-.PHONY : apps/task2_feature.cpp.i
+apps/task1_radar_gpu.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/apps/task1_radar_gpu.cpp.i
+.PHONY : apps/task1_radar_gpu.cpp.i
 
-apps/task2_feature.s: apps/task2_feature.cpp.s
-.PHONY : apps/task2_feature.s
+apps/task1_radar_gpu.s: apps/task1_radar_gpu.cpp.s
+.PHONY : apps/task1_radar_gpu.s
 
 # target to generate assembly for a file
-apps/task2_feature.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s
-.PHONY : apps/task2_feature.cpp.s
+apps/task1_radar_gpu.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/apps/task1_radar_gpu.cpp.s
+.PHONY : apps/task1_radar_gpu.cpp.s
 
 apps/task2_feature_cpu.o: apps/task2_feature_cpu.cpp.o
 .PHONY : apps/task2_feature_cpu.o
@@ -328,6 +317,30 @@ apps/task2_feature_cpu.s: apps/task2_feature_cpu.cpp.s
 apps/task2_feature_cpu.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/apps/task2_feature_cpu.cpp.s
 .PHONY : apps/task2_feature_cpu.cpp.s
+
+apps/task2_feature_gpu.o: apps/task2_feature_gpu.cpp.o
+.PHONY : apps/task2_feature_gpu.o
+
+# target to build an object file
+apps/task2_feature_gpu.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/apps/task2_feature_gpu.cpp.o
+.PHONY : apps/task2_feature_gpu.cpp.o
+
+apps/task2_feature_gpu.i: apps/task2_feature_gpu.cpp.i
+.PHONY : apps/task2_feature_gpu.i
+
+# target to preprocess a source file
+apps/task2_feature_gpu.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/apps/task2_feature_gpu.cpp.i
+.PHONY : apps/task2_feature_gpu.cpp.i
+
+apps/task2_feature_gpu.s: apps/task2_feature_gpu.cpp.s
+.PHONY : apps/task2_feature_gpu.s
+
+# target to generate assembly for a file
+apps/task2_feature_gpu.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/apps/task2_feature_gpu.cpp.s
+.PHONY : apps/task2_feature_gpu.cpp.s
 
 src/cpu/bsplines/bsplines.o: src/cpu/bsplines/bsplines.cpp.o
 .PHONY : src/cpu/bsplines/bsplines.o
@@ -977,30 +990,6 @@ src/gpu/spectral/spectral.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.s
 .PHONY : src/gpu/spectral/spectral.cu.s
 
-src/gpu/utils/utility.o: src/gpu/utils/utility.cu.o
-.PHONY : src/gpu/utils/utility.o
-
-# target to build an object file
-src/gpu/utils/utility.cu.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
-.PHONY : src/gpu/utils/utility.cu.o
-
-src/gpu/utils/utility.i: src/gpu/utils/utility.cu.i
-.PHONY : src/gpu/utils/utility.i
-
-# target to preprocess a source file
-src/gpu/utils/utility.cu.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i
-.PHONY : src/gpu/utils/utility.cu.i
-
-src/gpu/utils/utility.s: src/gpu/utils/utility.cu.s
-.PHONY : src/gpu/utils/utility.s
-
-# target to generate assembly for a file
-src/gpu/utils/utility.cu.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s
-.PHONY : src/gpu/utils/utility.cu.s
-
 src/gpu/waveforms/waveforms.o: src/gpu/waveforms/waveforms.cu.o
 .PHONY : src/gpu/waveforms/waveforms.o
 
@@ -1072,6 +1061,30 @@ src/gpu/windows/windows.s: src/gpu/windows/windows.cu.s
 src/gpu/windows/windows.cu.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/src/gpu/windows/windows.cu.s
 .PHONY : src/gpu/windows/windows.cu.s
+
+tests/appendix_operator_consistency.o: tests/appendix_operator_consistency.cpp.o
+.PHONY : tests/appendix_operator_consistency.o
+
+# target to build an object file
+tests/appendix_operator_consistency.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/tests/appendix_operator_consistency.cpp.o
+.PHONY : tests/appendix_operator_consistency.cpp.o
+
+tests/appendix_operator_consistency.i: tests/appendix_operator_consistency.cpp.i
+.PHONY : tests/appendix_operator_consistency.i
+
+# target to preprocess a source file
+tests/appendix_operator_consistency.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/tests/appendix_operator_consistency.cpp.i
+.PHONY : tests/appendix_operator_consistency.cpp.i
+
+tests/appendix_operator_consistency.s: tests/appendix_operator_consistency.cpp.s
+.PHONY : tests/appendix_operator_consistency.s
+
+# target to generate assembly for a file
+tests/appendix_operator_consistency.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/tests/appendix_operator_consistency.cpp.s
+.PHONY : tests/appendix_operator_consistency.cpp.s
 
 tests/task1_operator_consistency.o: tests/task1_operator_consistency.cpp.o
 .PHONY : tests/task1_operator_consistency.o
@@ -1153,27 +1166,28 @@ help:
 	@echo "... depend"
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
+	@echo "... appendix_operator_consistency"
 	@echo "... cnpy_lib"
 	@echo "... cuSignal_core"
 	@echo "... cuSignal_cpu_core"
 	@echo "... task1_operator_consistency"
-	@echo "... task1_radar"
 	@echo "... task1_radar_cpu"
-	@echo "... task2_feature"
+	@echo "... task1_radar_gpu"
 	@echo "... task2_feature_cpu"
+	@echo "... task2_feature_gpu"
 	@echo "... task2_operator_consistency"
-	@echo "... apps/task1_radar.o"
-	@echo "... apps/task1_radar.i"
-	@echo "... apps/task1_radar.s"
 	@echo "... apps/task1_radar_cpu.o"
 	@echo "... apps/task1_radar_cpu.i"
 	@echo "... apps/task1_radar_cpu.s"
-	@echo "... apps/task2_feature.o"
-	@echo "... apps/task2_feature.i"
-	@echo "... apps/task2_feature.s"
+	@echo "... apps/task1_radar_gpu.o"
+	@echo "... apps/task1_radar_gpu.i"
+	@echo "... apps/task1_radar_gpu.s"
 	@echo "... apps/task2_feature_cpu.o"
 	@echo "... apps/task2_feature_cpu.i"
 	@echo "... apps/task2_feature_cpu.s"
+	@echo "... apps/task2_feature_gpu.o"
+	@echo "... apps/task2_feature_gpu.i"
+	@echo "... apps/task2_feature_gpu.s"
 	@echo "... src/cpu/bsplines/bsplines.o"
 	@echo "... src/cpu/bsplines/bsplines.i"
 	@echo "... src/cpu/bsplines/bsplines.s"
@@ -1255,9 +1269,6 @@ help:
 	@echo "... src/gpu/spectral/spectral.o"
 	@echo "... src/gpu/spectral/spectral.i"
 	@echo "... src/gpu/spectral/spectral.s"
-	@echo "... src/gpu/utils/utility.o"
-	@echo "... src/gpu/utils/utility.i"
-	@echo "... src/gpu/utils/utility.s"
 	@echo "... src/gpu/waveforms/waveforms.o"
 	@echo "... src/gpu/waveforms/waveforms.i"
 	@echo "... src/gpu/waveforms/waveforms.s"
@@ -1267,6 +1278,9 @@ help:
 	@echo "... src/gpu/windows/windows.o"
 	@echo "... src/gpu/windows/windows.i"
 	@echo "... src/gpu/windows/windows.s"
+	@echo "... tests/appendix_operator_consistency.o"
+	@echo "... tests/appendix_operator_consistency.i"
+	@echo "... tests/appendix_operator_consistency.s"
 	@echo "... tests/task1_operator_consistency.o"
 	@echo "... tests/task1_operator_consistency.i"
 	@echo "... tests/task1_operator_consistency.s"

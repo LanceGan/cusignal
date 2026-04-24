@@ -1,4 +1,4 @@
-CMakeFiles/cuSignal_core.dir/src/filter_design/fir_filter_design.cu.o : /home/lancegan/Datas/Codes/Python/cusignal/src/filter_design/fir_filter_design.cu \
+CMakeFiles/cuSignal_core.dir/src/filter_design/fir_filter_design.cu.o : ../src/filter_design/fir_filter_design.cu \
     /usr/include/stdc-predef.h \
     /usr/local/cuda-11.7/include/cuda_runtime.h \
     /usr/local/cuda-11.7/include/crt/host_config.h \
@@ -178,8 +178,8 @@ CMakeFiles/cuSignal_core.dir/src/filter_design/fir_filter_design.cu.o : /home/la
     /usr/local/cuda-11.7/include/surface_indirect_functions.h \
     /usr/local/cuda-11.7/include/crt/cudacc_ext.h \
     /usr/local/cuda-11.7/include/device_launch_parameters.h \
-    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/filter_design.h \
-    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/device_array.h \
+    ../include/cusignal/filter_design.h \
+    ../include/cusignal/core/device_array.h \
     /usr/include/c++/11/vector \
     /usr/include/c++/11/bits/allocator.h \
     /usr/include/x86_64-linux-gnu/c++/11/bits/c++allocator.h \
@@ -282,7 +282,7 @@ CMakeFiles/cuSignal_core.dir/src/filter_design/fir_filter_design.cu.o : /home/la
     /usr/include/c++/11/bits/ostream.tcc \
     /usr/include/c++/11/istream \
     /usr/include/c++/11/bits/istream.tcc \
-    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/windows.h \
+    ../include/cusignal/windows.h \
     /usr/include/c++/11/algorithm \
     /usr/include/c++/11/utility \
     /usr/include/c++/11/bits/stl_relops.h \

@@ -69,28 +69,28 @@ include CMakeFiles/task2_feature.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/task2_feature.dir/flags.make
 
-CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: CMakeFiles/task2_feature.dir/flags.make
-CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: ../apps/task2_feature.cpp
-CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: CMakeFiles/task2_feature.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o -MF CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o.d -o CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp
+CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o: CMakeFiles/task2_feature.dir/flags.make
+CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o: ../apps/task2_feature_gpu.cpp
+CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o: CMakeFiles/task2_feature.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o -MF CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o.d -o CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_gpu.cpp
 
-CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.i"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp > CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.i
+CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.i"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_gpu.cpp > CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.i
 
-CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s"
-	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp -o CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.s
+CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.s"
+	/usr/bin/g++-10 $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_gpu.cpp -o CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.s
 
 # Object files for target task2_feature
 task2_feature_OBJECTS = \
-"CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o"
+"CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o"
 
 # External object files for target task2_feature
 task2_feature_EXTERNAL_OBJECTS =
 
-task2_feature: CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o
+task2_feature: CMakeFiles/task2_feature.dir/apps/task2_feature_gpu.cpp.o
 task2_feature: CMakeFiles/task2_feature.dir/build.make
 task2_feature: libcuSignal_core.a
 task2_feature: libcnpy_lib.a

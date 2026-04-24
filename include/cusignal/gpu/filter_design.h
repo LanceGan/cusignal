@@ -7,7 +7,7 @@ namespace cusignal {
 namespace gpu {
 namespace filter_design {
 
-// 1. firwin (多频带数组版 - 100% 对齐原生接口)
+// 1. firwin (多频带数组版 - 对齐原生常用接口)
 cusignal::core::DeviceArray<float> firwin(
     int numtaps, 
     const std::vector<float>& cutoff, 
@@ -69,7 +69,7 @@ cusignal::core::DeviceArray<float> firwin(
     float nyq = -1.0f,
     float fs = -1.0f);
 
-// 3. firwin2 (频率采样法 - 100% 对齐原生接口)
+// 3. firwin2 (频率采样法 - 对齐原生常用接口)
 cusignal::core::DeviceArray<float> firwin2(
     int numtaps, 
     const std::vector<float>& freq, 

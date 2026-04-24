@@ -180,8 +180,8 @@
 	"kind" : "cmakeFiles",
 	"paths" : 
 	{
-		"build" : "/home/lancegan/Datas/Codes/Python/cusignal/build",
-		"source" : "/home/lancegan/Datas/Codes/Python/cusignal"
+		"build" : ".",
+		"source" : ".."
 	},
 	"version" : 
 	{

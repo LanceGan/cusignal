@@ -1,7 +1,5 @@
 #include "cusignal/gpu/peak_finding.h"
-#include "cusignal/cpu/peak_finding_cpu.h"
-#include "cusignal/core/host_array.h"
-#include <algorithm>
+#include <cuda_runtime.h>
 #include <stdexcept>
 #include <vector>
 
@@ -9,33 +7,51 @@ namespace cusignal {
 namespace gpu {
 namespace peak_finding {
 
-namespace {
-
-cusignal::core::HostArray<float> to_host_array(const cusignal::core::DeviceArray<float>& input)
-{
-    cusignal::core::HostArray<float> out(input.shape());
-    std::vector<float> host(input.size());
-    input.to_host(host);
-    out.from_host(host);
-    return out;
-}
-
-cusignal::core::DeviceArray<int> to_device_array(const cusignal::core::HostArray<int>& input)
-{
-    cusignal::core::DeviceArray<int> out(input.shape());
-    std::vector<int> host;
-    input.to_host(host);
-    out.to_device(host);
-    return out;
-}
-
-}  // namespace
-
 // 定义用于底层的比较器枚举
 enum class ComparatorOp {
     GREATER,
     LESS
 };
+
+std::vector<int> to_int_shape(const std::vector<size_t>& shape)
+{
+    std::vector<int> out(shape.size(), 0);
+    for (size_t i = 0; i < shape.size(); ++i) {
+        out[i] = static_cast<int>(shape[i]);
+    }
+    return out;
+}
+
+std::vector<int> compute_strides(const std::vector<size_t>& shape)
+{
+    std::vector<int> strides(shape.size(), 1);
+    int stride = 1;
+    for (size_t i = shape.size(); i-- > 0;) {
+        strides[i] = stride;
+        stride *= static_cast<int>(shape[i]);
+    }
+    return strides;
+}
+
+cusignal::core::DeviceArray<int> to_device_ints(const std::vector<int>& values)
+{
+    cusignal::core::DeviceArray<int> out(std::vector<size_t>{values.size()});
+    out.to_device(values);
+    return out;
+}
+
+int normalize_axis(const std::vector<size_t>& shape, int axis)
+{
+    if (shape.empty()) {
+        throw std::invalid_argument("argrelextrema requires at least 1D input");
+    }
+    const int rank = static_cast<int>(shape.size());
+    const int resolved = (axis < 0) ? axis + rank : axis;
+    if (resolved < 0 || resolved >= rank) {
+        throw std::invalid_argument("argrelextrema axis out of range");
+    }
+    return resolved;
+}
 
 // ==========================================
 // 核心寻峰 Kernel：无分支、单次扫描、原子写入
@@ -96,6 +112,73 @@ __global__ void argrelextrema_kernel(
     }
 }
 
+__global__ void argrelextrema_nd_kernel(
+    int* out_coords,
+    int* d_count,
+    const float* data,
+    const int* shape,
+    const int* strides,
+    int rank,
+    int axis,
+    int order,
+    ComparatorOp op,
+    bool is_clip,
+    int total_size)
+{
+    int flat_index = blockIdx.x * blockDim.x + threadIdx.x;
+    if (flat_index >= total_size) {
+        return;
+    }
+
+    int tmp = flat_index;
+    int axis_coord = 0;
+    for (int dim = 0; dim < rank; ++dim) {
+        const int coord = tmp / strides[dim];
+        tmp %= strides[dim];
+        if (dim == axis) {
+            axis_coord = coord;
+        }
+    }
+
+    const int axis_len = shape[axis];
+    const float main_val = data[flat_index];
+    bool is_extremum = true;
+    for (int shift = 1; shift <= order; ++shift) {
+        int left = axis_coord - shift;
+        int right = axis_coord + shift;
+        if (is_clip) {
+            if (left < 0) {
+                left = 0;
+            }
+            if (right >= axis_len) {
+                right = axis_len - 1;
+            }
+        } else {
+            left = (left % axis_len + axis_len) % axis_len;
+            right %= axis_len;
+        }
+        const int left_index = flat_index + (left - axis_coord) * strides[axis];
+        const int right_index = flat_index + (right - axis_coord) * strides[axis];
+        const float left_val = data[left_index];
+        const float right_val = data[right_index];
+        const bool left_ok = (op == ComparatorOp::GREATER) ? (main_val > left_val) : (main_val < left_val);
+        const bool right_ok = (op == ComparatorOp::GREATER) ? (main_val > right_val) : (main_val < right_val);
+        if (!left_ok || !right_ok) {
+            is_extremum = false;
+            break;
+        }
+    }
+
+    if (is_extremum) {
+        const int pos = atomicAdd(d_count, 1);
+        int coord_tmp = flat_index;
+        for (int dim = 0; dim < rank; ++dim) {
+            out_coords[pos * rank + dim] = coord_tmp / strides[dim];
+            coord_tmp %= strides[dim];
+        }
+    }
+}
+
 // ==========================================
 // argrelextrema 主接口
 // ==========================================
@@ -106,14 +189,8 @@ cusignal::core::DeviceArray<int> argrelextrema(
     int order,
     const std::string& mode)
 {
-    if (data.shape().size() == 2) {
-        auto host_out = cusignal::cpu::peak_finding::argrelextrema(
-            to_host_array(data), comparator, axis, order, mode);
-        return to_device_array(host_out);
-    }
-    if (axis != 0 && axis != -1) {
-        throw std::invalid_argument("Only 1D argrelextrema is supported.");
-    }
+    const auto& shape = data.shape();
+    const int resolved_axis = normalize_axis(shape, axis);
     if (order < 1) {
         throw std::invalid_argument("argrelextrema order must be >= 1");
     }
@@ -134,12 +211,16 @@ cusignal::core::DeviceArray<int> argrelextrema(
         throw std::invalid_argument("argrelextrema comparator must be 'greater' or 'less'");
     }
 
-    int N = data.size();
-    if (N == 0) {
-        return cusignal::core::DeviceArray<int>(std::vector<size_t>{0});
+    const int total_size = static_cast<int>(data.size());
+    if (total_size == 0) {
+        if (shape.size() == 1) {
+            return cusignal::core::DeviceArray<int>(std::vector<size_t>{0});
+        }
+        return cusignal::core::DeviceArray<int>(std::vector<size_t>{0, shape.size()});
     }
 
-    // 1. 分配容量上限为 N 的临时索引数组和原子计数器
+    if (shape.size() == 1) {
+        const int N = total_size;
     int* d_out_indices;
     cudaMalloc(&d_out_indices, N * sizeof(int));
     
@@ -162,16 +243,52 @@ cusignal::core::DeviceArray<int> argrelextrema(
     // 4. 精确分配最终输出数组
     cusignal::core::DeviceArray<int> final_out(std::vector<size_t>{(size_t)h_count});
     if (h_count > 0) {
-        std::vector<int> host_indices(static_cast<size_t>(h_count));
-        cudaMemcpy(host_indices.data(), d_out_indices, h_count * sizeof(int), cudaMemcpyDeviceToHost);
-        std::sort(host_indices.begin(), host_indices.end());
-        final_out.to_device(host_indices);
+        cudaMemcpy(final_out.data(), d_out_indices, h_count * sizeof(int), cudaMemcpyDeviceToDevice);
     }
 
     // 清理临时内存
     cudaFree(d_out_indices);
     cudaFree(d_count);
 
+    return final_out;
+    }
+
+    const auto d_shape = to_device_ints(to_int_shape(shape));
+    const auto d_strides = to_device_ints(compute_strides(shape));
+    int* d_out_coords = nullptr;
+    cudaMalloc(&d_out_coords, static_cast<size_t>(total_size * shape.size()) * sizeof(int));
+    int* d_count = nullptr;
+    cudaMalloc(&d_count, sizeof(int));
+    cudaMemset(d_count, 0, sizeof(int));
+
+    const int blockSize = 256;
+    const int gridSize = (total_size + blockSize - 1) / blockSize;
+    argrelextrema_nd_kernel<<<gridSize, blockSize>>>(
+        d_out_coords,
+        d_count,
+        data.data(),
+        d_shape.data(),
+        d_strides.data(),
+        static_cast<int>(shape.size()),
+        resolved_axis,
+        order,
+        op,
+        is_clip,
+        total_size);
+    cudaDeviceSynchronize();
+
+    int h_count = 0;
+    cudaMemcpy(&h_count, d_count, sizeof(int), cudaMemcpyDeviceToHost);
+    cusignal::core::DeviceArray<int> final_out(std::vector<size_t>{static_cast<size_t>(h_count), shape.size()});
+    if (h_count > 0) {
+        cudaMemcpy(
+            final_out.data(),
+            d_out_coords,
+            static_cast<size_t>(h_count * static_cast<int>(shape.size())) * sizeof(int),
+            cudaMemcpyDeviceToDevice);
+    }
+    cudaFree(d_out_coords);
+    cudaFree(d_count);
     return final_out;
 }
 

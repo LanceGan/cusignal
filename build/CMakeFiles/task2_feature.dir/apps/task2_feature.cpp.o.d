@@ -1,5 +1,5 @@
 CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: \
- /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp \
+ ../apps/task2_feature.cpp \
  /usr/include/stdc-predef.h /usr/include/c++/10/iostream \
  /usr/include/x86_64-linux-gnu/c++/10/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/10/bits/os_defines.h \
@@ -212,7 +212,7 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: \
  /usr/include/c++/10/bits/shared_ptr_base.h \
  /usr/include/c++/10/bits/allocated_ptr.h \
  /usr/include/c++/10/bits/fs_dir.h /usr/include/c++/10/bits/fs_ops.h \
- /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.h \
+ ../third_party/cnpy/cnpy.h \
  /usr/include/c++/10/cassert /usr/include/assert.h /usr/include/zlib.h \
  /usr/include/zconf.h /usr/lib/gcc/x86_64-linux-gnu/10/include/limits.h \
  /usr/lib/gcc/x86_64-linux-gnu/10/include/syslimits.h \
@@ -238,8 +238,8 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: \
  /usr/include/c++/10/bits/atomic_lockfree_defines.h \
  /usr/include/c++/10/backward/auto_ptr.h \
  /usr/include/c++/10/pstl/glue_memory_defs.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/waveforms.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/device_array.h \
+ ../include/cusignal/gpu/waveforms.h \
+ ../include/cusignal/core/device_array.h \
  /usr/local/cuda-11.7/include/cuda_runtime.h \
  /usr/local/cuda-11.7/include/crt/host_config.h \
  /usr/local/cuda-11.7/include/builtin_types.h \
@@ -256,16 +256,15 @@ CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o: \
  /usr/local/cuda-11.7/include/driver_functions.h \
  /usr/local/cuda-11.7/include/vector_functions.h \
  /usr/local/cuda-11.7/include/vector_functions.hpp \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/windows.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filter_design.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filtering.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/complex.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/bsplines.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/demod.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/correlate.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/spectral.h \
+ ../include/cusignal/gpu/windows.h \
+ ../include/cusignal/gpu/filter_design.h \
+ ../include/cusignal/gpu/filtering.h \
+ ../include/cusignal/core/complex.h \
+ ../include/cusignal/gpu/bsplines.h \
+ ../include/cusignal/gpu/demod.h \
+ ../include/cusignal/gpu/correlate.h \
+ ../include/cusignal/gpu/spectral.h \
  /usr/include/c++/10/variant \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/wavelets.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/peak_finding.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/estimation.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/utility.h
+ ../include/cusignal/gpu/wavelets.h \
+ ../include/cusignal/gpu/peak_finding.h \
+ ../include/cusignal/gpu/estimation.h

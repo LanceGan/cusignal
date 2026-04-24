@@ -1,10 +1,10 @@
 #pragma once
 
-#include <complex>
 #include <string>
 #include <tuple>
 #include <variant>
 
+#include "cusignal/core/complex.h"
 #include "cusignal/core/host_array.h"
 
 namespace cusignal {
@@ -13,7 +13,7 @@ namespace spectral {
 
 using SpectrogramData = std::variant<
     cusignal::core::HostArray<float>,
-    cusignal::core::HostArray<std::complex<float>>>;
+    cusignal::core::HostArray<cusignal::core::Complex64>>;
 
 std::tuple<
     cusignal::core::HostArray<float>,
@@ -35,7 +35,7 @@ spectrogram(
 std::tuple<
     cusignal::core::HostArray<float>,
     cusignal::core::HostArray<float>,
-    cusignal::core::HostArray<std::complex<float>>>
+    cusignal::core::HostArray<cusignal::core::Complex64>>
 stft(
     const cusignal::core::HostArray<float>& x,
     float fs = 1.0f,
@@ -51,7 +51,7 @@ stft(
 
 std::tuple<
     cusignal::core::HostArray<float>,
-    cusignal::core::HostArray<std::complex<float>>>
+    cusignal::core::HostArray<cusignal::core::Complex64>>
 csd(
     const cusignal::core::HostArray<float>& x,
     const cusignal::core::HostArray<float>& y,
@@ -70,7 +70,7 @@ std::tuple<
     cusignal::core::HostArray<float>,
     cusignal::core::HostArray<float>>
 istft(
-    const cusignal::core::HostArray<std::complex<float>>& Zxx,
+    const cusignal::core::HostArray<cusignal::core::Complex64>& Zxx,
     float fs = 1.0f,
     const std::string& window = "hann",
     int nperseg = -1,

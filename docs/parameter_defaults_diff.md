@@ -1,4 +1,4 @@
-# 算子参数与默认值差异对照（中文）
+# 算子参数与默认值差异对照
 
 下表逐算子列出 Python `cusignal` 接口的参数与默认值，以及本仓库 C++/CUDA 实现的对应参数及差异说明。
 
@@ -36,14 +36,14 @@
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
-| correlate | in1 / in2 | ndarray | `const DeviceArray<float>&` | 类型一致，C++ 实现为 GPU kernel。|
+| correlate | in1 / in2 | ndarray，可为相同 rank 的 N 维数组 | `const DeviceArray<float>&` / `const HostArray<float>&` | 已支持相同 rank 的 N 维输入；1D 路径保留 FFT/cuFFT 快路径，N 维路径优先使用直接相关语义。|
 | correlate | mode | `'full'` | `const std::string& mode = "full"` | 语义一致（full/same/valid）。|
-| correlate | method | `'auto'` | `const std::string& method = "auto"`（实现中忽略） | Python 支持 `auto/fft/direct`；C++ 固定 direct kernel，method 不生效。|
-| correlate | axis | `-1` | 无通用 axis（以 1D 为主） | Python 支持任意轴，C++ 支持有限。|
+| correlate | method | `'auto'` | `const std::string& method = "auto"` | Python 支持 `auto/fft/direct`；当前 C++/CUDA 已补齐 `auto/direct/fft` 入参，N 维 `fft` 路径当前以直接相关语义保证数值正确。|
+| correlate | axis | 无显式 axis，按全数组 N 维相关 | 无显式 axis | 当前实现按 `scipy.signal.correlate` 风格对整个 N 维数组做相关，不提供单独轴向相关参数。|
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
-| correlate2d | boundary | `'fill'` | `const std::string& boundary = "fill"` | C++ 仅实现 `fill` 边界，其他 boundary 未实现。|
+| correlate2d | boundary | `'fill'` | `const std::string& boundary = "fill"` | 当前 C++/CUDA 已支持 `fill/symm/wrap`。|
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
@@ -60,8 +60,11 @@
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
 | lfilter / firfilter | b, a | 必需 | `const DeviceArray<float>& b, a` | 参数名和语义对齐。|
-| lfilter / firfilter | axis | `-1` | `int axis = -1`（实现主要支持 -1/0） | C++ 多数实现仅支持 1D 或最后一轴，其他轴可能抛错。|
-| lfilter / firfilter | zi | `None` 可选 | overload 接受 `const DeviceArray<float>& zi` | 带 zi 的版本返回 `(out, zf)`；C++ 对状态提取实现与 Python 稍有差异。|
+| lfilter / firfilter | axis | `-1` | `int axis = -1` | 任务二相关 `filtering` 轴向算子已支持 ND 输入沿指定轴逐条处理，图形处理器多维路径优先采用中央处理器语义回退以保证一致性。|
+| lfilter / firfilter | zi | `None` 可选 | overload 接受 `const DeviceArray<float>& zi` | 带 zi 的版本返回 `(out, zf)`；C++ 用重载表达 Python 的可选返回。|
+| sosfilt | sos / x / axis | `sos, x, axis=-1` | `sosfilt(sos, x, axis=-1)` | `sos` 要求 `[n_sections, 6]`，`a0==0` 会显式抛出异常；支持 ND 输入沿指定轴处理。|
+| sosfilt | zi / zf | `zi=None`；若提供通常为 `[n_sections] + x_shape(axis->2)` | overload 接受 `zi` 并返回 `(out, zf)` | 支持 `[n_sections,2]` 广播、紧凑批状态以及 SciPy/cuSignal 风格 `[n_sections]+x_shape(axis->2)`；`zf` 按对应布局返回。|
+| channelize_poly | x / h / n_chans | 1D 输入、原型滤波器和通道数 | `channelize_poly(x, h, n_chans)` | 当前 C++/CUDA 收紧为 1D 信号和 1D 原型滤波器；要求 `len(h)` 可被 `n_chans` 整除，且每通道 taps 不超过 32。|
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
@@ -69,8 +72,8 @@
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
-| detrend | type | `'linear'` | `const std::string& type = "linear"` | 支持 `linear` 与 `constant`；`bp != 0` 在 C++ 中未实现。|
-| detrend | bp | `0` | `int bp = 0`（若非 0 则抛错） | 分段去趋势（bp != 0）尚未实现。|
+| detrend | type | `'linear'` | `const std::string& type = "linear"` | 支持 `linear` 与 `constant`，并支持常用单断点 `bp` 分段语义。|
+| detrend | bp | `0` | `int bp = 0` | 当前 C++/CUDA 已实现常用单断点分段去趋势语义。|
 | detrend | overwrite | `False` | `bool overwrite_data = false` | C++ 支持覆盖行为并实现 device-to-device 拷贝。|
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
@@ -92,8 +95,12 @@
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
 |---|---|---:|---|---|
 | stft | nperseg | `256` | `int nperseg = 256` | 相同。|
-| stft | noverlap | `None`（默认 `nperseg//2`） | `int noverlap = 0`（C++ 默认 0，部分实现需显式设置为 nperseg/2） | 默认行为不同，需注意。|
-| stft | nfft | `None`（推断） | `int nfft = 256`（实现可能默认值） | Python 可为 None 自动推断，C++ 多使用明确默认或 sentinel。|
+| stft | noverlap | `None`（默认 `nperseg//2`） | `int noverlap = -1` | 当前 C++/CUDA 使用 `-1` 表示 Python `None`，默认行为已与 Python 常用语义接近。|
+| stft | nfft | `None`（推断） | `int nfft = -1` | 当前 C++/CUDA 使用 `-1` 表示 Python `None`，会自动回退到 `nperseg`。|
+
+| 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
+|---|---|---:|---|---|
+| istft | `time_axis / freq_axis` | `-1 / -2` | `int time_axis = -1, int freq_axis = -2` | 当前 `C++/CUDA` 已支持二维输入、批处理优先三维输入，以及更一般的“保留批维、指定时频轴”的多维批处理重构；图形处理器多维路径以中央处理器语义回退为主。|
 | stft | window | `'hann'` | C++ 使用窗函数生成器（字符串映射） | 窗口创建方法不同，但可达到同等效果。|
 
 | 算子 | 参数 | Python 默认 | C++ 默认 / 签名 | 差异说明 |
@@ -110,41 +117,41 @@
 
 ---
 
-## 源码引用（文件）
+## 源码引用
 - `pulse_compression`: include/cusignal/radartools.h, src/radartools/pulse_compression.cu
 - `pulse_doppler`: include/cusignal/radartools.h, src/radartools/pulse_doppler.cu
 - `ambgfun`: include/cusignal/radartools.h, src/radartools/ambgfun.cu
 - `ca_cfar`: include/cusignal/radartools.h, src/radartools/ca_cfar.cu
-- `firwin/firwin2`: include/cusignal/filter_design.h, src/filter_design/fir_filter_design.cu
-- `lfilter/hilbert/detrend/wiener/resample`: include/cusignal/filtering.h, src/filtering/filtering.cu
-- `correlate/correlate2d`: include/cusignal/correlate.h, src/correlate/correlate.cu
-- `stft/spectral`: include/cusignal/spectral.h, src/spectral/spectral.cu
-- `wavelets`: include/cusignal/wavelets.h, src/wavelets/wavelets.cu
-- `waveforms`: include/cusignal/waveforms.h, src/waveforms/waveforms.cu
-- `bsplines`: include/cusignal/bsplines.h, src/bsplines/bsplines.cu
-- `peak_finding`: include/cusignal/peak_finding.h, src/peak_finding/peak_finding.cu
+- `firwin/firwin2`: include/cusignal/gpu/filter_design.h, include/cusignal/cpu/filter_design_cpu.h, src/gpu/filter_design/fir_filter_design.cu, src/cpu/filter_design/fir_filter_design.cpp
+- `filtering`: include/cusignal/gpu/filtering.h, include/cusignal/cpu/filtering_cpu.h, src/gpu/filtering/filtering.cu, src/cpu/filtering/filtering.cpp
+- `correlate/correlate2d`: include/cusignal/gpu/correlate.h, include/cusignal/cpu/correlate_cpu.h, src/gpu/correlate/correlate.cu, src/cpu/correlate/correlate.cpp
+- `stft/spectral`: include/cusignal/gpu/spectral.h, include/cusignal/cpu/spectral_cpu.h, src/gpu/spectral/spectral.cu, src/cpu/spectral/spectral.cpp
+- `wavelets`: include/cusignal/gpu/wavelets.h, include/cusignal/cpu/wavelets_cpu.h, src/gpu/wavelets/wavelets.cu, src/cpu/wavelets/wavelets.cpp
+- `waveforms`: include/cusignal/gpu/waveforms.h, include/cusignal/cpu/waveforms_cpu.h, src/gpu/waveforms/waveforms.cu, src/cpu/waveforms/waveforms.cpp
+- `bsplines`: include/cusignal/gpu/bsplines.h, include/cusignal/cpu/bsplines_cpu.h, src/gpu/bsplines/bsplines.cu, src/cpu/bsplines/bsplines.cpp
+- `peak_finding`: include/cusignal/gpu/peak_finding.h, include/cusignal/cpu/peak_finding_cpu.h, src/gpu/peak_finding/peak_finding.cu, src/cpu/peak_finding/peak_finding.cpp
 
-如需我可以把此表导出为 CSV/Excel，或在每项增加精确源码行号（例如 `[include/cusignal/radartools.h](include/cusignal/radartools.h#L1-L80)`）。
+如需后续整理，也可以将本表导出为表格文件，或在每项增加精确源码行号。
 
 ---
 
-## Per-function Source References
+## 分算子源码索引
 - `pulse_compression`: include/cusignal/radartools.h, src/radartools/pulse_compression.cu
 - `pulse_doppler`: include/cusignal/radartools.h, src/radartools/pulse_doppler.cu
 - `ambgfun`: include/cusignal/radartools.h, src/radartools/ambgfun.cu
 - `ca_cfar`: include/cusignal/radartools.h, src/radartools/ca_cfar.cu
-- `firwin/firwin2`: include/cusignal/filter_design.h, src/filter_design/fir_filter_design.cu
-- `lfilter/hilbert/detrend/wiener/resample`: include/cusignal/filtering.h, src/filtering/filtering.cu
-- `correlate/correlate2d`: include/cusignal/correlate.h, src/correlate/correlate.cu
-- `stft/spectral`: include/cusignal/spectral.h, src/spectral/spectral.cu
-- `wavelets`: include/cusignal/wavelets.h, src/wavelets/wavelets.cu
-- `waveforms`: include/cusignal/waveforms.h, src/waveforms/waveforms.cu
-- `bsplines`: include/cusignal/bsplines.h, src/bsplines/bsplines.cu
-- `peak_finding`: include/cusignal/peak_finding.h, src/peak_finding/peak_finding.cu
+- `firwin/firwin2`: include/cusignal/gpu/filter_design.h, include/cusignal/cpu/filter_design_cpu.h, src/gpu/filter_design/fir_filter_design.cu, src/cpu/filter_design/fir_filter_design.cpp
+- `filtering`: include/cusignal/gpu/filtering.h, include/cusignal/cpu/filtering_cpu.h, src/gpu/filtering/filtering.cu, src/cpu/filtering/filtering.cpp
+- `correlate/correlate2d`: include/cusignal/gpu/correlate.h, include/cusignal/cpu/correlate_cpu.h, src/gpu/correlate/correlate.cu, src/cpu/correlate/correlate.cpp
+- `stft/spectral`: include/cusignal/gpu/spectral.h, include/cusignal/cpu/spectral_cpu.h, src/gpu/spectral/spectral.cu, src/cpu/spectral/spectral.cpp
+- `wavelets`: include/cusignal/gpu/wavelets.h, include/cusignal/cpu/wavelets_cpu.h, src/gpu/wavelets/wavelets.cu, src/cpu/wavelets/wavelets.cpp
+- `waveforms`: include/cusignal/gpu/waveforms.h, include/cusignal/cpu/waveforms_cpu.h, src/gpu/waveforms/waveforms.cu, src/cpu/waveforms/waveforms.cpp
+- `bsplines`: include/cusignal/gpu/bsplines.h, include/cusignal/cpu/bsplines_cpu.h, src/gpu/bsplines/bsplines.cu, src/cpu/bsplines/bsplines.cpp
+- `peak_finding`: include/cusignal/gpu/peak_finding.h, include/cusignal/cpu/peak_finding_cpu.h, src/gpu/peak_finding/peak_finding.cu, src/cpu/peak_finding/peak_finding.cpp
 
-## General Notes
-- Sentinel values: C++ uses `-1` or `0` to represent Python's `None` semantics in many places (e.g., `N=-1`, `nfft=0`).  
-- Precision: C++ implementations preferentially use single-precision (`float`, `cuFloatComplex`) for performance; Python may operate in float64 in some code paths.  
-- Axis handling: C++ ports prioritize explicit shapes and 1D/2D contracts; Python APIs that accept arbitrary `axis` or multi-dimensional broadcasting are often simplified in C++.
+## 通用说明
+- 哨兵值表示：`C++` 在多处使用 `-1` 或 `0` 表示 Python 中 `None` 的语义，例如 `N=-1`、`nfft=0`。  
+- 精度策略：`C++` 实现优先采用单精度（`float`、`cuFloatComplex`）以兼顾性能；Python 某些路径可能使用双精度。  
+- 轴语义处理：`C++` 迁移版本更强调显式形状；部分算子已补齐 ND 语义，例如 `correlate` 支持相同 `rank` 的 N 维数组相关，`filtering/spectral/peak_finding` 的任务相关路径也已逐步补齐 `axis` 批处理语义。
 
-如需，我可以将每个表项进一步增加到逐参数逐行并包含确切源码行号引用（例如 `[include/cusignal/radartools.h](include/cusignal/radartools.h#L1-L80)`）。
+如需后续整理，也可以把每个表项继续细化为逐参数、逐行号的精确引用说明。

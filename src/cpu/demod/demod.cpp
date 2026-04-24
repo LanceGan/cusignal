@@ -1,7 +1,8 @@
 #include "cusignal/cpu/demod_cpu.h"
 
 #include <cmath>
-#include <complex>
+#include <functional>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -25,18 +26,28 @@ cusignal::core::HostArray<T> to_host_array_2d(
 }
 
 int normalize_axis(const std::vector<size_t>& shape, int axis) {
-    if (shape.size() == 1 && (axis == -1 || axis == 0)) {
-        return 0;
+    if (shape.empty()) {
+        throw std::invalid_argument("fm_demod requires at least 1D input");
     }
-    if (shape.size() == 2) {
-        if (axis == -1) {
-            return 1;
-        }
-        if (axis == 0 || axis == 1) {
-            return axis;
-        }
+    const int rank = static_cast<int>(shape.size());
+    const int resolved = (axis < 0) ? axis + rank : axis;
+    if (resolved < 0 || resolved >= rank) {
+        throw std::invalid_argument("fm_demod axis out of range");
     }
-    throw std::invalid_argument("fm_demod currently supports only 1D/2D input with axis in {0, 1, -1}");
+    return resolved;
+}
+
+std::vector<size_t> compute_strides(const std::vector<size_t>& shape) {
+    std::vector<size_t> strides(shape.size(), 1);
+    for (int i = static_cast<int>(shape.size()) - 2; i >= 0; --i) {
+        strides[static_cast<size_t>(i)] =
+            strides[static_cast<size_t>(i + 1)] * shape[static_cast<size_t>(i + 1)];
+    }
+    return strides;
+}
+
+size_t product_shape(const std::vector<size_t>& shape) {
+    return std::accumulate(shape.begin(), shape.end(), static_cast<size_t>(1), std::multiplies<size_t>());
 }
 
 }  // namespace
@@ -46,54 +57,41 @@ namespace cpu {
 namespace demod {
 
 cusignal::core::HostArray<float> fm_demod(
-    const cusignal::core::HostArray<std::complex<float>>& x,
+    const cusignal::core::HostArray<cusignal::core::Complex64>& x,
     int axis) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_axis(shape, axis);
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        if ((resolved_axis == 0 && rows <= 1) || (resolved_axis == 1 && cols <= 1)) {
-            return to_host_array_2d(
-                std::vector<float>{},
-                resolved_axis == 0 ? 0 : rows,
-                resolved_axis == 1 ? 0 : cols);
+    std::vector<size_t> out_shape = shape;
+    if (out_shape[static_cast<size_t>(resolved_axis)] > 0) {
+        out_shape[static_cast<size_t>(resolved_axis)] -= 1;
+    }
+    const size_t out_size = product_shape(out_shape);
+    std::vector<float> out(out_size, 0.0f);
+    if (out_size == 0) {
+        cusignal::core::HostArray<float> empty(out_shape);
+        empty.from_host(out);
+        return empty;
+    }
+
+    const auto in_strides = compute_strides(shape);
+    const auto out_strides = compute_strides(out_shape);
+    const size_t axis_stride = in_strides[static_cast<size_t>(resolved_axis)];
+    for (size_t out_index = 0; out_index < out_size; ++out_index) {
+        size_t remaining = out_index;
+        size_t input_offset = 0;
+        for (size_t dim = 0; dim < out_shape.size(); ++dim) {
+            const size_t coord = out_strides[dim] == 0 ? 0 : remaining / out_strides[dim];
+            remaining = out_strides[dim] == 0 ? 0 : remaining % out_strides[dim];
+            input_offset += coord * in_strides[dim];
         }
-        const size_t out_rows = (resolved_axis == 0) ? rows - 1 : rows;
-        const size_t out_cols = (resolved_axis == 1) ? cols - 1 : cols;
-        std::vector<float> out(out_rows * out_cols, 0.0f);
-        if (resolved_axis == 1) {
-            for (size_t r = 0; r < rows; ++r) {
-                for (size_t c = 0; c + 1 < cols; ++c) {
-                    const auto curr = x[r * cols + c + 1];
-                    const auto prev = x[r * cols + c];
-                    const auto product = curr * std::conj(prev);
-                    out[r * out_cols + c] = std::atan2(product.imag(), product.real());
-                }
-            }
-        } else {
-            for (size_t r = 0; r + 1 < rows; ++r) {
-                for (size_t c = 0; c < cols; ++c) {
-                    const auto curr = x[(r + 1) * cols + c];
-                    const auto prev = x[r * cols + c];
-                    const auto product = curr * std::conj(prev);
-                    out[r * out_cols + c] = std::atan2(product.imag(), product.real());
-                }
-            }
-        }
-        return to_host_array_2d(out, out_rows, out_cols);
+        const auto curr = x[input_offset + axis_stride];
+        const auto prev = x[input_offset];
+        const auto product = curr * cusignal::core::conj(prev);
+        out[out_index] = std::atan2(product.imag(), product.real());
     }
-    if (x.size() <= 1) {
-        return to_host_array_1d(std::vector<float>{});
-    }
-    std::vector<float> out(x.size() - 1, 0.0f);
-    for (size_t i = 0; i + 1 < x.size(); ++i) {
-        const auto curr = x[i + 1];
-        const auto prev = x[i];
-        const auto product = curr * std::conj(prev);
-        out[i] = std::atan2(product.imag(), product.real());
-    }
-    return to_host_array_1d(out);
+    cusignal::core::HostArray<float> result(out_shape);
+    result.from_host(out);
+    return result;
 }
 
 }  // namespace demod

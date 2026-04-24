@@ -93,44 +93,21 @@ bool resolve_pass_zero(const std::vector<float>& cutoff, const std::string& pass
     throw std::invalid_argument("firwin pass_zero must be bool or one of lowpass/highpass/bandpass/bandstop");
 }
 
-cusignal::core::DeviceArray<float> boxcar_window(int M)
+__global__ void fill_ones_kernel(float* out, int size)
 {
-    std::vector<float> host(static_cast<size_t>(M), 1.0f);
-    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
-    out.to_device(host);
-    return out;
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < size) {
+        out[idx] = 1.0f;
+    }
 }
 
-std::vector<float> build_firwin2_taps_host(
-    int numtaps,
-    const std::vector<float>& H,
-    int nfft,
-    bool antisymmetric)
+cusignal::core::DeviceArray<float> boxcar_window(int M)
 {
-    const int num_freqs = static_cast<int>(H.size());
-    const float center = (numtaps - 1) / 2.0f;
-    std::vector<float> taps(static_cast<size_t>(numtaps), 0.0f);
-    for (int i = 0; i < numtaps; ++i) {
-        const float m = static_cast<float>(i) - center;
-        float value = 0.0f;
-        if (antisymmetric) {
-            for (int k = 1; k < num_freqs - 1; ++k) {
-                value += 2.0f * H[static_cast<size_t>(k)] *
-                         sinf(2.0f * M_PI * static_cast<float>(k) * m / static_cast<float>(nfft));
-            }
-            if (nfft % 2 == 0) {
-                value += H[static_cast<size_t>(num_freqs - 1)] * sinf(M_PI * m);
-            }
-        } else {
-            value = H[0] + H[static_cast<size_t>(num_freqs - 1)] * cosf(M_PI * m);
-            for (int k = 1; k < num_freqs - 1; ++k) {
-                value += 2.0f * H[static_cast<size_t>(k)] *
-                         cosf(2.0f * M_PI * static_cast<float>(k) * m / static_cast<float>(nfft));
-            }
-        }
-        taps[static_cast<size_t>(i)] = value / static_cast<float>(nfft);
-    }
-    return taps;
+    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
+    int block = 256;
+    fill_ones_kernel<<<(M + block - 1) / block, block>>>(out.data(), M);
+    cudaDeviceSynchronize();
+    return out;
 }
 
 } // namespace
@@ -157,6 +134,34 @@ __global__ void apply_window_kernel(float* taps, const float* win, int numtaps) 
 __global__ void scale_taps_kernel(float* taps, float scale_factor, int numtaps) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < numtaps) taps[idx] /= scale_factor;
+}
+
+__global__ void firwin_scale_reduce_kernel(
+    const float* taps,
+    float* scale_sum,
+    int numtaps,
+    float scale_freq)
+{
+    __shared__ float shared[256];
+    const int tid = threadIdx.x;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    const float alpha = (numtaps - 1) / 2.0f;
+    float value = 0.0f;
+    if (idx < numtaps) {
+        const float m = static_cast<float>(idx) - alpha;
+        value = taps[idx] * cosf(static_cast<float>(M_PI) * scale_freq * m);
+    }
+    shared[tid] = value;
+    __syncthreads();
+    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            shared[tid] += shared[tid + stride];
+        }
+        __syncthreads();
+    }
+    if (tid == 0) {
+        atomicAdd(scale_sum, shared[0]);
+    }
 }
 
 // ==========================================
@@ -250,15 +255,15 @@ cusignal::core::DeviceArray<float> firwin(
     cudaDeviceSynchronize();
     
     if (scale) {
-        std::vector<float> host_taps(numtaps);
-        cudaMemcpy(host_taps.data(), out.data(), numtaps * sizeof(float), cudaMemcpyDeviceToHost);
-        const float alpha = (numtaps - 1) / 2.0f;
         const float scale_freq = firwin_scale_frequency(bands);
+        float* d_scale = nullptr;
+        cudaMalloc(&d_scale, sizeof(float));
+        cudaMemset(d_scale, 0, sizeof(float));
+        firwin_scale_reduce_kernel<<<gridSize, blockSize>>>(out.data(), d_scale, numtaps, scale_freq);
+        cudaDeviceSynchronize();
         float scale_factor = 0.0f;
-        for (int i = 0; i < numtaps; ++i) {
-            const float m = static_cast<float>(i) - alpha;
-            scale_factor += host_taps[i] * cosf(static_cast<float>(M_PI) * scale_freq * m);
-        }
+        cudaMemcpy(&scale_factor, d_scale, sizeof(float), cudaMemcpyDeviceToHost);
+        cudaFree(d_scale);
         if (scale_factor != 0.0f) {
             scale_taps_kernel<<<gridSize, blockSize>>>(out.data(), scale_factor, numtaps);
             cudaDeviceSynchronize();
@@ -336,16 +341,25 @@ cusignal::core::DeviceArray<float> firwin(
 // ==========================================
 // 核心算子 2：firwin2 频率采样法
 // ==========================================
-__global__ void firwin2_idft_kernel(float* out, const float* H, int numtaps, int nfft, int nfreqs) {
+__global__ void firwin2_idft_kernel(float* out, const float* H, int numtaps, int nfft, int nfreqs, bool antisymmetric) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < numtaps) {
         float alpha = (numtaps - 1) / 2.0f;
         float m = idx - alpha; 
         
-        float sum = H[0];
-        sum += H[nfreqs - 1] * cosf(M_PI * m); 
-        for (int k = 1; k < nfreqs - 1; ++k) {
-            sum += 2.0f * H[k] * cosf(2.0f * M_PI * k * m / nfft);
+        float sum = 0.0f;
+        if (antisymmetric) {
+            for (int k = 1; k < nfreqs - 1; ++k) {
+                sum += 2.0f * H[k] * sinf(2.0f * M_PI * k * m / nfft);
+            }
+            if (nfft % 2 == 0) {
+                sum += H[nfreqs - 1] * sinf(M_PI * m);
+            }
+        } else {
+            sum = H[0] + H[nfreqs - 1] * cosf(M_PI * m);
+            for (int k = 1; k < nfreqs - 1; ++k) {
+                sum += 2.0f * H[k] * cosf(2.0f * M_PI * k * m / nfft);
+            }
         }
         out[idx] = sum / (float)nfft;
     }
@@ -441,13 +455,16 @@ cusignal::core::DeviceArray<float> firwin2(
         }
     }
 
-    auto taps_host = build_firwin2_taps_host(numtaps, H_host, nfft_computed, antisymmetric);
     cusignal::core::DeviceArray<float> out(std::vector<size_t>{(size_t)numtaps});
-    out.to_device(taps_host);
-
-    auto win_array = get_window(window, numtaps);
+    cusignal::core::DeviceArray<float> H_device(std::vector<size_t>{static_cast<size_t>(num_freqs)});
+    H_device.to_device(H_host);
     int blockSize = 256;
     int gridSize = (numtaps + blockSize - 1) / blockSize;
+    firwin2_idft_kernel<<<gridSize, blockSize>>>(
+        out.data(), H_device.data(), numtaps, nfft_computed, num_freqs, antisymmetric);
+    cudaDeviceSynchronize();
+
+    auto win_array = get_window(window, numtaps);
     apply_window_kernel<<<gridSize, blockSize>>>(out.data(), win_array.data(), numtaps);
     cudaDeviceSynchronize();
     

@@ -11,6 +11,8 @@ namespace cusignal {
 namespace gpu {
 namespace radartools {
 
+using GpuComplex = cusignal::core::Complex64;
+
 #define PI 3.14159265358979323846f
 
 // ==========================================
@@ -30,8 +32,8 @@ enum WindowType {
 // 而多普勒处理需要我们按照行的方向，即纵向处理一列64个数据，而一列中的64个数据是在不连续的地址中存储的
 // 因此我们需要作转置
 __global__ void transpose_window_pad_kernel(
-    cuFloatComplex* d_out_transposed, 
-    const cuFloatComplex* d_in, 
+    GpuComplex* d_out_transposed, 
+    const GpuComplex* d_in, 
     const float* d_window,
     int num_pulses, 
     int samples_per_pulse,
@@ -42,7 +44,7 @@ __global__ void transpose_window_pad_kernel(
     int row_nfft = blockIdx.y * blockDim.y + threadIdx.y; 
 
     if (col < samples_per_pulse && row_nfft < actual_nfft) {
-        cuFloatComplex val = make_cuFloatComplex(0.0f, 0.0f); // 默认补零
+        GpuComplex val(0.0f, 0.0f); // 默认补零
 
         if (row_nfft < num_pulses) {
             val = d_in[row_nfft * samples_per_pulse + col];
@@ -76,8 +78,8 @@ __global__ void transpose_window_pad_kernel(
 // Kernel 2: 纯净转置恢复 (保持不变)
 // ==========================================
 __global__ void transpose_back_kernel(
-    cuFloatComplex* d_out, 
-    const cuFloatComplex* d_in_transposed, 
+    GpuComplex* d_out, 
+    const GpuComplex* d_in_transposed, 
     int actual_nfft, 
     int samples_per_pulse)
 {
@@ -101,8 +103,8 @@ std::string to_lower(std::string s) {
 // ==========================================
 // Host 端调度逻辑
 // ==========================================
-cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
-    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+cusignal::core::DeviceArray<GpuComplex> pulse_doppler(
+    const cusignal::core::DeviceArray<GpuComplex>& x,
     const std::string& window,
     int nfft)
 {
@@ -130,8 +132,8 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
     throw std::invalid_argument("Unsupported window type: " + window);
 }
 
-cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
-    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+cusignal::core::DeviceArray<GpuComplex> pulse_doppler(
+    const cusignal::core::DeviceArray<GpuComplex>& x,
     const cusignal::core::DeviceArray<float>* window,
     int nfft)
 {
@@ -155,7 +157,7 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
         window_ptr = window->data();
     }
 
-    cusignal::core::DeviceArray<cuFloatComplex> d_transposed(
+    cusignal::core::DeviceArray<GpuComplex> d_transposed(
         std::vector<size_t>{(size_t)samples_per_pulse, (size_t)actual_nfft});
 
     dim3 block(16, 16);
@@ -171,11 +173,11 @@ cusignal::core::DeviceArray<cuFloatComplex> pulse_doppler(
 
     cufftHandle plan;
     cufftPlan1d(&plan, actual_nfft, CUFFT_C2C, samples_per_pulse);
-    cufftExecC2C(plan, d_transposed.data(), d_transposed.data(), CUFFT_FORWARD);
+    cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(d_transposed.data()), reinterpret_cast<cufftComplex*>(d_transposed.data()), CUFFT_FORWARD);
     cufftDestroy(plan);
     cudaDeviceSynchronize();
 
-    cusignal::core::DeviceArray<cuFloatComplex> out(
+    cusignal::core::DeviceArray<GpuComplex> out(
         std::vector<size_t>{(size_t)actual_nfft, (size_t)samples_per_pulse});
 
     transpose_back_kernel<<<grid, block>>>(

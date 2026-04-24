@@ -1,15 +1,15 @@
 #pragma once
 
-#include <complex>
 #include <functional>
 
+#include "cusignal/core/complex.h"
 #include "cusignal/core/host_array.h"
 
 namespace cusignal {
 namespace cpu {
 namespace wavelets {
 
-cusignal::core::HostArray<std::complex<float>> morlet(
+cusignal::core::HostArray<cusignal::core::Complex64> morlet(
     int M,
     float w = 5.0f,
     float s = 1.0f,

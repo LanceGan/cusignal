@@ -151,18 +151,13 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
-  "command": "/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem=/usr/local/cuda-11.7/include -g --generate-code=arch=compute_52,code=[compute_52,sm_52] -std=c++17 -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/utils/utility.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o",
-  "file": "/home/lancegan/Datas/Codes/Python/cusignal/src/gpu/utils/utility.cu"
-},
-{
-  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -g -std=gnu++17 -o CMakeFiles/cnpy_lib.dir/third_party/cnpy/cnpy.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy/cnpy.cpp"
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
-  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task1_radar.dir/apps/task1_radar.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp",
-  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar.cpp"
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task1_radar_gpu.dir/apps/task1_radar_gpu.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar_gpu.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task1_radar_gpu.cpp"
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
@@ -171,8 +166,8 @@
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
-  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_feature.dir/apps/task2_feature.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp",
-  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature.cpp"
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_feature_gpu.dir/apps/task2_feature_gpu.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_gpu.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/apps/task2_feature_gpu.cpp"
 },
 {
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
@@ -188,5 +183,10 @@
   "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
   "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/task2_operator_consistency.dir/tests/task2_operator_consistency.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp",
   "file": "/home/lancegan/Datas/Codes/Python/cusignal/tests/task2_operator_consistency.cpp"
+},
+{
+  "directory": "/home/lancegan/Datas/Codes/Python/cusignal/build",
+  "command": "/usr/bin/g++-10  -I/home/lancegan/Datas/Codes/Python/cusignal/include -I/home/lancegan/Datas/Codes/Python/cusignal/third_party/cnpy -isystem /usr/local/cuda-11.7/include -g -std=gnu++17 -o CMakeFiles/appendix_operator_consistency.dir/tests/appendix_operator_consistency.cpp.o -c /home/lancegan/Datas/Codes/Python/cusignal/tests/appendix_operator_consistency.cpp",
+  "file": "/home/lancegan/Datas/Codes/Python/cusignal/tests/appendix_operator_consistency.cpp"
 }
 ]

@@ -45,6 +45,7 @@ class ArrayComparison:
     dtype_gpu: Optional[str] = None
     dtype_cpu: Optional[str] = None
     rmse: Optional[float] = None
+    relative_error: Optional[float] = None
     max_abs_diff: Optional[float] = None
     mean_abs_diff: Optional[float] = None
     note: Optional[str] = None
@@ -136,6 +137,7 @@ def extract_failure_reason(stdout: str, stderr: str) -> Optional[str]:
 def parse_metrics(output: str) -> Dict[str, object]:
     metrics: Dict[str, object] = {
         "rmse": {},
+        "relative_error": {},
         "timing_ms": {},
         "targets": [],
     }
@@ -144,14 +146,17 @@ def parse_metrics(output: str) -> Dict[str, object]:
         "pulse_compression": [
             r"脉冲压缩 RMSE:\s*([0-9.eE+-]+)",
             r"\[算子 1\][\s\S]*?精度对齐 \(RMSE\):\s*([0-9.eE+-]+)",
+            r"\[算子 1\][\s\S]*?-\s*RMSE:\s*([0-9.eE+-]+)",
         ],
         "pulse_doppler": [
             r"多普勒处理 RMSE:\s*([0-9.eE+-]+)",
             r"\[算子 2\][\s\S]*?精度对齐 \(RMSE\):\s*([0-9.eE+-]+)",
+            r"\[算子 2\][\s\S]*?-\s*RMSE:\s*([0-9.eE+-]+)",
         ],
         "ca_cfar": [
             r"CA-CFAR RMSE:\s*([0-9.eE+-]+)",
             r"\[算子 3\][\s\S]*?精度对齐 \(RMSE\):\s*([0-9.eE+-]+)",
+            r"\[算子 3\][\s\S]*?-\s*RMSE:\s*([0-9.eE+-]+)",
         ],
     }
     for key, pattern in rmse_patterns.items():
@@ -161,22 +166,55 @@ def parse_metrics(output: str) -> Dict[str, object]:
                 metrics["rmse"][key] = float(match.group(1))
                 break
 
+    relative_error_patterns = {
+        "pulse_compression": [
+            r"脉冲压缩 相对误差:\s*([0-9.eE+-]+)",
+            r"\[算子 1\][\s\S]*?相对误差:\s*([0-9.eE+-]+)",
+        ],
+        "pulse_doppler": [
+            r"多普勒处理 相对误差:\s*([0-9.eE+-]+)",
+            r"\[算子 2\][\s\S]*?相对误差:\s*([0-9.eE+-]+)",
+        ],
+        "ca_cfar": [
+            r"CA-CFAR 相对误差:\s*([0-9.eE+-]+)",
+            r"\[算子 3\][\s\S]*?相对误差:\s*([0-9.eE+-]+)",
+        ],
+    }
+    for key, pattern in relative_error_patterns.items():
+        for candidate in pattern:
+            match = re.search(candidate, output)
+            if match:
+                metrics["relative_error"][key] = float(match.group(1))
+                break
+
     timing_match = re.search(
-        r"(?:CPU|GPU)?\s*耗时统计\(ms\):\s*pulse_compression=(\d+),\s*"
-        r"pulse_doppler=(\d+),\s*ca_cfar\+nms=(\d+),\s*ambgfun=(\d+)",
+        r"(?:CPU|GPU)?\s*耗时统计\(ms\):\s*pulse_compression=([0-9.eE+-]+),\s*"
+        r"pulse_doppler=([0-9.eE+-]+),\s*ca_cfar\+nms=([0-9.eE+-]+),\s*ambgfun=([0-9.eE+-]+)",
         output,
     )
     if timing_match:
         metrics["timing_ms"] = {
-            "pulse_compression": int(timing_match.group(1)),
-            "pulse_doppler": int(timing_match.group(2)),
-            "ca_cfar_nms": int(timing_match.group(3)),
-            "ambgfun": int(timing_match.group(4)),
+            "pulse_compression": float(timing_match.group(1)),
+            "pulse_doppler": float(timing_match.group(2)),
+            "ca_cfar_nms": float(timing_match.group(3)),
+            "ambgfun": float(timing_match.group(4)),
         }
+    else:
+        timing_keys = {
+            "pulse_compression": r"pulse_compression\s*=\s*([0-9.eE+-]+)",
+            "pulse_doppler": r"pulse_doppler\s*=\s*([0-9.eE+-]+)",
+            "ca_cfar_nms": r"ca_cfar\+nms\s*=\s*([0-9.eE+-]+)",
+            "ambgfun": r"ambgfun\s*=\s*([0-9.eE+-]+)",
+        }
+        for key, pattern in timing_keys.items():
+            match = re.search(pattern, output)
+            if match:
+                metrics["timing_ms"][key] = float(match.group(1))
 
     target_bin_patterns = [
         r"目标通道索引:\s*(\d+)",
         r"锁定目标通道:\s*行索引\s*\[(\d+)\]",
+        r"当前最强目标通道=第\s*(\d+)\s*行",
     ]
     for pattern in target_bin_patterns:
         target_bin_match = re.search(pattern, output)
@@ -188,6 +226,7 @@ def parse_metrics(output: str) -> Dict[str, object]:
         r"检测目标数量:\s*(\d+)",
         r"检测到目标数量:\s*(\d+)",
         r"凝聚后真实目标数量:\s*(\d+)",
+        r"NMS 完成:\s*目标数量=(\d+)",
     ]
     for pattern in detection_count_patterns:
         detection_count_match = re.search(pattern, output)
@@ -196,7 +235,7 @@ def parse_metrics(output: str) -> Dict[str, object]:
             break
 
     target_pattern = re.compile(
-        r"(?:距离索引|发现目标！距离索引):\s*(\d+)\s*\|\s*物理距离:\s*([0-9.eE+-]+)\s*米"
+        r"(?:距离索引|发现目标！距离索引|目标距离索引)[=:：]\s*(\d+)\s*\|\s*物理距离[=:：]\s*([0-9.eE+-]+)\s*米"
     )
     metrics["targets"] = [
         {"index": int(match.group(1)), "range_m": float(match.group(2))}
@@ -221,7 +260,7 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
     )
 
     if gpu_arr is None or cpu_arr is None:
-        comparison.note = "missing output file"
+        comparison.note = "导出文件缺失"
         return comparison
 
     comparison.dtype_gpu = str(gpu_arr.dtype)
@@ -229,7 +268,7 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
     comparison.shape_match = gpu_arr.shape == cpu_arr.shape
 
     if not comparison.shape_match:
-        comparison.note = f"shape mismatch: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
+        comparison.note = f"形状不一致: GPU {gpu_arr.shape}, CPU {cpu_arr.shape}"
         return comparison
 
     gpu_data = np.asarray(gpu_arr)
@@ -245,6 +284,9 @@ def compare_arrays(label: str, gpu_path: Path, cpu_path: Path) -> ArrayCompariso
         mse = np.mean(diff ** 2)
 
     comparison.rmse = float(math.sqrt(mse))
+    cpu_energy = float(np.sum(np.abs(cpu_data.astype(np.complex128)) ** 2))
+    diff_energy = float(np.sum(abs_diff ** 2))
+    comparison.relative_error = None if cpu_energy <= 1e-24 else math.sqrt(diff_energy / cpu_energy)
     comparison.max_abs_diff = float(np.max(abs_diff))
     comparison.mean_abs_diff = float(np.mean(abs_diff))
     return comparison
@@ -285,15 +327,15 @@ def derive_detection_from_exports(
 def compare_detection_results(data_dir: Path) -> Dict[str, object]:
     result: Dict[str, object] = {"available": False}
     required_files = {
-        "gpu_signal": data_dir / "cpp_cfar_signal_db.npy",
-        "gpu_thresh": data_dir / "cpp_cfar_thresh_db.npy",
-        "gpu_bin": data_dir / "cpp_target_doppler_bin.npy",
+        "gpu_signal": data_dir / "gpu_cfar_signal_db.npy",
+        "gpu_thresh": data_dir / "gpu_cfar_thresh_db.npy",
+        "gpu_bin": data_dir / "gpu_target_doppler_bin.npy",
         "cpu_signal": data_dir / "cpu_cfar_signal_db.npy",
         "cpu_thresh": data_dir / "cpu_cfar_thresh_db.npy",
         "cpu_bin": data_dir / "cpu_target_doppler_bin.npy",
     }
     if not all(path.exists() for path in required_files.values()):
-        result["note"] = "required CFAR export files are missing"
+        result["note"] = "CFAR 必需导出文件缺失"
         return result
 
     gpu_signal = np.load(required_files["gpu_signal"], allow_pickle=False)
@@ -317,7 +359,31 @@ def compare_detection_results(data_dir: Path) -> Dict[str, object]:
     result["same_detection_indices"] = gpu_targets == cpu_targets
     result["signal_rmse_db"] = float(np.sqrt(np.mean((gpu_signal - cpu_signal) ** 2)))
     result["threshold_rmse_db"] = float(np.sqrt(np.mean((gpu_thresh - cpu_thresh) ** 2)))
+    signal_energy = float(np.sum(cpu_signal.astype(np.float64) ** 2))
+    threshold_energy = float(np.sum(cpu_thresh.astype(np.float64) ** 2))
+    result["signal_relative_error"] = (
+        None if signal_energy <= 1e-24 else float(np.sqrt(np.sum((gpu_signal - cpu_signal) ** 2) / signal_energy))
+    )
+    result["threshold_relative_error"] = (
+        None if threshold_energy <= 1e-24 else float(np.sqrt(np.sum((gpu_thresh - cpu_thresh) ** 2) / threshold_energy))
+    )
     return result
+
+
+def zh_status(status: str) -> str:
+    return {"passed": "通过", "failed": "失败", "unknown": "未知"}.get(status, status)
+
+
+def normalize_report_text(text: str) -> str:
+    text = text.replace("图形处理器", "GPU").replace("中央处理器", "CPU")
+
+    def repl(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if "e" in token.lower():
+            return token
+        return f"{float(token):.8e}"
+
+    return re.sub(r"(?<![\w.])[-+]?\d+\.\d+(?![\w.])", repl, text)
 
 
 def build_report(
@@ -328,12 +394,13 @@ def build_report(
     report_path: Path,
 ) -> str:
     now = time.strftime("%Y-%m-%d %H:%M:%S")
+    report_path_rel = report_path.relative_to(ROOT)
     lines: List[str] = []
     lines.append("# 任务一 GPU/CPU 对比报告")
     lines.append("")
     lines.append(f"- 生成时间: `{now}`")
-    lines.append(f"- 仓库根目录: `{ROOT}`")
-    lines.append(f"- 报告文件: `{report_path}`")
+    lines.append("- 仓库根目录: `.`")
+    lines.append(f"- 报告文件: `{report_path_rel.as_posix()}`")
     lines.append("")
 
     lines.append("## 1. 执行概览")
@@ -342,9 +409,7 @@ def build_report(
     lines.append("| --- | --- | ---: | ---: | --- |")
     for result in [gpu_result, cpu_result]:
         note = result.failure_reason or "-"
-        lines.append(
-            f"| {result.name} | {result.status} | {result.returncode} | {result.duration_sec:.3f} | {escape_cell(note)} |"
-        )
+        lines.append(f"| {result.name} | {zh_status(result.status)} | {result.returncode} | {result.duration_sec:.3e} | {escape_cell(note)} |")
     lines.append("")
 
     lines.append("## 2. 应用程序输出指标")
@@ -354,8 +419,11 @@ def build_report(
     metric_rows = [
         ("进程总耗时(s)", ("duration_sec", None)),
         ("脉冲压缩 RMSE", ("rmse", "pulse_compression")),
+        ("脉冲压缩 相对误差", ("relative_error", "pulse_compression")),
         ("多普勒处理 RMSE", ("rmse", "pulse_doppler")),
+        ("多普勒处理 相对误差", ("relative_error", "pulse_doppler")),
         ("CA-CFAR RMSE", ("rmse", "ca_cfar")),
+        ("CA-CFAR 相对误差", ("relative_error", "ca_cfar")),
         ("目标通道索引", ("target_bin", None)),
         ("检测目标数量", ("detection_count", None)),
         ("pulse_compression 耗时(ms)", ("timing_ms", "pulse_compression")),
@@ -383,24 +451,31 @@ def build_report(
         lines.append(f"- CPU 检测索引: `{detection_comparison['cpu_targets']}`")
         lines.append(f"- 检测数量是否一致: `{detection_comparison['same_detection_count']}`")
         lines.append(f"- 检测索引是否完全一致: `{detection_comparison['same_detection_indices']}`")
-        lines.append(f"- CFAR 信号 dB RMSE: `{detection_comparison['signal_rmse_db']:.8f}`")
-        lines.append(f"- CFAR 阈值 dB RMSE: `{detection_comparison['threshold_rmse_db']:.8f}`")
+        lines.append(f"- CFAR 信号 dB RMSE: `{detection_comparison['signal_rmse_db']:.8e}`")
+        lines.append(
+            f"- CFAR 信号 dB 相对误差（以 CPU 为基准）: `{fmt_value(detection_comparison.get('signal_relative_error'))}`"
+        )
+        lines.append(f"- CFAR 阈值 dB RMSE: `{detection_comparison['threshold_rmse_db']:.8e}`")
+        lines.append(
+            f"- CFAR 阈值 dB 相对误差（以 CPU 为基准）: `{fmt_value(detection_comparison.get('threshold_relative_error'))}`"
+        )
     else:
         lines.append(f"- 无法完成检测结果对比: `{detection_comparison.get('note', 'unknown reason')}`")
     lines.append("")
 
-    lines.append("## 4. 导出数据文件对比")
+    lines.append("## 4. 导出数据文件对比（以 CPU 实现为基准）")
     lines.append("")
-    lines.append("| 数据项 | GPU 文件 | CPU 文件 | 形状一致 | RMSE | Max Abs Diff | Mean Abs Diff | 备注 |")
-    lines.append("| --- | --- | --- | --- | ---: | ---: | ---: | --- |")
+    lines.append("| 数据项 | GPU 文件 | CPU 文件 | 形状一致 | RMSE | 相对误差（以 CPU 为基准） | 最大绝对差 | 平均绝对差 | 备注 |")
+    lines.append("| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |")
     for item in array_comparisons:
-        gpu_file = f"`cpp_{item.label}.npy`" if item.gpu_exists else "missing"
-        cpu_file = f"`cpu_{item.label}.npy`" if item.cpu_exists else "missing"
-        shape_match = "-" if item.shape_match is None else str(item.shape_match)
+        gpu_file = f"`gpu_{item.label}.npy`" if item.gpu_exists else "缺失"
+        cpu_file = f"`cpu_{item.label}.npy`" if item.cpu_exists else "缺失"
+        shape_match = "-" if item.shape_match is None else ("是" if item.shape_match else "否")
         lines.append(
             "| "
             f"{item.label} | {gpu_file} | {cpu_file} | {shape_match} | "
-            f"{fmt_value(item.rmse)} | {fmt_value(item.max_abs_diff)} | {fmt_value(item.mean_abs_diff)} | "
+            f"{fmt_value(item.rmse)} | {fmt_value(item.relative_error)} | "
+            f"{fmt_value(item.max_abs_diff)} | {fmt_value(item.mean_abs_diff)} | "
             f"{escape_cell(item.note or '-')} |"
         )
     lines.append("")
@@ -417,19 +492,19 @@ def build_report(
     lines.append("### GPU")
     lines.append("")
     lines.append("```text")
-    lines.append((gpu_result.stdout or "").rstrip())
+    lines.append(normalize_report_text((gpu_result.stdout or "").rstrip()))
     if gpu_result.stderr:
         lines.append("[stderr]")
-        lines.append(gpu_result.stderr.rstrip())
+        lines.append(normalize_report_text(gpu_result.stderr.rstrip()))
     lines.append("```")
     lines.append("")
     lines.append("### CPU")
     lines.append("")
     lines.append("```text")
-    lines.append((cpu_result.stdout or "").rstrip())
+    lines.append(normalize_report_text((cpu_result.stdout or "").rstrip()))
     if cpu_result.stderr:
         lines.append("[stderr]")
-        lines.append(cpu_result.stderr.rstrip())
+        lines.append(normalize_report_text(cpu_result.stderr.rstrip()))
     lines.append("```")
     lines.append("")
     return "\n".join(lines)
@@ -464,7 +539,7 @@ def summarize_results(
     if valid_array_comparisons:
         worst = max(valid_array_comparisons, key=lambda item: item.max_abs_diff or -1.0)
         lines.append(
-            f"已比较 {len(valid_array_comparisons)} 组导出数据，当前最大绝对差出现在 {worst.label}，值为 {worst.max_abs_diff:.8f}。"
+            f"已比较 {len(valid_array_comparisons)} 组导出数据，当前最大绝对差出现在 {worst.label}，值为 {worst.max_abs_diff:.8e}。"
         )
     else:
         lines.append("没有拿到可直接比较的 GPU/CPU 导出文件对。")
@@ -477,7 +552,7 @@ def summarize_results(
             gpu_ms = gpu_timing.get(key)
             cpu_ms = cpu_timing.get(key)
             if isinstance(gpu_ms, (int, float)) and isinstance(cpu_ms, (int, float)) and gpu_ms > 0:
-                speedups.append(f"{key}≈{cpu_ms / gpu_ms:.2f}x")
+                speedups.append(f"{key}≈{cpu_ms / gpu_ms:.2e}x")
         if speedups:
             lines.append("按应用输出统计的 CPU/GPU 速度比: " + ", ".join(speedups) + "。")
     return lines
@@ -500,12 +575,12 @@ def fmt_value(value: Optional[object]) -> str:
     if value is None:
         return "-"
     if isinstance(value, float):
-        return f"{value:.8f}"
+        return f"{value:.8e}"
     return str(value)
 
 
 def escape_cell(text: str) -> str:
-    return text.replace("\n", " ").replace("|", "\\|")
+    return normalize_report_text(text).replace("\n", " ").replace("|", "\\|")
 
 
 def main() -> int:
@@ -515,7 +590,7 @@ def main() -> int:
     report_path = args.report.resolve()
     report_path.parent.mkdir(parents=True, exist_ok=True)
 
-    gpu_exe = build_dir / "task1_radar"
+    gpu_exe = build_dir / "task1_radar_gpu"
     cpu_exe = build_dir / "task1_radar_cpu"
 
     missing = [str(path) for path in [gpu_exe, cpu_exe] if not path.exists()]
@@ -537,7 +612,7 @@ def main() -> int:
     array_comparisons = [
         compare_arrays(
             label,
-            data_dir / f"cpp_{label}.npy",
+            data_dir / f"gpu_{label}.npy",
             data_dir / f"cpu_{label}.npy",
         )
         for label in array_labels

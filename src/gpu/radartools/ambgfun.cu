@@ -7,13 +7,14 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <complex>
 
 namespace cusignal {
 namespace gpu {
 namespace radartools {
 
 namespace {
+
+using GpuComplex = cusignal::core::Complex64;
 
 int next_power_of_two(int value) {
     int n = 1;
@@ -22,8 +23,6 @@ int next_power_of_two(int value) {
     }
     return n;
 }
-
-using HostComplex = std::complex<float>;
 
 std::string to_lower(std::string value) {
     std::transform(
@@ -34,7 +33,7 @@ std::string to_lower(std::string value) {
     return value;
 }
 
-__global__ void normalize_kernel(cuFloatComplex* out, const cuFloatComplex* in, float scale, int size) {
+__global__ void normalize_kernel(GpuComplex* out, const GpuComplex* in, float scale, int size) {
     const int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < size) {
         out[idx].x = in[idx].x * scale;
@@ -43,9 +42,9 @@ __global__ void normalize_kernel(cuFloatComplex* out, const cuFloatComplex* in, 
 }
 
 __global__ void compute_lagged_product_kernel(
-    cuFloatComplex* out,
-    const cuFloatComplex* x,
-    const cuFloatComplex* y,
+    GpuComplex* out,
+    const GpuComplex* x,
+    const GpuComplex* y,
     int xlen,
     int ylen,
     int num_delays) {
@@ -56,10 +55,10 @@ __global__ void compute_lagged_product_kernel(
         const int tau = tau_idx - (ylen - 1);
         const int shifted = sample - tau;
 
-        cuFloatComplex value = make_cuFloatComplex(0.0f, 0.0f);
+        GpuComplex value(0.0f, 0.0f);
         if (shifted >= 0 && shifted < ylen) {
-            const cuFloatComplex x_val = x[sample];
-            const cuFloatComplex y_val = y[shifted];
+            const GpuComplex x_val = x[sample];
+            const GpuComplex y_val = y[shifted];
             value.x = x_val.x * y_val.x + x_val.y * y_val.y;
             value.y = x_val.y * y_val.x - x_val.x * y_val.y;
         }
@@ -69,8 +68,8 @@ __global__ void compute_lagged_product_kernel(
 }
 
 __global__ void pad_rows_kernel(
-    cuFloatComplex* out,
-    const cuFloatComplex* in,
+    GpuComplex* out,
+    const GpuComplex* in,
     int rows,
     int cols,
     int padded_cols) {
@@ -82,14 +81,14 @@ __global__ void pad_rows_kernel(
         if (col < cols) {
             out[out_idx] = in[row * cols + col];
         } else {
-            out[out_idx] = make_cuFloatComplex(0.0f, 0.0f);
+            out[out_idx] = GpuComplex(0.0f, 0.0f);
         }
     }
 }
 
 __global__ void magnitude_fftshift_kernel(
     float* out,
-    const cuFloatComplex* in,
+    const GpuComplex* in,
     int rows,
     int cols) {
     const int col = blockIdx.x * blockDim.x + threadIdx.x;
@@ -97,63 +96,154 @@ __global__ void magnitude_fftshift_kernel(
 
     if (row < rows && col < cols) {
         const int shifted_col = (col + cols / 2) % cols;
-        const cuFloatComplex value = in[row * cols + col];
-        out[row * cols + shifted_col] = cols * sqrtf(value.x * value.x + value.y * value.y);
+        const GpuComplex value = in[row * cols + col];
+        out[row * cols + shifted_col] = sqrtf(value.x * value.x + value.y * value.y);
     }
 }
 
-float compute_norm(const cusignal::core::DeviceArray<cuFloatComplex>& values) {
-    std::vector<cuFloatComplex> host(values.size());
-    values.to_host(host);
-    double energy = 0.0;
-    for (const auto& value : host) {
-        energy += static_cast<double>(value.x) * value.x + static_cast<double>(value.y) * value.y;
+__global__ void normalize_complex_kernel(GpuComplex* values, float scale, int size)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < size) {
+        values[idx].x *= scale;
+        values[idx].y *= scale;
     }
-    return energy > 0.0 ? std::sqrt(static_cast<float>(energy)) : 0.0f;
 }
 
-std::vector<HostComplex> dft(const std::vector<HostComplex>& input, int nfft, bool inverse) {
-    std::vector<HostComplex> output(static_cast<size_t>(nfft), HostComplex(0.0f, 0.0f));
-    const float sign = inverse ? 1.0f : -1.0f;
-    const float scale = inverse ? 1.0f / nfft : 1.0f;
-    for (int k = 0; k < nfft; ++k) {
-        HostComplex acc(0.0f, 0.0f);
-        for (size_t n = 0; n < input.size(); ++n) {
-            const float angle = sign * 2.0f * static_cast<float>(M_PI) * k * static_cast<float>(n) / nfft;
-            acc += input[n] * HostComplex(std::cos(angle), std::sin(angle));
+__global__ void pad_complex_kernel(
+    GpuComplex* out,
+    const GpuComplex* in,
+    int input_len,
+    int output_len)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < output_len) {
+        out[idx] = (idx < input_len) ? in[idx] : GpuComplex(0.0f, 0.0f);
+    }
+}
+
+__global__ void apply_delay_phase_kernel(
+    GpuComplex* spectrum,
+    float fs,
+    float cut_value,
+    int nfreq)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < nfreq) {
+        const float fd = -0.5f * fs + static_cast<float>(idx) * (fs / static_cast<float>(nfreq));
+        const float angle = 2.0f * static_cast<float>(M_PI) * fd * cut_value;
+        const float c = cosf(angle);
+        const float s = sinf(angle);
+        const GpuComplex value = spectrum[idx];
+        spectrum[idx] = GpuComplex(
+            value.x * c - value.y * s,
+            value.x * s + value.y * c);
+    }
+}
+
+__global__ void pointwise_mul_conj_kernel(
+    GpuComplex* out,
+    const GpuComplex* a,
+    const GpuComplex* b,
+    int size)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < size) {
+        const GpuComplex av = a[idx];
+        const GpuComplex bv = b[idx];
+        out[idx] = GpuComplex(
+            av.x * bv.x + av.y * bv.y,
+            av.y * bv.x - av.x * bv.y);
+    }
+}
+
+__global__ void pad_modulate_kernel(
+    GpuComplex* out,
+    const GpuComplex* in,
+    int input_len,
+    int output_len,
+    float fs,
+    float doppler)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < output_len) {
+        if (idx < input_len) {
+            const float time = static_cast<float>(idx) / fs;
+            const float angle = 2.0f * static_cast<float>(M_PI) * doppler * time;
+            const float c = cosf(angle);
+            const float s = sinf(angle);
+            const GpuComplex value = in[idx];
+            out[idx] = GpuComplex(
+                value.x * c - value.y * s,
+                value.x * s + value.y * c);
+        } else {
+            out[idx] = GpuComplex(0.0f, 0.0f);
         }
-        output[static_cast<size_t>(k)] = acc * scale;
     }
-    return output;
 }
 
-std::vector<float> fftshift_abs(const std::vector<HostComplex>& values, float scale) {
-    const int n = static_cast<int>(values.size());
-    std::vector<float> out(static_cast<size_t>(n), 0.0f);
-    for (int index = 0; index < n; ++index) {
-        const int shifted = (index + n / 2) % n;
-        out[static_cast<size_t>(shifted)] = scale * std::abs(values[static_cast<size_t>(index)]);
+__global__ void magnitude_shift_kernel(
+    float* out,
+    const GpuComplex* in,
+    int size,
+    bool fftshift_mode,
+    float scale)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < size) {
+        const int shifted = fftshift_mode ? ((idx + size / 2) % size) : ((idx + (size + 1) / 2) % size);
+        const GpuComplex value = in[idx];
+        out[shifted] = scale * sqrtf(value.x * value.x + value.y * value.y);
     }
-    return out;
 }
 
-std::vector<float> ifftshift_abs(const std::vector<HostComplex>& values, float scale) {
-    const int n = static_cast<int>(values.size());
-    std::vector<float> out(static_cast<size_t>(n), 0.0f);
-    for (int index = 0; index < n; ++index) {
-        const int shifted = (index + (n + 1) / 2) % n;
-        out[static_cast<size_t>(shifted)] = scale * std::abs(values[static_cast<size_t>(index)]);
+__global__ void norm_reduce_kernel(const GpuComplex* values, float* sum, int size)
+{
+    __shared__ float shared[256];
+    const int tid = threadIdx.x;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    float local = 0.0f;
+    if (idx < size) {
+        const GpuComplex value = values[idx];
+        local = value.x * value.x + value.y * value.y;
     }
-    return out;
+    shared[tid] = local;
+    __syncthreads();
+
+    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            shared[tid] += shared[tid + stride];
+        }
+        __syncthreads();
+    }
+
+    if (tid == 0) {
+        atomicAdd(sum, shared[0]);
+    }
 }
+
+float compute_norm(const cusignal::core::DeviceArray<GpuComplex>& values) {
+    float* d_sum = nullptr;
+    cudaMalloc(&d_sum, sizeof(float));
+    cudaMemset(d_sum, 0, sizeof(float));
+    const int block = 256;
+    norm_reduce_kernel<<<(static_cast<int>(values.size()) + block - 1) / block, block>>>(
+        values.data(), d_sum, static_cast<int>(values.size()));
+    cudaDeviceSynchronize();
+    float h_sum = 0.0f;
+    cudaMemcpy(&h_sum, d_sum, sizeof(float), cudaMemcpyDeviceToHost);
+    cudaFree(d_sum);
+    return h_sum > 0.0f ? std::sqrt(h_sum) : 0.0f;
+}
+
 
 }  // namespace
 
 cusignal::core::DeviceArray<float> ambgfun(
-    const cusignal::core::DeviceArray<cuFloatComplex>& x,
+    const cusignal::core::DeviceArray<GpuComplex>& x,
     float fs,
     float prf,
-    const cusignal::core::DeviceArray<cuFloatComplex>* y,
+    const cusignal::core::DeviceArray<GpuComplex>* y,
     const std::string& cut,
     float cutValue) {
     (void)fs;
@@ -182,8 +272,8 @@ cusignal::core::DeviceArray<float> ambgfun(
     }
 
     if (cut_lower == "2d") {
-        cusignal::core::DeviceArray<cuFloatComplex> x_normed(std::vector<size_t>{static_cast<size_t>(xlen)});
-        cusignal::core::DeviceArray<cuFloatComplex> y_normed(std::vector<size_t>{static_cast<size_t>(ylen)});
+        cusignal::core::DeviceArray<GpuComplex> x_normed(std::vector<size_t>{static_cast<size_t>(xlen)});
+        cusignal::core::DeviceArray<GpuComplex> y_normed(std::vector<size_t>{static_cast<size_t>(ylen)});
 
         const int block_size = 256;
         normalize_kernel<<<(xlen + block_size - 1) / block_size, block_size>>>(
@@ -191,21 +281,21 @@ cusignal::core::DeviceArray<float> ambgfun(
         normalize_kernel<<<(ylen + block_size - 1) / block_size, block_size>>>(
             y_normed.data(), ref.data(), 1.0f / y_norm, ylen);
 
-        cusignal::core::DeviceArray<cuFloatComplex> lagged(
+        cusignal::core::DeviceArray<GpuComplex> lagged(
             std::vector<size_t>{static_cast<size_t>(num_delays), static_cast<size_t>(xlen)});
         dim3 block(16, 16);
         dim3 grid((xlen + block.x - 1) / block.x, (num_delays + block.y - 1) / block.y);
         compute_lagged_product_kernel<<<grid, block>>>(
             lagged.data(), x_normed.data(), y_normed.data(), xlen, ylen, num_delays);
 
-        cusignal::core::DeviceArray<cuFloatComplex> fft_input(
+        cusignal::core::DeviceArray<GpuComplex> fft_input(
             std::vector<size_t>{static_cast<size_t>(num_delays), static_cast<size_t>(nfreq)});
         dim3 pad_grid((nfreq + block.x - 1) / block.x, (num_delays + block.y - 1) / block.y);
         pad_rows_kernel<<<pad_grid, block>>>(fft_input.data(), lagged.data(), num_delays, xlen, nfreq);
 
         cufftHandle plan;
         cufftPlan1d(&plan, nfreq, CUFFT_C2C, num_delays);
-        cufftExecC2C(plan, fft_input.data(), fft_input.data(), CUFFT_INVERSE);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(fft_input.data()), reinterpret_cast<cufftComplex*>(fft_input.data()), CUFFT_INVERSE);
         cufftDestroy(plan);
 
         cusignal::core::DeviceArray<float> out(
@@ -216,65 +306,79 @@ cusignal::core::DeviceArray<float> ambgfun(
         return out;
     }
 
-    std::vector<cuFloatComplex> host_x_raw(x.size());
-    std::vector<cuFloatComplex> host_y_raw(ref.size());
-    x.to_host(host_x_raw);
-    ref.to_host(host_y_raw);
-
-    std::vector<HostComplex> xnorm(static_cast<size_t>(xlen));
-    std::vector<HostComplex> ynorm(static_cast<size_t>(ylen));
-    for (int index = 0; index < xlen; ++index) {
-        xnorm[static_cast<size_t>(index)] = HostComplex(host_x_raw[static_cast<size_t>(index)].x, host_x_raw[static_cast<size_t>(index)].y) / x_norm;
-    }
-    for (int index = 0; index < ylen; ++index) {
-        ynorm[static_cast<size_t>(index)] = HostComplex(host_y_raw[static_cast<size_t>(index)].x, host_y_raw[static_cast<size_t>(index)].y) / y_norm;
-    }
+    const int block_size = 256;
 
     if (cut_lower == "delay") {
-        auto fftx = dft(xnorm, nfreq, false);
-        for (int index = 0; index < nfreq; ++index) {
-            const float fd = -fs / 2.0f + index * (fs / nfreq);
-            const float angle = 2.0f * static_cast<float>(M_PI) * fd * cutValue;
-            fftx[static_cast<size_t>(index)] *= HostComplex(std::cos(angle), std::sin(angle));
-        }
-        const auto xshift = dft(fftx, nfreq, true);
-        std::vector<HostComplex> ynorm_pad(static_cast<size_t>(nfreq), HostComplex(0.0f, 0.0f));
-        for (int index = 0; index < ylen; ++index) {
-            ynorm_pad[static_cast<size_t>(index)] = ynorm[static_cast<size_t>(index)];
-        }
-        std::vector<HostComplex> product(static_cast<size_t>(nfreq), HostComplex(0.0f, 0.0f));
-        for (int index = 0; index < nfreq; ++index) {
-            product[static_cast<size_t>(index)] = ynorm_pad[static_cast<size_t>(index)] * std::conj(xshift[static_cast<size_t>(index)]);
-        }
-        const auto amf = dft(product, nfreq, true);
-        const auto shifted = ifftshift_abs(amf, static_cast<float>(nfreq));
+        cusignal::core::DeviceArray<GpuComplex> x_normed(std::vector<size_t>{static_cast<size_t>(xlen)});
+        cusignal::core::DeviceArray<GpuComplex> y_normed(std::vector<size_t>{static_cast<size_t>(ylen)});
+        normalize_kernel<<<(xlen + block_size - 1) / block_size, block_size>>>(
+            x_normed.data(), x.data(), 1.0f / x_norm, xlen);
+        normalize_kernel<<<(ylen + block_size - 1) / block_size, block_size>>>(
+            y_normed.data(), ref.data(), 1.0f / y_norm, ylen);
+
+        cusignal::core::DeviceArray<GpuComplex> x_fft(std::vector<size_t>{static_cast<size_t>(nfreq)});
+        pad_complex_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            x_fft.data(), x_normed.data(), xlen, nfreq);
+
+        cufftHandle plan;
+        cufftPlan1d(&plan, nfreq, CUFFT_C2C, 1);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(x_fft.data()), reinterpret_cast<cufftComplex*>(x_fft.data()), CUFFT_FORWARD);
+        apply_delay_phase_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            x_fft.data(), fs, cutValue, nfreq);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(x_fft.data()), reinterpret_cast<cufftComplex*>(x_fft.data()), CUFFT_INVERSE);
+        normalize_complex_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            x_fft.data(), 1.0f / static_cast<float>(nfreq), nfreq);
+
+        cusignal::core::DeviceArray<GpuComplex> y_pad(std::vector<size_t>{static_cast<size_t>(nfreq)});
+        pad_complex_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            y_pad.data(), y_normed.data(), ylen, nfreq);
+
+        cusignal::core::DeviceArray<GpuComplex> product(std::vector<size_t>{static_cast<size_t>(nfreq)});
+        pointwise_mul_conj_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            product.data(), y_pad.data(), x_fft.data(), nfreq);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(product.data()), reinterpret_cast<cufftComplex*>(product.data()), CUFFT_INVERSE);
+        cufftDestroy(plan);
+
         cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(nfreq)});
-        out.to_device(shifted);
+        magnitude_shift_kernel<<<(nfreq + block_size - 1) / block_size, block_size>>>(
+            out.data(), product.data(), nfreq, false, 1.0f);
+        cudaDeviceSynchronize();
         return out;
     }
 
     if (cut_lower == "doppler") {
         const int seq_len = num_delays;
-        std::vector<HostComplex> ypad(static_cast<size_t>(seq_len), HostComplex(0.0f, 0.0f));
-        std::vector<HostComplex> xpad(static_cast<size_t>(seq_len), HostComplex(0.0f, 0.0f));
-        for (int index = 0; index < ylen; ++index) {
-            ypad[static_cast<size_t>(index)] = ynorm[static_cast<size_t>(index)];
-        }
-        for (int index = 0; index < xlen; ++index) {
-            const float time = static_cast<float>(index) / fs;
-            const float angle = 2.0f * static_cast<float>(M_PI) * cutValue * time;
-            xpad[static_cast<size_t>(index)] = xnorm[static_cast<size_t>(index)] * HostComplex(std::cos(angle), std::sin(angle));
-        }
-        const auto ffty = dft(ypad, seq_len, false);
-        const auto fftx = dft(xpad, seq_len, false);
-        std::vector<HostComplex> product(static_cast<size_t>(seq_len), HostComplex(0.0f, 0.0f));
-        for (int index = 0; index < seq_len; ++index) {
-            product[static_cast<size_t>(index)] = ffty[static_cast<size_t>(index)] * std::conj(fftx[static_cast<size_t>(index)]);
-        }
-        const auto amf = dft(product, seq_len, true);
-        const auto shifted = fftshift_abs(amf, 1.0f);
+        cusignal::core::DeviceArray<GpuComplex> x_normed(std::vector<size_t>{static_cast<size_t>(xlen)});
+        cusignal::core::DeviceArray<GpuComplex> y_normed(std::vector<size_t>{static_cast<size_t>(ylen)});
+        normalize_kernel<<<(xlen + block_size - 1) / block_size, block_size>>>(
+            x_normed.data(), x.data(), 1.0f / x_norm, xlen);
+        normalize_kernel<<<(ylen + block_size - 1) / block_size, block_size>>>(
+            y_normed.data(), ref.data(), 1.0f / y_norm, ylen);
+
+        cusignal::core::DeviceArray<GpuComplex> y_pad(std::vector<size_t>{static_cast<size_t>(seq_len)});
+        cusignal::core::DeviceArray<GpuComplex> x_mod(std::vector<size_t>{static_cast<size_t>(seq_len)});
+        pad_complex_kernel<<<(seq_len + block_size - 1) / block_size, block_size>>>(
+            y_pad.data(), y_normed.data(), ylen, seq_len);
+        pad_modulate_kernel<<<(seq_len + block_size - 1) / block_size, block_size>>>(
+            x_mod.data(), x_normed.data(), xlen, seq_len, fs, cutValue);
+
+        cufftHandle plan;
+        cufftPlan1d(&plan, seq_len, CUFFT_C2C, 1);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(y_pad.data()), reinterpret_cast<cufftComplex*>(y_pad.data()), CUFFT_FORWARD);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(x_mod.data()), reinterpret_cast<cufftComplex*>(x_mod.data()), CUFFT_FORWARD);
+
+        cusignal::core::DeviceArray<GpuComplex> product(std::vector<size_t>{static_cast<size_t>(seq_len)});
+        pointwise_mul_conj_kernel<<<(seq_len + block_size - 1) / block_size, block_size>>>(
+            product.data(), y_pad.data(), x_mod.data(), seq_len);
+        cufftExecC2C(plan, reinterpret_cast<cufftComplex*>(product.data()), reinterpret_cast<cufftComplex*>(product.data()), CUFFT_INVERSE);
+        normalize_complex_kernel<<<(seq_len + block_size - 1) / block_size, block_size>>>(
+            product.data(), 1.0f / static_cast<float>(seq_len), seq_len);
+        cufftDestroy(plan);
+
         cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(seq_len)});
-        out.to_device(shifted);
+        magnitude_shift_kernel<<<(seq_len + block_size - 1) / block_size, block_size>>>(
+            out.data(), product.data(), seq_len, true, 1.0f);
+        cudaDeviceSynchronize();
         return out;
     }
 

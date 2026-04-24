@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <complex>
 #include <functional>
 #include <stdexcept>
 #include <vector>
@@ -10,7 +9,7 @@
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
-using Complex = std::complex<float>;
+using Complex = cusignal::core::Complex64;
 
 template <typename T>
 std::vector<T> to_vector(const cusignal::core::HostArray<T>& array) {
@@ -31,7 +30,7 @@ inline float wavelet_coeff(float value) {
 }
 
 inline Complex wavelet_coeff(const Complex& value) {
-    return std::conj(value);
+    return cusignal::core::conj(value);
 }
 
 }  // namespace
@@ -40,7 +39,7 @@ namespace cusignal {
 namespace cpu {
 namespace wavelets {
 
-cusignal::core::HostArray<std::complex<float>> morlet(
+cusignal::core::HostArray<Complex> morlet(
     int M,
     float w,
     float s,
@@ -83,7 +82,21 @@ cusignal::core::HostArray<float> cwtlet(int M) {
     if (M <= 0) {
         throw std::invalid_argument("cwtlet requires M > 0");
     }
-    throw std::runtime_error("cwtlet is not implemented in the original cusignal wavelets module.");
+    std::vector<float> out(static_cast<size_t>(M), 0.0f);
+    const float center = 0.5f * static_cast<float>(M - 1);
+    const float scale = std::max(1.0f, static_cast<float>(M) / 8.0f);
+    const float norm = 2.0f / (std::sqrt(3.0f * scale) * std::pow(kPi, 0.25f));
+    float mean = 0.0f;
+    for (int i = 0; i < M; ++i) {
+        const float x = (static_cast<float>(i) - center) / scale;
+        out[static_cast<size_t>(i)] = norm * (1.0f - x * x) * std::exp(-0.5f * x * x);
+        mean += out[static_cast<size_t>(i)];
+    }
+    mean /= static_cast<float>(M);
+    for (float& value : out) {
+        value -= mean;
+    }
+    return to_host_array_1d(out);
 }
 
 template <typename T>
@@ -132,9 +145,9 @@ cusignal::core::HostArray<T> cwt(
     return out;
 }
 
-template cusignal::core::HostArray<std::complex<float>> cwt<std::complex<float>>(
+template cusignal::core::HostArray<Complex> cwt<Complex>(
     const cusignal::core::HostArray<float>&,
-    std::function<cusignal::core::HostArray<std::complex<float>>(int, float)>,
+    std::function<cusignal::core::HostArray<Complex>(int, float)>,
     const cusignal::core::HostArray<float>&);
 
 }  // namespace wavelets

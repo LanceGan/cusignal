@@ -23,8 +23,6 @@ file(REMOVE_RECURSE
   "CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_doppler.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o.d"
-  "CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o"
-  "CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o"
   "CMakeFiles/cuSignal_core.dir/src/gpu/waveforms/waveforms.cu.o.d"
   "CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o"

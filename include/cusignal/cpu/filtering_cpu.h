@@ -1,9 +1,9 @@
 #pragma once
 
-#include <complex>
 #include <string>
 #include <utility>
 
+#include "cusignal/core/complex.h"
 #include "cusignal/core/host_array.h"
 
 namespace cusignal {
@@ -30,23 +30,23 @@ cusignal::core::HostArray<float> lfilter_zi(
     const cusignal::core::HostArray<float>& b,
     const cusignal::core::HostArray<float>& a);
 
-cusignal::core::HostArray<std::complex<float>> hilbert(
+cusignal::core::HostArray<cusignal::core::Complex64> hilbert(
     const cusignal::core::HostArray<float>& x,
     int N = -1,
     int axis = -1);
 
-cusignal::core::HostArray<std::complex<float>> hilbert2(
+cusignal::core::HostArray<cusignal::core::Complex64> hilbert2(
     const cusignal::core::HostArray<float>& x,
     int N0 = -1,
     int N1 = -1);
 
-cusignal::core::HostArray<std::complex<float>> freq_shift(
+cusignal::core::HostArray<cusignal::core::Complex64> freq_shift(
     const cusignal::core::HostArray<float>& x,
     float freq,
     float fs);
 
-cusignal::core::HostArray<std::complex<float>> freq_shift(
-    const cusignal::core::HostArray<std::complex<float>>& x,
+cusignal::core::HostArray<cusignal::core::Complex64> freq_shift(
+    const cusignal::core::HostArray<cusignal::core::Complex64>& x,
     float freq,
     float fs);
 
@@ -102,6 +102,22 @@ cusignal::core::HostArray<float> decimate(
     const std::string& ftype = "iir",
     int axis = -1,
     bool zero_phase = true);
+
+cusignal::core::HostArray<float> sosfilt(
+    const cusignal::core::HostArray<float>& sos,
+    const cusignal::core::HostArray<float>& x,
+    int axis = -1);
+
+std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> sosfilt(
+    const cusignal::core::HostArray<float>& sos,
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& zi,
+    int axis = -1);
+
+cusignal::core::HostArray<cusignal::core::Complex64> channelize_poly(
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& h,
+    int n_chans);
 
 }  // namespace filtering
 }  // namespace cpu

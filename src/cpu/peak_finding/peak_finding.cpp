@@ -1,6 +1,7 @@
 #include "cusignal/cpu/peak_finding_cpu.h"
 
 #include <algorithm>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -24,18 +25,33 @@ cusignal::core::HostArray<T> to_host_array_2d(
 }
 
 int normalize_axis(const std::vector<size_t>& shape, int axis) {
-    if (shape.size() == 1 && (axis == -1 || axis == 0)) {
-        return 0;
+    if (shape.empty()) {
+        throw std::invalid_argument("argrelextrema requires at least 1D input");
     }
-    if (shape.size() == 2) {
-        if (axis == -1) {
-            return 1;
-        }
-        if (axis == 0 || axis == 1) {
-            return axis;
-        }
+    const int rank = static_cast<int>(shape.size());
+    const int resolved = (axis < 0) ? axis + rank : axis;
+    if (resolved < 0 || resolved >= rank) {
+        throw std::invalid_argument("argrelextrema axis out of range");
     }
-    throw std::invalid_argument("argrelextrema currently supports only 1D/2D input with axis in {0, 1, -1}");
+    return resolved;
+}
+
+std::vector<size_t> compute_strides(const std::vector<size_t>& shape) {
+    std::vector<size_t> strides(shape.size(), 1);
+    for (int i = static_cast<int>(shape.size()) - 2; i >= 0; --i) {
+        strides[static_cast<size_t>(i)] =
+            strides[static_cast<size_t>(i + 1)] * shape[static_cast<size_t>(i + 1)];
+    }
+    return strides;
+}
+
+std::vector<size_t> unravel_index(size_t flat_index, const std::vector<size_t>& shape, const std::vector<size_t>& strides) {
+    std::vector<size_t> coords(shape.size(), 0);
+    for (size_t dim = 0; dim < shape.size(); ++dim) {
+        coords[dim] = strides[dim] == 0 ? 0 : flat_index / strides[dim];
+        flat_index = strides[dim] == 0 ? 0 : flat_index % strides[dim];
+    }
+    return coords;
 }
 
 bool compare_values(float center, float other, const std::string& comparator) {
@@ -68,83 +84,61 @@ cusignal::core::HostArray<int> argrelextrema(
     if (mode != "clip" && mode != "wrap") {
         throw std::invalid_argument("Unsupported argrelextrema mode");
     }
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        std::vector<int> coordinates;
-        for (size_t r = 0; r < rows; ++r) {
-            for (size_t c = 0; c < cols; ++c) {
-                bool ok = true;
-                const int axis_len = static_cast<int>((resolved_axis == 0) ? rows : cols);
-                const int idx = static_cast<int>((resolved_axis == 0) ? r : c);
-                const float center = data[r * cols + c];
-                for (int shift = 1; shift <= order; ++shift) {
-                    int left = idx - shift;
-                    int right = idx + shift;
-                    if (mode == "clip") {
-                        left = std::max(left, 0);
-                        right = std::min(right, axis_len - 1);
-                    } else {
-                        left = (left % axis_len + axis_len) % axis_len;
-                        right = right % axis_len;
-                    }
-                    const float left_val = (resolved_axis == 0)
-                                               ? data[static_cast<size_t>(left) * cols + c]
-                                               : data[r * cols + static_cast<size_t>(left)];
-                    const float right_val = (resolved_axis == 0)
-                                                ? data[static_cast<size_t>(right) * cols + c]
-                                                : data[r * cols + static_cast<size_t>(right)];
-                    ok = ok && compare_values(center, left_val, comparator) &&
-                         compare_values(center, right_val, comparator);
-                    if (!ok) {
-                        break;
-                    }
-                }
-                if (ok) {
-                    coordinates.push_back(static_cast<int>(r));
-                    coordinates.push_back(static_cast<int>(c));
-                }
-            }
+    const size_t rank = shape.size();
+    const int axis_len = static_cast<int>(shape[static_cast<size_t>(resolved_axis)]);
+    if (data.size() == 0 || axis_len == 0) {
+        if (rank == 1) {
+            return to_host_array_1d(std::vector<int>{});
         }
-        return to_host_array_2d(coordinates, coordinates.size() / 2, 2);
+        return to_host_array_2d(std::vector<int>{}, 0, rank);
     }
-    std::vector<int> indices;
-    const int N = static_cast<int>(data.size());
-    if (N == 0) {
-        return to_host_array_1d(indices);
-    }
-    for (int idx = 0; idx < N; ++idx) {
+
+    const auto strides = compute_strides(shape);
+    const size_t axis_stride = strides[static_cast<size_t>(resolved_axis)];
+    std::vector<int> indices_or_coordinates;
+    for (size_t flat_index = 0; flat_index < data.size(); ++flat_index) {
+        const auto coords = unravel_index(flat_index, shape, strides);
+        const int idx = static_cast<int>(coords[static_cast<size_t>(resolved_axis)]);
         bool ok = true;
         for (int shift = 1; shift <= order; ++shift) {
             int left = idx - shift;
             int right = idx + shift;
             if (mode == "clip") {
                 left = std::max(left, 0);
-                right = std::min(right, N - 1);
+                right = std::min(right, axis_len - 1);
             } else if (mode == "wrap") {
-                left = (left % N + N) % N;
-                right = right % N;
+                left = (left % axis_len + axis_len) % axis_len;
+                right = right % axis_len;
             } else {
                 throw std::invalid_argument("Unsupported argrelextrema mode");
             }
-            if (comparator == "greater") {
-                ok = ok && (data[static_cast<size_t>(idx)] > data[static_cast<size_t>(left)]) &&
-                     (data[static_cast<size_t>(idx)] > data[static_cast<size_t>(right)]);
-            } else if (comparator == "less") {
-                ok = ok && (data[static_cast<size_t>(idx)] < data[static_cast<size_t>(left)]) &&
-                     (data[static_cast<size_t>(idx)] < data[static_cast<size_t>(right)]);
-            } else {
-                throw std::invalid_argument("argrelextrema comparator must be 'greater' or 'less'");
-            }
+            const long base_index = static_cast<long>(flat_index);
+            const long stride = static_cast<long>(axis_stride);
+            const size_t left_index =
+                static_cast<size_t>(base_index + (static_cast<long>(left) - idx) * stride);
+            const size_t right_index =
+                static_cast<size_t>(base_index + (static_cast<long>(right) - idx) * stride);
+            ok = ok &&
+                 compare_values(data[flat_index], data[left_index], comparator) &&
+                 compare_values(data[flat_index], data[right_index], comparator);
             if (!ok) {
                 break;
             }
         }
         if (ok) {
-            indices.push_back(idx);
+            if (rank == 1) {
+                indices_or_coordinates.push_back(idx);
+            } else {
+                for (size_t dim = 0; dim < rank; ++dim) {
+                    indices_or_coordinates.push_back(static_cast<int>(coords[dim]));
+                }
+            }
         }
     }
-    return to_host_array_1d(indices);
+    if (rank == 1) {
+        return to_host_array_1d(indices_or_coordinates);
+    }
+    return to_host_array_2d(indices_or_coordinates, indices_or_coordinates.size() / rank, rank);
 }
 
 cusignal::core::HostArray<int> argrelmin(

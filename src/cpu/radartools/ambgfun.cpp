@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <complex>
 #include <stdexcept>
 #include <vector>
 
@@ -34,7 +35,7 @@ std::string to_lower(std::string value) {
 float norm(const cusignal::core::HostArray<Complex>& values) {
     double energy = 0.0;
     for (size_t index = 0; index < values.size(); ++index) {
-        energy += std::norm(values[index]);
+        energy += cusignal::core::norm(values[index]);
     }
     return energy > 0.0 ? std::sqrt(static_cast<float>(energy)) : 0.0f;
 }
@@ -59,7 +60,7 @@ std::vector<float> fftshift_abs(const std::vector<Complex>& values, float scale)
     std::vector<float> out(static_cast<size_t>(n), 0.0f);
     for (int index = 0; index < n; ++index) {
         const int shifted = (index + n / 2) % n;
-        out[static_cast<size_t>(shifted)] = scale * std::abs(values[static_cast<size_t>(index)]);
+        out[static_cast<size_t>(shifted)] = scale * cusignal::core::abs(values[static_cast<size_t>(index)]);
     }
     return out;
 }
@@ -69,7 +70,7 @@ std::vector<float> ifftshift_abs(const std::vector<Complex>& values, float scale
     std::vector<float> out(static_cast<size_t>(n), 0.0f);
     for (int index = 0; index < n; ++index) {
         const int shifted = (index + (n + 1) / 2) % n;
-        out[static_cast<size_t>(shifted)] = scale * std::abs(values[static_cast<size_t>(index)]);
+        out[static_cast<size_t>(shifted)] = scale * cusignal::core::abs(values[static_cast<size_t>(index)]);
     }
     return out;
 }
@@ -125,7 +126,7 @@ cusignal::core::HostArray<float> ambgfun(
             for (int sample = 0; sample < xlen; ++sample) {
                 const int shifted = sample - tau;
                 if (shifted >= 0 && shifted < ylen) {
-                    row[static_cast<size_t>(sample)] = xnorm[static_cast<size_t>(sample)] * std::conj(ynorm[static_cast<size_t>(shifted)]);
+                    row[static_cast<size_t>(sample)] = xnorm[static_cast<size_t>(sample)] * cusignal::core::conj(ynorm[static_cast<size_t>(shifted)]);
                 }
             }
             const auto row_ifft = dft(row, nfreq, true);
@@ -153,7 +154,7 @@ cusignal::core::HostArray<float> ambgfun(
 
         std::vector<Complex> product(static_cast<size_t>(nfreq), Complex(0.0f, 0.0f));
         for (int index = 0; index < nfreq; ++index) {
-            product[static_cast<size_t>(index)] = ynorm_pad[static_cast<size_t>(index)] * std::conj(xshift[static_cast<size_t>(index)]);
+            product[static_cast<size_t>(index)] = ynorm_pad[static_cast<size_t>(index)] * cusignal::core::conj(xshift[static_cast<size_t>(index)]);
         }
         const auto amf = dft(product, nfreq, true);
         const auto shifted = ifftshift_abs(amf, static_cast<float>(nfreq));
@@ -181,7 +182,7 @@ cusignal::core::HostArray<float> ambgfun(
         const auto fftx = dft(xpad, seq_len, false);
         std::vector<Complex> product(static_cast<size_t>(seq_len), Complex(0.0f, 0.0f));
         for (int index = 0; index < seq_len; ++index) {
-            product[static_cast<size_t>(index)] = ffty[static_cast<size_t>(index)] * std::conj(fftx[static_cast<size_t>(index)]);
+            product[static_cast<size_t>(index)] = ffty[static_cast<size_t>(index)] * cusignal::core::conj(fftx[static_cast<size_t>(index)]);
         }
         const auto amf = dft(product, seq_len, true);
         const auto shifted = fftshift_abs(amf, 1.0f);

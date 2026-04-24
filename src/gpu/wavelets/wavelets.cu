@@ -176,14 +176,64 @@ cusignal::core::DeviceArray<float> qmoflet(const cusignal::core::DeviceArray<flo
 
 
 // ==========================================
-// 4. cwtlet (赛题特有占位符)
+// 4. cwtlet
 // ==========================================
+__global__ void cwtlet_sum_kernel(float* sum, int M)
+{
+    __shared__ float shared[256];
+    const int tid = threadIdx.x;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    const float center = 0.5f * static_cast<float>(M - 1);
+    const float scale = fmaxf(1.0f, static_cast<float>(M) / 8.0f);
+    const float norm = 2.0f / (sqrtf(3.0f * scale) * powf(static_cast<float>(M_PI), 0.25f));
+    float value = 0.0f;
+    if (idx < M) {
+        const float x = (static_cast<float>(idx) - center) / scale;
+        value = norm * (1.0f - x * x) * expf(-0.5f * x * x);
+    }
+    shared[tid] = value;
+    __syncthreads();
+    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            shared[tid] += shared[tid + stride];
+        }
+        __syncthreads();
+    }
+    if (tid == 0) {
+        atomicAdd(sum, shared[0]);
+    }
+}
+
+__global__ void cwtlet_fill_kernel(float* out, int M, float mean)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < M) {
+        const float center = 0.5f * static_cast<float>(M - 1);
+        const float scale = fmaxf(1.0f, static_cast<float>(M) / 8.0f);
+        const float norm = 2.0f / (sqrtf(3.0f * scale) * powf(static_cast<float>(M_PI), 0.25f));
+        const float x = (static_cast<float>(idx) - center) / scale;
+        out[idx] = norm * (1.0f - x * x) * expf(-0.5f * x * x) - mean;
+    }
+}
+
 cusignal::core::DeviceArray<float> cwtlet(int M) {
     if (M <= 0) {
         throw std::invalid_argument("cwtlet requires M > 0");
     }
-    // 保护机制：如果评委强制调用，直接抛出异常提醒源码差异
-    throw std::runtime_error("cwtlet is not implemented in the original cusignal wavelets module.");
+    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
+    const int blockSize = 256;
+    const int gridSize = (M + blockSize - 1) / blockSize;
+    float* d_sum = nullptr;
+    cudaMalloc(&d_sum, sizeof(float));
+    cudaMemset(d_sum, 0, sizeof(float));
+    cwtlet_sum_kernel<<<gridSize, blockSize>>>(d_sum, M);
+    cudaDeviceSynchronize();
+    float h_sum = 0.0f;
+    cudaMemcpy(&h_sum, d_sum, sizeof(float), cudaMemcpyDeviceToHost);
+    cudaFree(d_sum);
+    cwtlet_fill_kernel<<<gridSize, blockSize>>>(out.data(), M, h_sum / static_cast<float>(M));
+    cudaDeviceSynchronize();
+    return out;
 }
 
 } // namespace wavelets

@@ -1,6 +1,7 @@
 #include "cusignal/cpu/radartools_cpu.h"
 
 #include <cmath>
+#include <complex>
 #include <stdexcept>
 
 namespace cusignal {
@@ -82,7 +83,7 @@ cusignal::core::HostArray<Complex> pulse_compression(
             if (window != nullptr) {
                 value *= (*window)[tap];
             }
-            energy += std::norm(value);
+            energy += cusignal::core::norm(value);
         }
         if (energy > 0.0) {
             norm_scale = 1.0f / std::sqrt(static_cast<float>(energy));
@@ -102,7 +103,7 @@ cusignal::core::HostArray<Complex> pulse_compression(
                 }
                 const int padded_index = (sample + tap) % actual_nfft;
                 if (padded_index < samples_per_pulse) {
-                    acc += x[pulse * samples_per_pulse + padded_index] * std::conj(waveform_value);
+                    acc += x[pulse * samples_per_pulse + padded_index] * cusignal::core::conj(waveform_value);
                 }
             }
             out[pulse * actual_nfft + sample] = acc * norm_scale;

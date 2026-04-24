@@ -1,6 +1,7 @@
 #include "cusignal/cpu/radartools_cpu.h"
 
 #include <cmath>
+#include <complex>
 #include <stdexcept>
 
 namespace cusignal {

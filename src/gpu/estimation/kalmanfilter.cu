@@ -140,15 +140,6 @@ bool invert_matrix(std::vector<float>& matrix, int dim) {
     return true;
 }
 
-template <typename T>
-std::vector<T> to_host_vector(const cusignal::core::DeviceArray<T>& arr) {
-    std::vector<T> host(arr.size());
-    if (!host.empty()) {
-        arr.to_host(host);
-    }
-    return host;
-}
-
 }  // namespace
 
 namespace cusignal {
@@ -216,17 +207,20 @@ __global__ void kf_predict_kernel(
     const float* B,
     int points,
     int dim_x,
-    int dim_u)
+    int dim_u,
+    float* workspace,
+    int workspace_stride)
 {
-    int p = blockIdx.x * blockDim.x + threadIdx.x;
-    if (p < points) {
-        int x_offset = p * dim_x;
-        int mat_offset = p * dim_x * dim_x;
-        int control_offset = p * dim_u;
-        int control_mat_offset = p * dim_x * dim_u;
-        
-        // 1. 状态预测: x = F * x + B * u
-        float new_x[16]; // 假设 dim_x 最大不超过 16
+    int p = blockIdx.x;
+    if (p < points && threadIdx.x == 0) {
+        const int x_offset = p * dim_x;
+        const int mat_offset = p * dim_x * dim_x;
+        const int control_offset = p * dim_u;
+        const int control_mat_offset = p * dim_x * dim_u;
+        float* local = workspace + static_cast<size_t>(p) * static_cast<size_t>(workspace_stride);
+        float* new_x = local;
+        float* new_P = new_x + dim_x;
+
         for (int i = 0; i < dim_x; ++i) {
             float sum = 0.0f;
             for (int j = 0; j < dim_x; ++j) {
@@ -239,24 +233,27 @@ __global__ void kf_predict_kernel(
             }
             new_x[i] = sum;
         }
-        for (int i = 0; i < dim_x; ++i) x[x_offset + i] = new_x[i];
+        for (int i = 0; i < dim_x; ++i) {
+            x[x_offset + i] = new_x[i];
+        }
 
-        // 2. 协方差预测: P = alpha * F * P * F^T + Q
-        float new_P[256]; // 16x16
-        float alpha = alpha_sq[p];
+        const float alpha = alpha_sq[p];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_x; ++j) {
                 float sum = 0.0f;
-                // 计算 (F * P * F^T)_{i,j} = sum_k sum_l F_{i,k} P_{k,l} F_{j,l}
                 for (int k = 0; k < dim_x; ++k) {
                     for (int l = 0; l < dim_x; ++l) {
-                        sum += F[mat_offset + i * dim_x + k] * P[mat_offset + k * dim_x + l] * F[mat_offset + j * dim_x + l]; // F^T 的体现
+                        sum += F[mat_offset + i * dim_x + k] *
+                               P[mat_offset + k * dim_x + l] *
+                               F[mat_offset + j * dim_x + l];
                     }
                 }
                 new_P[i * dim_x + j] = alpha * sum + Q[mat_offset + i * dim_x + j];
             }
         }
-        for (int i = 0; i < dim_x * dim_x; ++i) P[mat_offset + i] = new_P[i];
+        for (int i = 0; i < dim_x * dim_x; ++i) {
+            P[mat_offset + i] = new_P[i];
+        }
     }
 }
 
@@ -299,82 +296,11 @@ void KalmanFilter::predict(
         }
     }
 
-    if (dim_x > 16) {
-        auto x_host = to_host_vector(x);
-        auto P_host = to_host_vector(P);
-        const auto alpha_host = to_host_vector(_alpha_sq);
-        const auto F_host = to_host_vector(Fm);
-        const auto Q_host = to_host_vector(Qm);
-        std::vector<float> u_host;
-        std::vector<float> B_host;
-        if (has_control) {
-            u_host = to_host_vector(*u);
-            B_host = to_host_vector(Bm);
-        }
+    const int predict_workspace_stride = dim_x + dim_x * dim_x;
+    cusignal::core::DeviceArray<float> predict_workspace(
+        std::vector<size_t>{static_cast<size_t>(points * predict_workspace_stride)});
 
-        for (int p = 0; p < points; ++p) {
-            const size_t x_off = state_offset(points, p, dim_x);
-            const size_t proc_off = process_offset(points, p, dim_x);
-            const size_t alpha_off = static_cast<size_t>(p);
-            const size_t u_off = has_control ? control_offset(points, p, dim_u) : 0U;
-            const size_t b_off = has_control ? control_matrix_offset(points, p, dim_x, dim_u) : 0U;
-            std::vector<float> new_x(static_cast<size_t>(dim_x), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    new_x[static_cast<size_t>(i)] +=
-                        F_host[proc_off + static_cast<size_t>(i * dim_x + j)] *
-                        x_host[x_off + static_cast<size_t>(j)];
-                }
-                if (has_control) {
-                    for (int j = 0; j < dim_u; ++j) {
-                        new_x[static_cast<size_t>(i)] +=
-                            B_host[b_off + static_cast<size_t>(i * dim_u + j)] *
-                            u_host[u_off + static_cast<size_t>(j)];
-                    }
-                }
-            }
-            for (int i = 0; i < dim_x; ++i) {
-                x_host[x_off + static_cast<size_t>(i)] = new_x[static_cast<size_t>(i)];
-            }
-
-            std::vector<float> FP(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            std::vector<float> new_P(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            const float alpha = alpha_host[alpha_off];
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        FP[static_cast<size_t>(i * dim_x + j)] +=
-                            F_host[proc_off + static_cast<size_t>(i * dim_x + k)] *
-                            P_host[proc_off + static_cast<size_t>(k * dim_x + j)];
-                    }
-                }
-            }
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        new_P[static_cast<size_t>(i * dim_x + j)] +=
-                            FP[static_cast<size_t>(i * dim_x + k)] *
-                            F_host[proc_off + static_cast<size_t>(j * dim_x + k)];
-                    }
-                    new_P[static_cast<size_t>(i * dim_x + j)] *= alpha;
-                    new_P[static_cast<size_t>(i * dim_x + j)] +=
-                        Q_host[proc_off + static_cast<size_t>(i * dim_x + j)];
-                }
-            }
-            for (int i = 0; i < dim_x * dim_x; ++i) {
-                P_host[proc_off + static_cast<size_t>(i)] = new_P[static_cast<size_t>(i)];
-            }
-        }
-
-        x.to_device(x_host);
-        P.to_device(P_host);
-        return;
-    }
-
-    int blockSize = 256;
-    int gridSize = (points + blockSize - 1) / blockSize;
-
-    kf_predict_kernel<<<gridSize, blockSize>>>(
+    kf_predict_kernel<<<points, 1>>>(
         x.data(),
         P.data(),
         curr_F,
@@ -384,7 +310,9 @@ void KalmanFilter::predict(
         has_control ? curr_B : nullptr,
         points,
         dim_x,
-        dim_u);
+        dim_u,
+        predict_workspace.data(),
+        predict_workspace_stride);
     cudaDeviceSynchronize();
 }
 
@@ -396,23 +324,27 @@ void KalmanFilter::predict(
 
 __global__ void kf_update_kernel(
     float* x, float* P, const float* z, const float* H, const float* R,
-    int points, int dim_x, int dim_z, int* error_flag) 
+    int points, int dim_x, int dim_z, int* error_flag, float* workspace, int workspace_stride) 
 {
-    int p = blockIdx.x * blockDim.x + threadIdx.x;
-    if (p < points) {
-        if (dim_x > 16 || dim_z > 16) {
-            atomicExch(error_flag, 2);
-            return;
-        }
+    int p = blockIdx.x;
+    if (p < points && threadIdx.x == 0) {
+        const int x_offset = p * dim_x;
+        const int z_offset = p * dim_z;
+        const int px_offset = p * dim_x * dim_x;
+        const int h_offset = p * dim_z * dim_x;
+        const int r_offset = p * dim_z * dim_z;
+        float* local = workspace + static_cast<size_t>(p) * static_cast<size_t>(workspace_stride);
+        float* y = local;
+        float* PHt = y + dim_z;
+        float* S = PHt + dim_x * dim_z;
+        float* S_inv = S + dim_z * dim_z;
+        float* aug = S_inv + dim_z * dim_z;
+        float* K = aug + 2 * dim_z * dim_z;
+        float* I_minus_KH = K + dim_x * dim_z;
+        float* temp_P = I_minus_KH + dim_x * dim_x;
+        float* new_P = temp_P + dim_x * dim_x;
+        float* KR = new_P + dim_x * dim_x;
 
-        int x_offset = p * dim_x;
-        int z_offset = p * dim_z;
-        int px_offset = p * dim_x * dim_x;
-        int h_offset = p * dim_z * dim_x;
-        int r_offset = p * dim_z * dim_z;
-
-        // 1. y = z - H * x (计算残差/创新)
-        float y[16];
         for (int i = 0; i < dim_z; ++i) {
             float sum = 0.0f;
             for (int j = 0; j < dim_x; ++j) {
@@ -421,7 +353,6 @@ __global__ void kf_update_kernel(
             y[i] = z[z_offset + i] - sum;
         }
 
-        float PHt[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_z; ++j) {
                 float sum = 0.0f;
@@ -432,7 +363,6 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float S[256];
         for (int i = 0; i < dim_z; ++i) {
             for (int j = 0; j < dim_z; ++j) {
                 float sum = 0.0f;
@@ -443,10 +373,7 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float S_inv[256];
-        float aug[512];
         bool invertible = true;
-
         for (int i = 0; i < dim_z; ++i) {
             for (int j = 0; j < dim_z; ++j) {
                 aug[i * (2 * dim_z) + j] = S[i * dim_z + j];
@@ -472,7 +399,7 @@ __global__ void kf_update_kernel(
 
             if (pivot_row != col) {
                 for (int j = 0; j < 2 * dim_z; ++j) {
-                    float tmp = aug[col * (2 * dim_z) + j];
+                    const float tmp = aug[col * (2 * dim_z) + j];
                     aug[col * (2 * dim_z) + j] = aug[pivot_row * (2 * dim_z) + j];
                     aug[pivot_row * (2 * dim_z) + j] = tmp;
                 }
@@ -505,7 +432,6 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float K[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_z; ++j) {
                 float sum = 0.0f;
@@ -524,7 +450,6 @@ __global__ void kf_update_kernel(
             x[x_offset + i] += correction;
         }
 
-        float I_minus_KH[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_x; ++j) {
                 float sum = (i == j) ? 1.0f : 0.0f;
@@ -535,7 +460,6 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float temp_P[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_x; ++j) {
                 float sum = 0.0f;
@@ -546,7 +470,6 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float new_P[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_x; ++j) {
                 float sum = 0.0f;
@@ -557,7 +480,6 @@ __global__ void kf_update_kernel(
             }
         }
 
-        float KR[256];
         for (int i = 0; i < dim_x; ++i) {
             for (int j = 0; j < dim_z; ++j) {
                 float sum = 0.0f;
@@ -602,161 +524,25 @@ void KalmanFilter::update(
         throw std::invalid_argument("KalmanFilter::update H has incompatible shape.");
     }
 
-    if (dim_x > 16 || dim_z > 16) {
-        auto x_host = to_host_vector(x);
-        auto P_host = to_host_vector(P);
-        const auto z_host = to_host_vector(z_in);
-        const auto R_host = to_host_vector(Rm);
-        const auto H_host = to_host_vector(Hm);
-        z.to_device(z_host);
-
-        for (int p = 0; p < points; ++p) {
-            const size_t x_off = state_offset(points, p, dim_x);
-            const size_t p_off = process_offset(points, p, dim_x);
-            const size_t h_off = measurement_matrix_offset(points, p, dim_z, dim_x);
-            const size_t r_off = measurement_cov_offset(points, p, dim_z);
-            const size_t z_off = measurement_vector_offset(points, p, dim_z);
-            std::vector<float> yv(static_cast<size_t>(dim_z), 0.0f);
-            for (int i = 0; i < dim_z; ++i) {
-                float hx = 0.0f;
-                for (int j = 0; j < dim_x; ++j) {
-                    hx += H_host[h_off + static_cast<size_t>(i * dim_x + j)] *
-                          x_host[x_off + static_cast<size_t>(j)];
-                }
-                yv[static_cast<size_t>(i)] = z_host[z_off + static_cast<size_t>(i)] - hx;
-            }
-
-            std::vector<float> PHt(static_cast<size_t>(dim_x * dim_z), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_z; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        PHt[static_cast<size_t>(i * dim_z + j)] +=
-                            P_host[p_off + static_cast<size_t>(i * dim_x + k)] *
-                            H_host[h_off + static_cast<size_t>(j * dim_x + k)];
-                    }
-                }
-            }
-
-            std::vector<float> S(static_cast<size_t>(dim_z * dim_z), 0.0f);
-            for (int i = 0; i < dim_z; ++i) {
-                for (int j = 0; j < dim_z; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        S[static_cast<size_t>(i * dim_z + j)] +=
-                            H_host[h_off + static_cast<size_t>(i * dim_x + k)] *
-                            PHt[static_cast<size_t>(k * dim_z + j)];
-                    }
-                    S[static_cast<size_t>(i * dim_z + j)] +=
-                        R_host[r_off + static_cast<size_t>(i * dim_z + j)];
-                }
-            }
-
-            std::vector<float> S_inv = S;
-            if (!invert_matrix(S_inv, dim_z)) {
-                throw std::runtime_error("Kalman update singular S");
-            }
-
-            std::vector<float> K(static_cast<size_t>(dim_x * dim_z), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_z; ++j) {
-                    for (int k = 0; k < dim_z; ++k) {
-                        K[static_cast<size_t>(i * dim_z + j)] +=
-                            PHt[static_cast<size_t>(i * dim_z + k)] *
-                            S_inv[static_cast<size_t>(k * dim_z + j)];
-                    }
-                }
-            }
-
-            for (int i = 0; i < dim_x; ++i) {
-                float correction = 0.0f;
-                for (int j = 0; j < dim_z; ++j) {
-                    correction += K[static_cast<size_t>(i * dim_z + j)] * yv[static_cast<size_t>(j)];
-                }
-                x_host[x_off + static_cast<size_t>(i)] += correction;
-            }
-
-            std::vector<float> I_KH(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    float val = (i == j) ? 1.0f : 0.0f;
-                    for (int k = 0; k < dim_z; ++k) {
-                        val -= K[static_cast<size_t>(i * dim_z + k)] *
-                               H_host[h_off + static_cast<size_t>(k * dim_x + j)];
-                    }
-                    I_KH[static_cast<size_t>(i * dim_x + j)] = val;
-                }
-            }
-
-            std::vector<float> temp(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        temp[static_cast<size_t>(i * dim_x + j)] +=
-                            I_KH[static_cast<size_t>(i * dim_x + k)] *
-                            P_host[p_off + static_cast<size_t>(k * dim_x + j)];
-                    }
-                }
-            }
-
-            std::vector<float> new_P(static_cast<size_t>(dim_x * dim_x), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    for (int k = 0; k < dim_x; ++k) {
-                        new_P[static_cast<size_t>(i * dim_x + j)] +=
-                            temp[static_cast<size_t>(i * dim_x + k)] *
-                            I_KH[static_cast<size_t>(j * dim_x + k)];
-                    }
-                }
-            }
-
-            std::vector<float> KR(static_cast<size_t>(dim_x * dim_z), 0.0f);
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_z; ++j) {
-                    for (int k = 0; k < dim_z; ++k) {
-                        KR[static_cast<size_t>(i * dim_z + j)] +=
-                            K[static_cast<size_t>(i * dim_z + k)] *
-                            R_host[r_off + static_cast<size_t>(k * dim_z + j)];
-                    }
-                }
-            }
-            for (int i = 0; i < dim_x; ++i) {
-                for (int j = 0; j < dim_x; ++j) {
-                    for (int k = 0; k < dim_z; ++k) {
-                        new_P[static_cast<size_t>(i * dim_x + j)] +=
-                            KR[static_cast<size_t>(i * dim_z + k)] *
-                            K[static_cast<size_t>(j * dim_z + k)];
-                    }
-                }
-            }
-
-            for (int i = 0; i < dim_x * dim_x; ++i) {
-                P_host[p_off + static_cast<size_t>(i)] = new_P[static_cast<size_t>(i)];
-            }
-        }
-
-        x.to_device(x_host);
-        P.to_device(P_host);
-        return;
-    }
-
     cudaMemcpy(z.data(), z_in.data(), z_in.size() * sizeof(float), cudaMemcpyDeviceToDevice);
 
     const float* curr_R = Rm.data();
     const float* curr_H = Hm.data();
 
-    int blockSize = 256;
-    int gridSize = (points + blockSize - 1) / blockSize;
     int h_error_flag = 0;
     cudaMemset(_status_flag.data(), 0, sizeof(int));
+    const int update_workspace_stride =
+        dim_z + 3 * dim_x * dim_z + 4 * dim_z * dim_z + 3 * dim_x * dim_x;
+    cusignal::core::DeviceArray<float> update_workspace(
+        std::vector<size_t>{static_cast<size_t>(points * update_workspace_stride)});
 
-    kf_update_kernel<<<gridSize, blockSize>>>(
-        x.data(), P.data(), z_in.data(), curr_H, curr_R, points, dim_x, dim_z, _status_flag.data());
+    kf_update_kernel<<<points, 1>>>(
+        x.data(), P.data(), z_in.data(), curr_H, curr_R, points, dim_x, dim_z,
+        _status_flag.data(), update_workspace.data(), update_workspace_stride);
     cudaDeviceSynchronize();
     cudaMemcpy(&h_error_flag, _status_flag.data(), sizeof(int), cudaMemcpyDeviceToHost);
     if (h_error_flag == 1) {
         throw std::runtime_error("Kalman update singular S");
-    }
-    if (h_error_flag == 2) {
-        throw std::runtime_error("Kalman update kernel received unsupported dimensions");
     }
 }
 

@@ -282,7 +282,10 @@ CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o : /home/l
     /usr/include/c++/11/bits/ostream.tcc \
     /usr/include/c++/11/istream \
     /usr/include/c++/11/bits/istream.tcc \
-    /usr/local/cuda-11.7/include/cuComplex.h \
+    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/complex.h \
+    /usr/include/c++/11/complex \
+    /usr/include/c++/11/sstream \
+    /usr/include/c++/11/bits/sstream.tcc \
     /usr/include/c++/11/tuple \
     /usr/include/c++/11/utility \
     /usr/include/c++/11/bits/stl_relops.h \
@@ -290,4 +293,5 @@ CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o : /home/l
     /usr/include/c++/11/bits/uses_allocator.h \
     /usr/include/c++/11/bits/invoke.h \
     /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/windows.h \
-    /usr/local/cuda-11.7/include/cufft.h
+    /usr/local/cuda-11.7/include/cufft.h \
+    /usr/local/cuda-11.7/include/cuComplex.h

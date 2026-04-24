@@ -1,4 +1,4 @@
-CMakeFiles/cuSignal_core.dir/src/windows/windows.cu.o : /home/lancegan/Datas/Codes/Python/cusignal/src/windows/windows.cu \
+CMakeFiles/cuSignal_core.dir/src/windows/windows.cu.o : ../src/windows/windows.cu \
     /usr/include/stdc-predef.h \
     /usr/local/cuda-11.7/include/cuda_runtime.h \
     /usr/local/cuda-11.7/include/crt/host_config.h \
@@ -178,8 +178,8 @@ CMakeFiles/cuSignal_core.dir/src/windows/windows.cu.o : /home/lancegan/Datas/Cod
     /usr/local/cuda-11.7/include/surface_indirect_functions.h \
     /usr/local/cuda-11.7/include/crt/cudacc_ext.h \
     /usr/local/cuda-11.7/include/device_launch_parameters.h \
-    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/windows.h \
-    /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/device_array.h \
+    ../include/cusignal/windows.h \
+    ../include/cusignal/core/device_array.h \
     /usr/include/c++/11/vector \
     /usr/include/c++/11/bits/allocator.h \
     /usr/include/x86_64-linux-gnu/c++/11/bits/c++allocator.h \

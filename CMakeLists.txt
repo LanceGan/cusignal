@@ -40,10 +40,9 @@ add_library(cuSignal_core STATIC
             src/gpu/wavelets/wavelets.cu
             src/gpu/peak_finding/peak_finding.cu
             src/gpu/estimation/kalmanfilter.cu
-            #工具
-            src/gpu/utils/utility.cu
             ) 
 
+# CPU 参考实现库
 add_library(cuSignal_cpu_core STATIC
             src/cpu/radartools/pulse_compression.cpp
             src/cpu/radartools/pulse_doppler.cpp
@@ -69,14 +68,14 @@ target_link_libraries(cnpy_lib PRIVATE ZLIB::ZLIB)#  链接 ZLIB 给 cnpy，因�
 target_link_libraries(cuSignal_core PUBLIC cuSignal_cpu_core PRIVATE CUDA::cufft) # GPU 二维/批处理对齐路径复用 CPU 参考语义，同时链接 cuFFT
 
 # 编译测试主程序 (任务一)
-add_executable(task1_radar apps/task1_radar.cpp)
-target_link_libraries(task1_radar PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)
+add_executable(task1_radar_gpu apps/task1_radar_gpu.cpp)
+target_link_libraries(task1_radar_gpu PRIVATE cuSignal_core cnpy_lib CUDA::cufft CUDA::cudart)
 
 add_executable(task1_radar_cpu apps/task1_radar_cpu.cpp)
 target_link_libraries(task1_radar_cpu PRIVATE cuSignal_cpu_core cnpy_lib)
 
-add_executable(task2_feature apps/task2_feature.cpp)
-target_link_libraries(task2_feature PRIVATE cuSignal_core cnpy_lib CUDA::cudart CUDA::cufft)
+add_executable(task2_feature_gpu apps/task2_feature_gpu.cpp)
+target_link_libraries(task2_feature_gpu PRIVATE cuSignal_core cnpy_lib CUDA::cudart CUDA::cufft)
 
 add_executable(task2_feature_cpu apps/task2_feature_cpu.cpp)
 target_link_libraries(task2_feature_cpu PRIVATE cuSignal_cpu_core cnpy_lib)
@@ -86,3 +85,6 @@ target_link_libraries(task1_operator_consistency PRIVATE cuSignal_core cuSignal_
 
 add_executable(task2_operator_consistency tests/task2_operator_consistency.cpp)
 target_link_libraries(task2_operator_consistency PRIVATE cuSignal_core cuSignal_cpu_core cnpy_lib CUDA::cudart CUDA::cufft)
+
+add_executable(appendix_operator_consistency tests/appendix_operator_consistency.cpp)
+target_link_libraries(appendix_operator_consistency PRIVATE cuSignal_core cuSignal_cpu_core CUDA::cudart CUDA::cufft)

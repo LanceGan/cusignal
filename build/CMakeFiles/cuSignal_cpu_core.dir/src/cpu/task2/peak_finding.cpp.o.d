@@ -1,7 +1,7 @@
 CMakeFiles/cuSignal_cpu_core.dir/src/cpu/task2/peak_finding.cpp.o: \
- /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/task2/peak_finding.cpp \
+ ../src/cpu/task2/peak_finding.cpp \
  /usr/include/stdc-predef.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/task2_cpu.h \
+ ../include/cusignal/task2_cpu.h \
  /usr/include/c++/10/complex \
  /usr/include/x86_64-linux-gnu/c++/10/bits/c++config.h \
  /usr/include/x86_64-linux-gnu/c++/10/bits/os_defines.h \
@@ -195,9 +195,9 @@ CMakeFiles/cuSignal_cpu_core.dir/src/cpu/task2/peak_finding.cpp.o: \
  /usr/include/c++/10/bits/stl_heap.h \
  /usr/include/c++/10/bits/stl_tempbuf.h \
  /usr/include/c++/10/bits/uniform_int_dist.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/host_array.h \
+ ../include/cusignal/core/host_array.h \
  /usr/include/c++/10/numeric /usr/include/c++/10/bits/stl_numeric.h \
  /usr/include/c++/10/pstl/glue_numeric_defs.h \
  /usr/include/c++/10/pstl/execution_defs.h /usr/include/c++/10/algorithm \
  /usr/include/c++/10/pstl/glue_algorithm_defs.h \
- /home/lancegan/Datas/Codes/Python/cusignal/src/cpu/task2/common.h
+ ../src/cpu/task2/common.h

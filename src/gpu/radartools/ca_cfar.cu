@@ -47,6 +47,51 @@ __global__ void ca_cfar_kernel(
     }
 }
 
+__global__ void ca_cfar_2d_kernel(
+    float* threshold,
+    uint8_t* mask,
+    const float* x,
+    int rows,
+    int cols,
+    int guard_x,
+    int guard_y,
+    int ref_x,
+    int ref_y,
+    int training_count,
+    float alpha)
+{
+    const int col = blockIdx.x * blockDim.x + threadIdx.x;
+    const int row = blockIdx.y * blockDim.y + threadIdx.y;
+    if (row >= rows || col >= cols) {
+        return;
+    }
+
+    const int index = row * cols + col;
+    threshold[index] = 1e30f;
+    mask[index] = 0;
+
+    if (row < ref_x + guard_x || row >= rows - ref_x - guard_x ||
+        col < ref_y + guard_y || col >= cols - ref_y - guard_y) {
+        return;
+    }
+
+    float sum = 0.0f;
+    for (int dx = -(ref_x + guard_x); dx <= ref_x + guard_x; ++dx) {
+        for (int dy = -(ref_y + guard_y); dy <= ref_y + guard_y; ++dy) {
+            const bool in_guard = abs(dx) <= guard_x && abs(dy) <= guard_y;
+            if (!in_guard) {
+                const int rr = row + dx;
+                const int cc = col + dy;
+                sum += x[rr * cols + cc];
+            }
+        }
+    }
+
+    const float value = (sum / static_cast<float>(training_count)) * alpha;
+    threshold[index] = value;
+    mask[index] = x[index] > value ? 1 : 0;
+}
+
 // 【修改】：返回类型中的 bool -> uint8_t
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<uint8_t>>
 ca_cfar(
@@ -105,42 +150,28 @@ ca_cfar(
         throw std::invalid_argument("Array dimensions are too small for given guard/reference cells.");
     }
 
-    std::vector<float> host_x(rows * cols);
-    x.to_host(host_x);
-    std::vector<float> host_threshold(rows * cols, 1e30f);
-    std::vector<uint8_t> host_mask(rows * cols, 0);
-
     const int training_count =
         2 * ref_x * (2 * ref_y + 2 * guard_y + 1) +
         2 * (2 * guard_x + 1) * ref_y;
     const float alpha = cfar_alpha(pfa, training_count);
 
-    for (int row = ref_x + guard_x; row < rows - ref_x - guard_x; ++row) {
-        for (int col = ref_y + guard_y; col < cols - ref_y - guard_y; ++col) {
-            float sum = 0.0f;
-            for (int dx = -(ref_x + guard_x); dx <= ref_x + guard_x; ++dx) {
-                for (int dy = -(ref_y + guard_y); dy <= ref_y + guard_y; ++dy) {
-                    const bool in_guard =
-                        std::abs(dx) <= guard_x && std::abs(dy) <= guard_y;
-                    if (in_guard) {
-                        continue;
-                    }
-                    const int rr = row + dx;
-                    const int cc = col + dy;
-                    sum += host_x[rr * cols + cc];
-                }
-            }
-
-            const int index = row * cols + col;
-            host_threshold[index] = (sum / training_count) * alpha;
-            host_mask[index] = host_x[index] > host_threshold[index] ? 1 : 0;
-        }
-    }
-
     cusignal::core::DeviceArray<float> threshold(x.shape());
     cusignal::core::DeviceArray<uint8_t> mask(x.shape());
-    threshold.to_device(host_threshold);
-    mask.to_device(host_mask);
+    dim3 block(16, 16);
+    dim3 grid((cols + block.x - 1) / block.x, (rows + block.y - 1) / block.y);
+    ca_cfar_2d_kernel<<<grid, block>>>(
+        threshold.data(),
+        mask.data(),
+        x.data(),
+        rows,
+        cols,
+        guard_x,
+        guard_y,
+        ref_x,
+        ref_y,
+        training_count,
+        alpha);
+    cudaDeviceSynchronize();
     return std::make_tuple(std::move(threshold), std::move(mask));
 }
 

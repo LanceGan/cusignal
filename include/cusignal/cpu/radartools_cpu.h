@@ -1,18 +1,18 @@
 #pragma once
 
-#include <complex>
 #include <cstdint>
 #include <string>
 #include <tuple>
 #include <utility>
 
+#include "cusignal/core/complex.h"
 #include "cusignal/core/host_array.h"
 
 namespace cusignal {
 namespace cpu {
 namespace radartools {
 
-using Complex = std::complex<float>;
+using Complex = cusignal::core::Complex64;
 
 cusignal::core::HostArray<Complex> pulse_compression(
     const cusignal::core::HostArray<Complex>& x,
@@ -65,4 +65,3 @@ cusignal::core::HostArray<float> ambgfun(
 }  // namespace radartools
 }  // namespace cpu
 }  // namespace cusignal
-

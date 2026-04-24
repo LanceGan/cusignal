@@ -1,115 +1,410 @@
-import numpy as np
-import matplotlib.pyplot as plt
+#!/usr/bin/env python3
+"""绘制任务一/任务二的 GPU 或 CPU 结果图。
+
+示例：
+  python3 plot_cpp_result.py task1-gpu
+  python3 plot_cpp_result.py task1-cpu
+  python3 plot_cpp_result.py task2-gpu
+  python3 plot_cpp_result.py task2-cpu
+  python3 plot_cpp_result.py all
+"""
+
+from __future__ import annotations
+
+import argparse
 import os
+from pathlib import Path
+from typing import Iterable, List, Sequence, Tuple
 
-# 确保读取路径正确 (假设在根目录下运行)
-data_dir = "datas/task1"
+import numpy as np
 
-# 1. 读取 C++ 底层导出的阵列数据
-pc_profile = np.load(os.path.join(data_dir, "cpp_pc_profile_db.npy"))
-doppler_matrix = np.load(os.path.join(data_dir, "cpp_doppler_power_matrix.npy"))
-cfar_sig = np.load(os.path.join(data_dir, "cpp_cfar_signal_db.npy"))
-cfar_thresh = np.load(os.path.join(data_dir, "cpp_cfar_thresh_db.npy"))
-target_bin = np.load(os.path.join(data_dir, "cpp_target_doppler_bin.npy"))[0]
-ambg_matrix = np.load(os.path.join(data_dir, "cpp_ambg_matrix.npy"))
+ROOT = Path(__file__).resolve().parent
+DEFAULT_DATA_ROOT = Path("datas")
+DEFAULT_FIG_DIR = Path("figs")
 
-# 雷达物理参数
-fs = 50e6
-c = 3e8
-samples_per_pulse = 5000
-ranges = np.arange(samples_per_pulse) * (c / (2 * fs))
+os.environ.setdefault("MPLCONFIGDIR", str(Path(os.environ.get("TMPDIR", "/tmp")) / "cusignal_matplotlib"))
 
-# 提前对 dB 数据进行归一化平移，以绝对满足 Y 轴只显示 0 以上区域的要求
-# 将数据的背景底噪拉平到 0，凸显能量尖峰
-pc_profile = pc_profile - np.min(pc_profile)
-cfar_sig = cfar_sig - np.min(cfar_sig)
-cfar_thresh = cfar_thresh - np.min(cfar_sig) # 阈值与信号保持同等平移
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
 
-# ==========================================
-# 绘图全局样式控制
-# ==========================================
-plt.rcParams['font.sans-serif'] = ['SimHei', 'DejaVu Sans']
-plt.rcParams['axes.unicode_minus'] = False
-plt.rcParams['axes.linewidth'] = 1.5 # 加粗边框，彰显学术质感
 
-def apply_strict_aesthetics(ax, enforce_y_zero=False):
-    """雷达可视化严格学术标准滤镜"""
-    ax.grid(False)  # 铁律 1: 绝对不允许出现背景网格线
-    
-    # 铁律 2: 上下左右四个边界线必须全部闭合存在
-    for spine in ['top', 'bottom', 'left', 'right']:
+TASK1_GPU = "task1-gpu"
+TASK1_CPU = "task1-cpu"
+TASK2_GPU = "task2-gpu"
+TASK2_CPU = "task2-cpu"
+ALL_MODES = [TASK1_GPU, TASK1_CPU, TASK2_GPU, TASK2_CPU]
+
+
+def display_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def configure_matplotlib() -> None:
+    preferred_fonts = [
+        "Noto Sans CJK SC",
+        "Noto Sans CJK TC",
+        "Noto Sans CJK JP",
+        "Source Han Sans SC",
+        "WenQuanYi Zen Hei",
+        "SimHei",
+        "Microsoft YaHei",
+    ]
+    available_fonts = {font.name for font in font_manager.fontManager.ttflist}
+    selected_font = next((font for font in preferred_fonts if font in available_fonts), None)
+
+    if selected_font is None:
+        for font_path in font_manager.findSystemFonts():
+            font_name = Path(font_path).name.lower()
+            if any(token in font_name for token in ("noto", "sourcehan", "wqy", "simhei", "msyh")):
+                font_manager.fontManager.addfont(font_path)
+                selected_font = font_manager.FontProperties(fname=font_path).get_name()
+                break
+
+    fallback_fonts = ["DejaVu Sans"]
+    if selected_font is not None:
+        plt.rcParams["font.family"] = "sans-serif"
+        plt.rcParams["font.sans-serif"] = [selected_font, *preferred_fonts, *fallback_fonts]
+    else:
+        plt.rcParams["font.sans-serif"] = [*preferred_fonts, *fallback_fonts]
+
+    plt.rcParams["axes.unicode_minus"] = False
+    plt.rcParams["axes.linewidth"] = 1.5
+
+
+configure_matplotlib()
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="根据参数绘制任务一/任务二的 GPU 或 CPU 结果图。",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "mode",
+        nargs="?",
+        choices=ALL_MODES + ["all"],
+        default=TASK1_GPU,
+        help="绘图模式：任务一 GPU、任务一 CPU、任务二 GPU、任务二 CPU，或全部生成。",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        default=DEFAULT_DATA_ROOT,
+        help="结果数据根目录。",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_FIG_DIR,
+        help="图片输出目录。",
+    )
+    parser.add_argument(
+        "--show",
+        action="store_true",
+        help="保存图片后同时弹出显示窗口。",
+    )
+    parser.add_argument(
+        "--task1-fs",
+        type=float,
+        default=50e6,
+        help="任务一采样率。",
+    )
+    parser.add_argument(
+        "--task2-fs",
+        type=float,
+        default=1000.0,
+        help="任务二采样率。",
+    )
+    return parser.parse_args()
+
+
+def apply_strict_aesthetics(ax, enforce_y_zero: bool = False) -> None:
+    ax.grid(False)
+    for spine in ["top", "bottom", "left", "right"]:
         ax.spines[spine].set_visible(True)
-        ax.spines[spine].set_color('black')
-        
-    # 铁律 3: Y轴只允许展示 0 点及以上的正向物理量
+        ax.spines[spine].set_color("black")
     if enforce_y_zero:
         ymin, ymax = ax.get_ylim()
+        if ymax <= 0:
+            ymax = 1.0
         ax.set_ylim(bottom=0, top=ymax * 1.1)
 
-# ==========================================
-# 开始渲染四宫格全景图
-# ==========================================
-fig = plt.figure(figsize=(16, 10))
 
-# [子图 1] 脉冲压缩距离像 (1D)
-ax1 = plt.subplot(2, 2, 1)
-ax1.plot(ranges, pc_profile, color='#1f77b4', linewidth=1.5)
-ax1.set_title("1. C++ 脉冲压缩距离像 (Pulse Compression)", fontsize=14, fontweight='bold')
-ax1.set_xlabel("Range (m)", fontsize=12)
-ax1.set_ylabel("Normalized Amplitude", fontsize=12)
-apply_strict_aesthetics(ax1, enforce_y_zero=True)
+def load_required(path: Path) -> np.ndarray:
+    if not path.exists():
+        raise FileNotFoundError(f"缺少绘图数据文件：{display_path(path)}")
+    return np.load(path, allow_pickle=False)
 
-# [子图 2] 距离-速度二维热力图 (R-D Map)
-ax2 = plt.subplot(2, 2, 2)
-# 对功率取对数以增强视觉对比度
-rd_db = 10 * np.log10(doppler_matrix + 1e-10)
-im = ax2.imshow(rd_db, aspect='auto', cmap='jet', origin='lower',
-                extent=[ranges[0], ranges[-1], 0, 63])
-ax2.set_title("2. C++ Range-Doppler 功率热力图", fontsize=14, fontweight='bold')
-ax2.set_xlabel("Range (m)", fontsize=12)
-ax2.set_ylabel("Doppler Bin (Slow Time)", fontsize=12)
-# 标出最强目标所在的速度通道
-ax2.axhline(target_bin, color='white', linestyle='--', linewidth=1.5, alpha=0.8)
-apply_strict_aesthetics(ax2, enforce_y_zero=False) # 图像天然充满坐标轴
-plt.colorbar(im, ax=ax2, label='Power (dB)')
 
-# [子图 3] 恒虚警检测决断图 (CA-CFAR)
-ax3 = plt.subplot(2, 2, 3)
-ax3.plot(ranges, cfar_sig, color='#1f77b4', label=f'Signal (Bin={target_bin})', linewidth=1.5)
-ax3.plot(ranges, cfar_thresh, color='#d62728', linestyle='--', label='CFAR Threshold', linewidth=1.5)
+def load_first_existing(paths: Sequence[Path]) -> np.ndarray:
+    for path in paths:
+        if path.exists():
+            return np.load(path, allow_pickle=False)
+    candidates = ", ".join(display_path(path) for path in paths)
+    raise FileNotFoundError(f"缺少绘图数据文件，候选路径：{candidates}")
 
-# 标出被 NMS 锁定的那两个真实目标的物理坐标
-target_indices = [2666, 4536] 
-for idx in target_indices:
-    ax3.plot(ranges[idx], cfar_sig[idx], marker='X', color='gold', markersize=10, markeredgecolor='black')
-    ax3.annotate(f'Target: {ranges[idx]:.0f}m', 
-                 xy=(ranges[idx], cfar_sig[idx]), xytext=(10, 15), 
-                 textcoords='offset points', fontsize=11, fontweight='bold',
-                 bbox=dict(boxstyle='round,pad=0.3', fc='yellow', alpha=0.5))
 
-ax3.set_title("3. C++ CA-CFAR 动态滑窗判决 (NMS 凝聚)", fontsize=14, fontweight='bold')
-ax3.set_xlabel("Range (m)", fontsize=12)
-ax3.set_ylabel("Normalized Energy", fontsize=12)
-ax3.legend(loc='upper right', frameon=False)
-apply_strict_aesthetics(ax3, enforce_y_zero=True)
+def normalize_positive(values: np.ndarray) -> np.ndarray:
+    values = np.asarray(values, dtype=np.float64)
+    return values - np.nanmin(values)
 
-# [子图 4] 发射波形模糊函数 (Ambiguity Function)
-ax4 = plt.subplot(2, 2, 4)
-num_delays = ambg_matrix.shape[1]
-# 为了展示刀刃形状，绘制中央区域的等高线图
-tau_axis = np.linspace(-100, 100, num_delays) 
-fd_axis = np.linspace(-0.5, 0.5, ambg_matrix.shape[0])
-T, F = np.meshgrid(tau_axis, fd_axis)
 
-# 提取中央切片以展现清晰的 Chirp 斜脊耦合特性
-contour = ax4.contourf(T, F, ambg_matrix, levels=20, cmap='viridis')
-ax4.set_title("4. C++ LFM Chirp 模糊函数 (Ambiguity Function)", fontsize=14, fontweight='bold')
-ax4.set_xlabel("Delay / $\\tau$ (Samples)", fontsize=12)
-ax4.set_ylabel("Normalized Doppler / $f_d$", fontsize=12)
-apply_strict_aesthetics(ax4, enforce_y_zero=False)
-plt.colorbar(contour, ax=ax4)
+def cluster_targets(signal: np.ndarray, threshold: np.ndarray, max_gap: int = 250) -> List[int]:
+    mask = np.asarray(signal) > np.asarray(threshold)
+    indices = np.flatnonzero(mask)
+    if indices.size == 0:
+        return []
 
-plt.tight_layout()
-plt.savefig(os.path.join("figs", "task1_cpp_results.png"), dpi=300, bbox_inches='tight')
-print(f"✅ 高清无网格、全闭合边界学术验证图已生成: figs/task1_cpp_results.png")
-plt.show()
+    clusters: List[List[int]] = [[int(indices[0])]]
+    for value in indices[1:]:
+        idx = int(value)
+        if idx - clusters[-1][-1] <= max_gap:
+            clusters[-1].append(idx)
+        else:
+            clusters.append([idx])
+
+    peaks = [max(cluster, key=lambda item: signal[item]) for cluster in clusters]
+    if not peaks:
+        return []
+
+    strongest = max(float(signal[idx]) for idx in peaks)
+    # 保留接近主峰的候选，避免阈值附近的小毛刺被标为目标。
+    min_peak = strongest - 20.0
+    return [idx for idx in peaks if float(signal[idx]) >= min_peak]
+
+
+def task1_prefix(mode: str) -> Tuple[str, str]:
+    if mode == TASK1_GPU:
+        return "gpu", "任务一 GPU 结果"
+    if mode == TASK1_CPU:
+        return "cpu", "任务一 CPU 结果"
+    raise ValueError(f"非法任务一模式：{mode}")
+
+
+def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
+    prefix, title_prefix = task1_prefix(mode)
+    data_dir = data_root / "task1"
+
+    pc_profile = load_required(data_dir / f"{prefix}_pc_profile_db.npy")
+    doppler_matrix = load_required(data_dir / f"{prefix}_doppler_power_matrix.npy")
+    cfar_signal = load_required(data_dir / f"{prefix}_cfar_signal_db.npy")
+    cfar_threshold = load_required(data_dir / f"{prefix}_cfar_thresh_db.npy")
+    target_bin = int(load_required(data_dir / f"{prefix}_target_doppler_bin.npy").reshape(-1)[0])
+    ambg_matrix = load_required(data_dir / f"{prefix}_ambg_matrix.npy")
+
+    c = 3e8
+    samples_per_pulse = pc_profile.shape[0]
+    ranges = np.arange(samples_per_pulse) * (c / (2.0 * fs))
+
+    pc_profile_plot = normalize_positive(pc_profile)
+    cfar_shift = np.nanmin(cfar_signal)
+    cfar_signal_plot = np.asarray(cfar_signal, dtype=np.float64) - cfar_shift
+    cfar_threshold_plot = np.asarray(cfar_threshold, dtype=np.float64) - cfar_shift
+    target_indices = cluster_targets(cfar_signal, cfar_threshold)
+
+    fig = plt.figure(figsize=(16, 10))
+    fig.suptitle(title_prefix, fontsize=18, fontweight="bold")
+
+    ax1 = plt.subplot(2, 2, 1)
+    ax1.plot(ranges, pc_profile_plot, color="#1f77b4", linewidth=1.5)
+    ax1.set_title("1. 脉冲压缩距离像", fontsize=14, fontweight="bold")
+    ax1.set_xlabel("距离 / m", fontsize=12)
+    ax1.set_ylabel("归一化幅值", fontsize=12)
+    apply_strict_aesthetics(ax1, enforce_y_zero=True)
+
+    ax2 = plt.subplot(2, 2, 2)
+    rd_db = 10.0 * np.log10(np.asarray(doppler_matrix, dtype=np.float64) + 1e-10)
+    im = ax2.imshow(
+        rd_db,
+        aspect="auto",
+        cmap="jet",
+        origin="lower",
+        extent=[ranges[0], ranges[-1], 0, doppler_matrix.shape[0] - 1],
+    )
+    ax2.axhline(target_bin, color="white", linestyle="--", linewidth=1.5, alpha=0.85)
+    ax2.set_title("2. Range-Doppler 功率热力图", fontsize=14, fontweight="bold")
+    ax2.set_xlabel("距离 / m", fontsize=12)
+    ax2.set_ylabel("多普勒通道", fontsize=12)
+    apply_strict_aesthetics(ax2)
+    plt.colorbar(im, ax=ax2, label="功率 / dB")
+
+    ax3 = plt.subplot(2, 2, 3)
+    ax3.plot(ranges, cfar_signal_plot, color="#1f77b4", label=f"检测信号（通道 {target_bin}）", linewidth=1.5)
+    ax3.plot(ranges, cfar_threshold_plot, color="#d62728", linestyle="--", label="CA-CFAR 门限", linewidth=1.5)
+    for idx in target_indices:
+        if 0 <= idx < len(ranges):
+            ax3.plot(ranges[idx], cfar_signal_plot[idx], marker="X", color="gold", markersize=10, markeredgecolor="black")
+            ax3.annotate(
+                f"{ranges[idx]:.0f} m",
+                xy=(ranges[idx], cfar_signal_plot[idx]),
+                xytext=(10, 15),
+                textcoords="offset points",
+                fontsize=10,
+                fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.3", fc="yellow", alpha=0.5),
+            )
+    ax3.set_title("3. CA-CFAR 检测判决", fontsize=14, fontweight="bold")
+    ax3.set_xlabel("距离 / m", fontsize=12)
+    ax3.set_ylabel("归一化能量", fontsize=12)
+    ax3.legend(loc="upper right", frameon=False)
+    apply_strict_aesthetics(ax3, enforce_y_zero=True)
+
+    ax4 = plt.subplot(2, 2, 4)
+    delay_axis = np.arange(ambg_matrix.shape[0])
+    doppler_axis = np.arange(ambg_matrix.shape[1])
+    contour = ax4.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
+    ax4.set_title("4. LFM Chirp 模糊函数", fontsize=14, fontweight="bold")
+    ax4.set_xlabel("多普勒频率索引", fontsize=12)
+    ax4.set_ylabel("时延索引", fontsize=12)
+    apply_strict_aesthetics(ax4)
+    plt.colorbar(contour, ax=ax4)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"{mode.replace('-', '_')}_results.png"
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+    return output_path
+
+
+def task2_prefixes(mode: str) -> Tuple[List[str], str]:
+    if mode == TASK2_GPU:
+        return ["gpu"], "任务二 GPU 结果"
+    if mode == TASK2_CPU:
+        return ["cpu"], "任务二 CPU 结果"
+    raise ValueError(f"非法任务二模式：{mode}")
+
+
+def load_task2_array(data_dir: Path, prefixes: Sequence[str], name: str) -> np.ndarray:
+    return load_first_existing([data_dir / f"{prefix}_{name}.npy" for prefix in prefixes])
+
+
+def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
+    prefixes, title_prefix = task2_prefixes(mode)
+    data_dir = data_root / "task2"
+
+    target_signal = load_task2_array(data_dir, prefixes, "target_signal")
+    rx_signal = load_task2_array(data_dir, prefixes, "rx_signal")
+    filtered_signal = load_task2_array(data_dir, prefixes, "filtered_signal")
+    smoothed_signal = load_task2_array(data_dir, prefixes, "smoothed_signal")
+    demod_signal = load_task2_array(data_dir, prefixes, "demod_signal")
+    corr_signal = load_task2_array(data_dir, prefixes, "corr_signal")
+    estimated_freq = load_task2_array(data_dir, prefixes, "estimated_freq")
+    peak_indices = load_task2_array(data_dir, prefixes, "peak_indices").astype(int).reshape(-1)
+    sxx_freqs = load_task2_array(data_dir, prefixes, "sxx_freqs").reshape(-1)
+    sxx_times = load_task2_array(data_dir, prefixes, "sxx_times").reshape(-1)
+    sxx_matrix = load_task2_array(data_dir, prefixes, "sxx_matrix")
+    cwt_abs_matrix = load_task2_array(data_dir, prefixes, "cwt_abs_matrix")
+
+    n = len(target_signal)
+    time_axis = np.arange(n) / fs
+    corr_time = np.arange(len(corr_signal)) / fs
+    demod_time = np.arange(len(demod_signal)) / fs
+
+    fig = plt.figure(figsize=(18, 12))
+    fig.suptitle(title_prefix, fontsize=18, fontweight="bold")
+
+    ax1 = plt.subplot(3, 2, 1)
+    ax1.plot(time_axis, target_signal, label="目标信号", linewidth=1.4)
+    ax1.plot(time_axis, rx_signal, label="接收信号", linewidth=1.0, alpha=0.8)
+    ax1.set_title("1. 信号模拟结果", fontsize=13, fontweight="bold")
+    ax1.set_xlabel("时间 / s")
+    ax1.set_ylabel("幅值")
+    ax1.legend(frameon=False)
+    apply_strict_aesthetics(ax1)
+
+    ax2 = plt.subplot(3, 2, 2)
+    ax2.plot(time_axis, filtered_signal, label="滤波后信号", linewidth=1.2)
+    ax2.plot(time_axis, smoothed_signal, label="B 样条平滑后信号", linewidth=1.2)
+    ax2.set_title("2. 滤波与平滑", fontsize=13, fontweight="bold")
+    ax2.set_xlabel("时间 / s")
+    ax2.set_ylabel("幅值")
+    ax2.legend(frameon=False)
+    apply_strict_aesthetics(ax2)
+
+    ax3 = plt.subplot(3, 2, 3)
+    ax3.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
+    for idx in peak_indices[:8]:
+        if 0 <= idx < len(corr_time):
+            ax3.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
+    ax3.set_title("3. 互相关峰值定位", fontsize=13, fontweight="bold")
+    ax3.set_xlabel("时间 / s")
+    ax3.set_ylabel("相关幅值")
+    ax3.legend(frameon=False)
+    apply_strict_aesthetics(ax3)
+
+    ax4 = plt.subplot(3, 2, 4)
+    if sxx_times.size > 0 and sxx_freqs.size > 0:
+        extent = [sxx_times[0], sxx_times[-1], sxx_freqs[0], sxx_freqs[-1]]
+    else:
+        extent = None
+    im = ax4.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=extent)
+    ax4.set_title("4. Spectrogram 时频谱", fontsize=13, fontweight="bold")
+    ax4.set_xlabel("时间 / s")
+    ax4.set_ylabel("频率 / Hz")
+    apply_strict_aesthetics(ax4)
+    plt.colorbar(im, ax=ax4, label="功率谱密度")
+
+    ax5 = plt.subplot(3, 2, 5)
+    cwt_extent = [0.0, time_axis[-1] if len(time_axis) else 0.0, 1, cwt_abs_matrix.shape[0]]
+    im2 = ax5.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
+    ax5.set_title("5. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
+    ax5.set_xlabel("时间 / s")
+    ax5.set_ylabel("尺度索引")
+    apply_strict_aesthetics(ax5)
+    plt.colorbar(im2, ax=ax5, label="响应幅值")
+
+    ax6 = plt.subplot(3, 2, 6)
+    ax6.plot(demod_time, demod_signal, label="FM 解调频率", linewidth=1.1, alpha=0.8)
+    if estimated_freq.size > 0:
+        est_end = demod_time[-1] if demod_time.size > 0 else 0.0
+        est_x = np.linspace(0.0, est_end, estimated_freq.size)
+        ax6.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
+    ax6.set_title("6. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
+    ax6.set_xlabel("时间 / s")
+    ax6.set_ylabel("频率 / Hz")
+    ax6.legend(frameon=False)
+    apply_strict_aesthetics(ax6)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"{mode.replace('-', '_')}_results.png"
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+    return output_path
+
+
+def expand_modes(mode: str) -> Iterable[str]:
+    return ALL_MODES if mode == "all" else [mode]
+
+
+def main() -> int:
+    args = parse_args()
+    data_root = args.data_root if args.data_root.is_absolute() else ROOT / args.data_root
+    output_dir = args.output_dir if args.output_dir.is_absolute() else ROOT / args.output_dir
+
+    outputs: List[Path] = []
+    for mode in expand_modes(args.mode):
+        if mode.startswith("task1"):
+            outputs.append(plot_task1(mode, data_root, output_dir, args.task1_fs, args.show))
+        elif mode.startswith("task2"):
+            outputs.append(plot_task2(mode, data_root, output_dir, args.task2_fs, args.show))
+        else:
+            raise ValueError(f"未知绘图模式：{mode}")
+
+    for path in outputs:
+        print(f"✅ 已生成图像: {display_path(path)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <complex>
 #include <cstddef>
 #include <numeric>
 #include <stdexcept>
@@ -12,7 +11,7 @@
 namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
-using Complex = std::complex<float>;
+using Complex = cusignal::core::Complex64;
 
 template <typename T>
 cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
@@ -31,20 +30,63 @@ cusignal::core::HostArray<T> to_host_array_2d(
     return out;
 }
 
-int normalize_signal_axis(const std::vector<size_t>& shape, int axis, const char* context) {
-    if (shape.size() == 1) {
-        if (axis == -1 || axis == 0) {
-            return 0;
-        }
-    } else if (shape.size() == 2) {
-        if (axis == -1) {
-            return 1;
-        }
-        if (axis == 0 || axis == 1) {
-            return axis;
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_nd(
+    const std::vector<T>& values,
+    const std::vector<size_t>& shape) {
+    cusignal::core::HostArray<T> out(shape);
+    out.from_host(values);
+    return out;
+}
+
+std::vector<size_t> compute_strides(const std::vector<size_t>& shape) {
+    std::vector<size_t> strides(shape.size(), 1);
+    size_t stride = 1;
+    for (size_t i = shape.size(); i-- > 0;) {
+        strides[i] = stride;
+        stride *= shape[i];
+    }
+    return strides;
+}
+
+std::vector<size_t> shape_without_axis(const std::vector<size_t>& shape, int axis) {
+    std::vector<size_t> out;
+    out.reserve(shape.size() > 0 ? shape.size() - 1 : 0);
+    for (size_t i = 0; i < shape.size(); ++i) {
+        if (static_cast<int>(i) != axis) {
+            out.push_back(shape[i]);
         }
     }
-    throw std::invalid_argument(std::string(context) + " currently supports only 1D/2D input with axis in {0, 1, -1}");
+    return out;
+}
+
+size_t product(const std::vector<size_t>& shape) {
+    return std::accumulate(shape.begin(), shape.end(), size_t{1}, std::multiplies<size_t>());
+}
+
+std::vector<size_t> unravel_index(size_t flat_index, const std::vector<size_t>& shape) {
+    std::vector<size_t> coords(shape.size(), 0);
+    for (size_t i = shape.size(); i-- > 0;) {
+        if (shape[i] == 0) {
+            coords[i] = 0;
+            continue;
+        }
+        coords[i] = flat_index % shape[i];
+        flat_index /= shape[i];
+    }
+    return coords;
+}
+
+int normalize_signal_axis(const std::vector<size_t>& shape, int axis, const char* context) {
+    if (shape.empty()) {
+        throw std::invalid_argument(std::string(context) + " requires input rank >= 1");
+    }
+    const int rank = static_cast<int>(shape.size());
+    const int normalized = (axis < 0) ? (axis + rank) : axis;
+    if (normalized < 0 || normalized >= rank) {
+        throw std::invalid_argument(std::string(context) + " axis out of range");
+    }
+    return normalized;
 }
 
 template <typename T>
@@ -53,24 +95,325 @@ cusignal::core::HostArray<T> extract_signal(
     int axis,
     size_t batch_index) {
     const auto& shape = x.shape();
-    if (shape.size() == 1) {
-        std::vector<T> values;
-        x.to_host(values);
-        return to_host_array_1d(values);
-    }
-    const size_t rows = shape[0];
-    const size_t cols = shape[1];
-    std::vector<T> values(axis == 1 ? cols : rows);
-    if (axis == 1) {
-        for (size_t c = 0; c < cols; ++c) {
-            values[c] = x[batch_index * cols + c];
+    const size_t axis_len = shape[static_cast<size_t>(axis)];
+    std::vector<T> values(axis_len);
+    const auto batch_shape = shape_without_axis(shape, axis);
+    const auto batch_coords = unravel_index(batch_index, batch_shape);
+    const auto strides = compute_strides(shape);
+    for (size_t i = 0; i < axis_len; ++i) {
+        size_t linear_index = 0;
+        size_t batch_dim = 0;
+        for (size_t dim = 0; dim < shape.size(); ++dim) {
+            const size_t coord =
+                (static_cast<int>(dim) == axis) ? i : batch_coords[batch_dim++];
+            linear_index += coord * strides[dim];
         }
-    } else {
-        for (size_t r = 0; r < rows; ++r) {
-            values[r] = x[r * cols + batch_index];
-        }
+        values[i] = x[linear_index];
     }
     return to_host_array_1d(values);
+}
+
+template <typename T>
+void assign_signal(
+    std::vector<T>& out,
+    const std::vector<size_t>& shape,
+    int axis,
+    size_t batch_index,
+    const std::vector<T>& values) {
+    const size_t axis_len = shape[static_cast<size_t>(axis)];
+    if (values.size() > axis_len) {
+        throw std::invalid_argument("assign_signal values exceed axis length");
+    }
+    const auto batch_shape = shape_without_axis(shape, axis);
+    const auto batch_coords = unravel_index(batch_index, batch_shape);
+    const auto strides = compute_strides(shape);
+    for (size_t i = 0; i < values.size(); ++i) {
+        size_t linear_index = 0;
+        size_t batch_dim = 0;
+        for (size_t dim = 0; dim < shape.size(); ++dim) {
+            const size_t coord =
+                (static_cast<int>(dim) == axis) ? i : batch_coords[batch_dim++];
+            linear_index += coord * strides[dim];
+        }
+        out[linear_index] = values[i];
+    }
+}
+
+std::vector<size_t> replace_axis_length(const std::vector<size_t>& shape, int axis, size_t axis_len) {
+    auto out = shape;
+    out[static_cast<size_t>(axis)] = axis_len;
+    return out;
+}
+
+std::vector<size_t> scipy_sos_state_shape(
+    const std::vector<size_t>& x_shape,
+    int axis,
+    size_t n_sections) {
+    std::vector<size_t> out;
+    out.reserve(x_shape.size() + 1);
+    out.push_back(n_sections);
+    for (size_t dim = 0; dim < x_shape.size(); ++dim) {
+        out.push_back(static_cast<int>(dim) == axis ? static_cast<size_t>(2) : x_shape[dim]);
+    }
+    return out;
+}
+
+std::vector<float> extract_sos_state_slice(
+    const std::vector<float>& state_values,
+    const std::vector<size_t>& x_shape,
+    int axis,
+    size_t batch_index,
+    size_t n_sections,
+    bool scipy_layout) {
+    std::vector<float> local(n_sections * 2, 0.0f);
+    if (!scipy_layout) {
+        const size_t offset = batch_index * n_sections * 2;
+        std::copy(
+            state_values.begin() + static_cast<std::ptrdiff_t>(offset),
+            state_values.begin() + static_cast<std::ptrdiff_t>(offset + n_sections * 2),
+            local.begin());
+        return local;
+    }
+
+    const auto batch_shape = shape_without_axis(x_shape, axis);
+    const auto batch_coords = unravel_index(batch_index, batch_shape);
+    const auto state_shape = scipy_sos_state_shape(x_shape, axis, n_sections);
+    const auto state_strides = compute_strides(state_shape);
+    for (size_t section = 0; section < n_sections; ++section) {
+        for (size_t state = 0; state < 2; ++state) {
+            size_t linear_index = section * state_strides[0];
+            size_t batch_dim = 0;
+            for (size_t dim = 0; dim < x_shape.size(); ++dim) {
+                const size_t coord =
+                    (static_cast<int>(dim) == axis) ? state : batch_coords[batch_dim++];
+                linear_index += coord * state_strides[dim + 1];
+            }
+            local[section * 2 + state] = state_values[linear_index];
+        }
+    }
+    return local;
+}
+
+void assign_sos_state_slice(
+    std::vector<float>& state_values,
+    const std::vector<size_t>& x_shape,
+    int axis,
+    size_t batch_index,
+    size_t n_sections,
+    bool scipy_layout,
+    const std::vector<float>& local) {
+    if (local.size() != n_sections * 2) {
+        throw std::invalid_argument("sosfilt local state size mismatch");
+    }
+    if (!scipy_layout) {
+        const size_t offset = batch_index * n_sections * 2;
+        std::copy(
+            local.begin(),
+            local.end(),
+            state_values.begin() + static_cast<std::ptrdiff_t>(offset));
+        return;
+    }
+
+    const auto batch_shape = shape_without_axis(x_shape, axis);
+    const auto batch_coords = unravel_index(batch_index, batch_shape);
+    const auto state_shape = scipy_sos_state_shape(x_shape, axis, n_sections);
+    const auto state_strides = compute_strides(state_shape);
+    for (size_t section = 0; section < n_sections; ++section) {
+        for (size_t state = 0; state < 2; ++state) {
+            size_t linear_index = section * state_strides[0];
+            size_t batch_dim = 0;
+            for (size_t dim = 0; dim < x_shape.size(); ++dim) {
+                const size_t coord =
+                    (static_cast<int>(dim) == axis) ? state : batch_coords[batch_dim++];
+                linear_index += coord * state_strides[dim + 1];
+            }
+            state_values[linear_index] = local[section * 2 + state];
+        }
+    }
+}
+
+long positive_mod(long value, long modulus) {
+    long out = value % modulus;
+    if (out < 0) {
+        out += modulus;
+    }
+    return out;
+}
+
+long mirror_index(long index, long size, bool include_edge) {
+    if (size <= 1) {
+        return 0;
+    }
+    if (include_edge) {
+        const long period = 2 * size;
+        const long wrapped = positive_mod(index, period);
+        return (wrapped < size) ? wrapped : (period - 1 - wrapped);
+    }
+    const long period = 2 * size - 2;
+    const long wrapped = positive_mod(index, period);
+    return (wrapped < size) ? wrapped : (period - wrapped);
+}
+
+float vector_median(std::vector<float> values) {
+    if (values.empty()) {
+        return 0.0f;
+    }
+    const size_t mid = values.size() / 2;
+    std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(mid), values.end());
+    const float upper = values[mid];
+    if (values.size() % 2 == 1) {
+        return upper;
+    }
+    std::nth_element(
+        values.begin(),
+        values.begin() + static_cast<std::ptrdiff_t>(mid - 1),
+        values.begin() + static_cast<std::ptrdiff_t>(mid));
+    return 0.5f * (values[mid - 1] + upper);
+}
+
+float pad_statistic(const cusignal::core::HostArray<float>& x, const std::string& mode) {
+    if (mode == "mean") {
+        float accum = 0.0f;
+        for (size_t i = 0; i < x.size(); ++i) {
+            accum += x[i];
+        }
+        return accum / static_cast<float>(x.size());
+    }
+    if (mode == "median") {
+        std::vector<float> values(x.size(), 0.0f);
+        for (size_t i = 0; i < x.size(); ++i) {
+            values[i] = x[i];
+        }
+        return vector_median(std::move(values));
+    }
+    if (mode == "maximum") {
+        float value = x[0];
+        for (size_t i = 1; i < x.size(); ++i) {
+            value = std::max(value, x[i]);
+        }
+        return value;
+    }
+    if (mode == "minimum") {
+        float value = x[0];
+        for (size_t i = 1; i < x.size(); ++i) {
+            value = std::min(value, x[i]);
+        }
+        return value;
+    }
+    return 0.0f;
+}
+
+bool is_supported_upfirdn_mode(const std::string& mode) {
+    return mode == "constant" || mode == "edge" || mode == "nearest" ||
+           mode == "wrap" || mode == "reflect" || mode == "symmetric" ||
+           mode == "smooth" || mode == "line" || mode == "mean" ||
+           mode == "median" || mode == "maximum" || mode == "minimum";
+}
+
+float extended_sample(
+    const cusignal::core::HostArray<float>& x,
+    long index,
+    const std::string& mode,
+    float cval,
+    float stat_pad) {
+    const long size = static_cast<long>(x.size());
+    if (index >= 0 && index < size) {
+        return x[static_cast<size_t>(index)];
+    }
+    if (size <= 0) {
+        return cval;
+    }
+    if (mode == "constant") {
+        return cval;
+    }
+    if (mode == "mean" || mode == "median" || mode == "maximum" || mode == "minimum") {
+        return stat_pad;
+    }
+    if (mode == "edge" || mode == "nearest") {
+        return x[index < 0 ? 0 : static_cast<size_t>(size - 1)];
+    }
+    if (mode == "wrap") {
+        return x[static_cast<size_t>(positive_mod(index, size))];
+    }
+    if (mode == "symmetric") {
+        return x[static_cast<size_t>(mirror_index(index, size, true))];
+    }
+    if (mode == "reflect") {
+        return x[static_cast<size_t>(mirror_index(index, size, false))];
+    }
+    if (mode == "smooth") {
+        if (size == 1) {
+            return x[0];
+        }
+        if (index < 0) {
+            const float slope = x[1] - x[0];
+            return x[0] + static_cast<float>(index) * slope;
+        }
+        const float slope = x[static_cast<size_t>(size - 1)] - x[static_cast<size_t>(size - 2)];
+        return x[static_cast<size_t>(size - 1)] + static_cast<float>(index - (size - 1)) * slope;
+    }
+    if (mode == "line") {
+        if (size == 1) {
+            return x[0];
+        }
+        const float slope = (x[static_cast<size_t>(size - 1)] - x[0]) / static_cast<float>(size - 1);
+        if (index < 0) {
+            return x[0] + static_cast<float>(index) * slope;
+        }
+        return x[static_cast<size_t>(size - 1)] + static_cast<float>(index - (size - 1)) * slope;
+    }
+    throw std::invalid_argument(
+        "upfirdn mode must be one of constant/edge/nearest/wrap/reflect/symmetric/smooth/line/mean/median/maximum/minimum");
+}
+
+std::vector<float> detrend_segment(
+    const cusignal::core::HostArray<float>& data,
+    size_t start,
+    size_t end,
+    const std::string& type) {
+    if (end <= start) {
+        return {};
+    }
+    const size_t len = end - start;
+    std::vector<float> out(len, 0.0f);
+    if (len == 1) {
+        return out;
+    }
+    if (type == "constant" || type == "c") {
+        float mean = 0.0f;
+        for (size_t i = start; i < end; ++i) {
+            mean += data[i];
+        }
+        mean /= static_cast<float>(len);
+        for (size_t i = 0; i < len; ++i) {
+            out[i] = data[start + i] - mean;
+        }
+        return out;
+    }
+    const double N = static_cast<double>(len);
+    double sum_x = 0.0;
+    double sum_y = 0.0;
+    double sum_xx = 0.0;
+    double sum_xy = 0.0;
+    for (size_t i = 0; i < len; ++i) {
+        const double x = static_cast<double>(i) / N;
+        const double y = static_cast<double>(data[start + i]);
+        sum_x += x;
+        sum_y += y;
+        sum_xx += x * x;
+        sum_xy += x * y;
+    }
+    const double denom = N * sum_xx - sum_x * sum_x;
+    if (std::fabs(denom) < 1e-18) {
+        return out;
+    }
+    const double m = (N * sum_xy - sum_x * sum_y) / denom;
+    const double c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
+    for (size_t i = 0; i < len; ++i) {
+        const double x = static_cast<double>(i) / N;
+        out[i] = static_cast<float>(static_cast<double>(data[start + i]) - (m * x + c));
+    }
+    return out;
 }
 
 float kaiser_window_value(int index, int length, float beta, bool sym = false) {
@@ -355,12 +698,16 @@ std::vector<float> upfirdn_1d_values(
     if (up <= 0 || down <= 0) {
         throw std::invalid_argument("upfirdn requires up > 0 and down > 0");
     }
-    if (mode != "constant") {
-        throw std::invalid_argument("upfirdn currently supports mode='constant'");
+    if (!is_supported_upfirdn_mode(mode)) {
+        throw std::invalid_argument(
+            "upfirdn mode must be one of constant/edge/nearest/wrap/reflect/symmetric/smooth/line/mean/median/maximum/minimum");
     }
     if (x.size() == 0) {
         return {};
     }
+    const bool stat_mode =
+        (mode == "mean" || mode == "median" || mode == "maximum" || mode == "minimum");
+    const float stat_pad = stat_mode ? pad_statistic(x, mode) : 0.0f;
     const size_t full_len = (x.size() - 1) * static_cast<size_t>(up) + h.size();
     const size_t out_len = (full_len - 1) / static_cast<size_t>(down) + 1;
     std::vector<float> out(out_len, 0.0f);
@@ -373,10 +720,7 @@ std::vector<float> upfirdn_1d_values(
                 continue;
             }
             const long source_index = source_upsampled / up;
-            const float sample =
-                (source_index >= 0 && source_index < static_cast<long>(x.size()))
-                    ? x[static_cast<size_t>(source_index)]
-                    : cval;
+            const float sample = extended_sample(x, source_index, mode, cval, stat_pad);
             acc += h[tap] * sample;
         }
         out[out_idx] = acc;
@@ -402,6 +746,129 @@ std::vector<float> design_resample_poly_filter(
             static_cast<float>(up) * cutoff * sinc * window_value(window, i, numtaps, true);
     }
     return taps;
+}
+
+std::vector<float> sosfilt_1d_values(
+    const cusignal::core::HostArray<float>& sos,
+    const cusignal::core::HostArray<float>& x,
+    const std::vector<float>* zi_values,
+    std::vector<float>* zf_values) {
+    const auto& sos_shape = sos.shape();
+    if (sos_shape.size() != 2 || sos_shape[1] != 6) {
+        throw std::invalid_argument("sosfilt requires sos shape [n_sections, 6]");
+    }
+    const size_t n_sections = sos_shape[0];
+    if (zi_values != nullptr && zi_values->size() != n_sections * 2) {
+        throw std::invalid_argument("sosfilt zi must have shape [n_sections, 2]");
+    }
+
+    std::vector<float> z_state(n_sections * 2, 0.0f);
+    if (zi_values != nullptr) {
+        z_state = *zi_values;
+    }
+
+    std::vector<float> out(x.size(), 0.0f);
+    for (size_t i = 0; i < x.size(); ++i) {
+        float section_input = x[i];
+        for (size_t section = 0; section < n_sections; ++section) {
+            const float b0 = sos[section * 6 + 0];
+            const float b1 = sos[section * 6 + 1];
+            const float b2 = sos[section * 6 + 2];
+            const float a0 = sos[section * 6 + 3];
+            const float a1 = sos[section * 6 + 4];
+            const float a2 = sos[section * 6 + 5];
+            if (std::fabs(a0) < 1e-12f) {
+                throw std::invalid_argument("sosfilt requires a0 != 0 for every section");
+            }
+
+            const float b0n = b0 / a0;
+            const float b1n = b1 / a0;
+            const float b2n = b2 / a0;
+            const float a1n = a1 / a0;
+            const float a2n = a2 / a0;
+
+            float& z1 = z_state[section * 2 + 0];
+            float& z2 = z_state[section * 2 + 1];
+
+            const float section_output = b0n * section_input + z1;
+            z1 = b1n * section_input - a1n * section_output + z2;
+            z2 = b2n * section_input - a2n * section_output;
+            section_input = section_output;
+        }
+        out[i] = section_input;
+    }
+
+    if (zf_values != nullptr) {
+        *zf_values = z_state;
+    }
+    return out;
+}
+
+std::vector<Complex> channelize_poly_values(
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& h,
+    int n_chans,
+    size_t& out_frames) {
+    if (x.shape().size() != 1) {
+        throw std::invalid_argument("channelize_poly currently requires 1D input");
+    }
+    if (h.shape().size() != 1) {
+        throw std::invalid_argument("channelize_poly currently requires 1D prototype filter");
+    }
+    if (n_chans <= 0) {
+        throw std::invalid_argument("channelize_poly requires n_chans > 0");
+    }
+    if (x.size() == 0 || h.size() == 0) {
+        throw std::invalid_argument("channelize_poly requires non-empty x and h");
+    }
+    if (h.size() % static_cast<size_t>(n_chans) != 0) {
+        throw std::invalid_argument("channelize_poly requires filter length to be divisible by n_chans");
+    }
+    const size_t taps_per_channel = h.size() / static_cast<size_t>(n_chans);
+    if (taps_per_channel > 32) {
+        throw std::invalid_argument("channelize_poly requires at most 32 taps per channel");
+    }
+
+    std::vector<std::vector<float>> phase_outputs(static_cast<size_t>(n_chans));
+    out_frames = 0;
+
+    for (int phase = 0; phase < n_chans; ++phase) {
+        std::vector<float> phase_input;
+        for (size_t index = static_cast<size_t>(phase); index < x.size(); index += static_cast<size_t>(n_chans)) {
+            phase_input.push_back(x[index]);
+        }
+        std::vector<float> phase_taps;
+        for (size_t index = static_cast<size_t>(phase); index < h.size(); index += static_cast<size_t>(n_chans)) {
+            phase_taps.push_back(h[index]);
+        }
+        if (phase_taps.empty()) {
+            phase_taps.push_back(0.0f);
+        }
+
+        auto phase_input_arr = to_host_array_1d(phase_input);
+        auto phase_taps_arr = to_host_array_1d(phase_taps);
+        auto filtered = cusignal::cpu::filtering::firfilter(
+            phase_taps_arr, phase_input_arr, -1);
+        filtered.to_host(phase_outputs[static_cast<size_t>(phase)]);
+        out_frames = std::max(out_frames, phase_outputs[static_cast<size_t>(phase)].size());
+    }
+
+    std::vector<Complex> out(static_cast<size_t>(n_chans) * out_frames, Complex(0.0f, 0.0f));
+    for (size_t frame = 0; frame < out_frames; ++frame) {
+        std::vector<Complex> phase_values(static_cast<size_t>(n_chans), Complex(0.0f, 0.0f));
+        for (int phase = 0; phase < n_chans; ++phase) {
+            const auto& values = phase_outputs[static_cast<size_t>(phase)];
+            if (frame < values.size()) {
+                phase_values[static_cast<size_t>(phase)] = Complex(values[frame], 0.0f);
+            }
+        }
+        auto channels = dft_complex(phase_values, n_chans, false);
+        for (int channel = 0; channel < n_chans; ++channel) {
+            out[static_cast<size_t>(channel) * out_frames + frame] = channels[static_cast<size_t>(channel)];
+        }
+    }
+
+    return out;
 }
 
 cusignal::core::HostArray<float> pack_axis_result(
@@ -431,25 +898,17 @@ cusignal::core::HostArray<float> firfilter(
     int axis) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "firfilter");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
         std::vector<float> values(x.size(), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(x, resolved_axis, batch_index);
             auto filtered = firfilter(b, signal, -1);
             std::vector<float> local;
             filtered.to_host(local);
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * cols));
-            } else {
-                for (size_t r = 0; r < rows; ++r) {
-                    values[r * cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, shape, resolved_axis, batch_index, local);
         }
-        return to_host_array_2d(values, rows, cols);
+        return to_host_array_nd(values, shape);
     }
     if (b.size() == 0) {
         throw std::invalid_argument("firfilter requires non-empty coefficients");
@@ -463,25 +922,17 @@ cusignal::core::HostArray<float> firfilter2(
     int axis) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "firfilter2");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
         std::vector<float> values(x.size(), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(x, resolved_axis, batch_index);
             auto filtered = firfilter2(b, signal, -1);
             std::vector<float> local;
             filtered.to_host(local);
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * cols));
-            } else {
-                for (size_t r = 0; r < rows; ++r) {
-                    values[r * cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, shape, resolved_axis, batch_index, local);
         }
-        return to_host_array_2d(values, rows, cols);
+        return to_host_array_nd(values, shape);
     }
     auto forward = firfilter(b, x, -1);
     std::vector<float> forward_values;
@@ -501,28 +952,31 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> fi
     int axis) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "firfilter");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const auto batch_shape = shape_without_axis(shape, resolved_axis);
+        const size_t batch = product(batch_shape);
         const size_t state_len = b.size() > 0 ? b.size() - 1 : 0;
         const auto& zi_shape = zi.shape();
         const bool zi_broadcast = zi_shape.size() == 1;
-        const bool zi_batched = zi_shape.size() == 2 && zi_shape[0] == batch && zi_shape[1] == state_len;
+        auto expected_zi_shape = batch_shape;
+        expected_zi_shape.push_back(state_len);
+        const bool zi_batched = zi_shape == expected_zi_shape;
         if (!zi_broadcast && !zi_batched) {
-            throw std::invalid_argument("firfilter 2D zi must be shape [len(b)-1] or [batch, len(b)-1]");
+            throw std::invalid_argument("firfilter zi must be shape [len(b)-1] or batch_shape+[len(b)-1]");
         }
-        std::vector<float> out_values(x.size(), 0.0f);
+        std::vector<float> out_values(product(shape), 0.0f);
         std::vector<float> zf_values(batch * state_len, 0.0f);
+        std::vector<float> zi_host;
+        zi.to_host(zi_host);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(x, resolved_axis, batch_index);
             cusignal::core::HostArray<float> local_zi(std::vector<size_t>{state_len});
             std::vector<float> local_zi_values(state_len, 0.0f);
             if (zi_broadcast) {
-                zi.to_host(local_zi_values);
+                local_zi_values = zi_host;
             } else {
                 for (size_t s = 0; s < state_len; ++s) {
-                    local_zi_values[s] = zi[batch_index * state_len + s];
+                    local_zi_values[s] = zi_host[batch_index * state_len + s];
                 }
             }
             local_zi.from_host(local_zi_values);
@@ -531,18 +985,14 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> fi
             std::vector<float> local_zf;
             filtered.to_host(local_out);
             zf.to_host(local_zf);
-            if (resolved_axis == 1) {
-                std::copy(local_out.begin(), local_out.end(), out_values.begin() + static_cast<std::ptrdiff_t>(batch_index * cols));
-            } else {
-                for (size_t r = 0; r < rows; ++r) {
-                    out_values[r * cols + batch_index] = local_out[r];
-                }
-            }
+            assign_signal(out_values, shape, resolved_axis, batch_index, local_out);
             std::copy(local_zf.begin(), local_zf.end(), zf_values.begin() + static_cast<std::ptrdiff_t>(batch_index * state_len));
         }
+        auto zf_shape = batch_shape;
+        zf_shape.push_back(state_len);
         return std::make_pair(
-            to_host_array_2d(out_values, rows, cols),
-            to_host_array_2d(zf_values, batch, state_len));
+            to_host_array_nd(out_values, shape),
+            to_host_array_nd(zf_values, zf_shape));
     }
     if (b.size() == 0) {
         throw std::invalid_argument("firfilter requires non-empty coefficients");
@@ -592,34 +1042,25 @@ cusignal::core::HostArray<float> lfilter_zi(
     return to_host_array_1d(solve_linear_system(matrix, rhs));
 }
 
-cusignal::core::HostArray<std::complex<float>> hilbert(
+cusignal::core::HostArray<Complex> hilbert(
     const cusignal::core::HostArray<float>& x,
     int N,
     int axis) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "hilbert");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
-        const size_t out_len = (N > 0) ? static_cast<size_t>(N) : ((resolved_axis == 1) ? cols : rows);
-        const size_t out_rows = (resolved_axis == 0) ? out_len : rows;
-        const size_t out_cols = (resolved_axis == 1) ? out_len : cols;
-        std::vector<Complex> values(out_rows * out_cols, Complex(0.0f, 0.0f));
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
+        const size_t out_len = (N > 0) ? static_cast<size_t>(N) : shape[static_cast<size_t>(resolved_axis)];
+        const auto out_shape = replace_axis_length(shape, resolved_axis, out_len);
+        std::vector<Complex> values(product(out_shape), Complex(0.0f, 0.0f));
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(x, resolved_axis, batch_index);
             auto analytic = hilbert(signal, N, -1);
             std::vector<Complex> local;
             analytic.to_host(local);
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * out_cols));
-            } else {
-                for (size_t r = 0; r < out_rows; ++r) {
-                    values[r * out_cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, out_shape, resolved_axis, batch_index, local);
         }
-        return to_host_array_2d(values, out_rows, out_cols);
+        return to_host_array_nd(values, out_shape);
     }
     if (x.size() == 0 && N == -1) {
         return to_host_array_1d(std::vector<Complex>{});
@@ -656,7 +1097,7 @@ cusignal::core::HostArray<std::complex<float>> hilbert(
     return to_host_array_1d(analytic);
 }
 
-cusignal::core::HostArray<std::complex<float>> hilbert2(
+cusignal::core::HostArray<Complex> hilbert2(
     const cusignal::core::HostArray<float>& x,
     int N0,
     int N1) {
@@ -717,7 +1158,7 @@ cusignal::core::HostArray<std::complex<float>> hilbert2(
     return to_host_array_2d(analytic, rows, cols);
 }
 
-cusignal::core::HostArray<std::complex<float>> freq_shift(
+cusignal::core::HostArray<Complex> freq_shift(
     const cusignal::core::HostArray<float>& x,
     float freq,
     float fs) {
@@ -732,7 +1173,7 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
         for (size_t r = 0; r < rows; ++r) {
             for (size_t c = 0; c < cols; ++c) {
                 const float angle = -2.0f * kPi * freq * static_cast<float>(c) / fs;
-                out[r * cols + c] = x[r * cols + c] * std::polar(1.0f, angle);
+                out[r * cols + c] = x[r * cols + c] * cusignal::core::polar(1.0f, angle);
             }
         }
         return to_host_array_2d(out, rows, cols);
@@ -740,13 +1181,13 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
     std::vector<Complex> out(x.size(), Complex(0.0f, 0.0f));
     for (size_t i = 0; i < x.size(); ++i) {
         const float angle = -2.0f * kPi * freq * static_cast<float>(i) / fs;
-        out[i] = x[i] * std::polar(1.0f, angle);
+        out[i] = x[i] * cusignal::core::polar(1.0f, angle);
     }
     return to_host_array_1d(out);
 }
 
-cusignal::core::HostArray<std::complex<float>> freq_shift(
-    const cusignal::core::HostArray<std::complex<float>>& x,
+cusignal::core::HostArray<Complex> freq_shift(
+    const cusignal::core::HostArray<Complex>& x,
     float freq,
     float fs) {
     if (!(fs > 0.0f)) {
@@ -760,7 +1201,7 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
         for (size_t r = 0; r < rows; ++r) {
             for (size_t c = 0; c < cols; ++c) {
                 const float angle = -2.0f * kPi * freq * static_cast<float>(c) / fs;
-                out[r * cols + c] = x[r * cols + c] * std::polar(1.0f, angle);
+                out[r * cols + c] = x[r * cols + c] * cusignal::core::polar(1.0f, angle);
             }
         }
         return to_host_array_2d(out, rows, cols);
@@ -768,7 +1209,7 @@ cusignal::core::HostArray<std::complex<float>> freq_shift(
     std::vector<Complex> out(x.size(), Complex(0.0f, 0.0f));
     for (size_t i = 0; i < x.size(); ++i) {
         const float angle = -2.0f * kPi * freq * static_cast<float>(i) / fs;
-        out[i] = x[i] * std::polar(1.0f, angle);
+        out[i] = x[i] * cusignal::core::polar(1.0f, angle);
     }
     return to_host_array_1d(out);
 }
@@ -781,31 +1222,20 @@ cusignal::core::HostArray<float> detrend(
     bool overwrite_data) {
     const auto& shape = data.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "detrend");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
         std::vector<float> values(data.size(), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(data, resolved_axis, batch_index);
             auto detrended = detrend(signal, -1, type, bp, false);
             std::vector<float> local;
             detrended.to_host(local);
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * cols));
-            } else {
-                for (size_t r = 0; r < rows; ++r) {
-                    values[r * cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, shape, resolved_axis, batch_index, local);
         }
         if (overwrite_data) {
             const_cast<cusignal::core::HostArray<float>&>(data).from_host(values);
         }
-        return to_host_array_2d(values, rows, cols);
-    }
-    if (bp != 0) {
-        throw std::invalid_argument("Piecewise detrend is not supported.");
+        return to_host_array_nd(values, shape);
     }
     if (data.size() == 0) {
         return to_host_array_1d(std::vector<float>{});
@@ -817,44 +1247,21 @@ cusignal::core::HostArray<float> detrend(
         }
         return to_host_array_1d(single);
     }
-    std::vector<float> out(data.size(), 0.0f);
-    if (type == "constant" || type == "c") {
-        float mean = 0.0f;
-        for (size_t i = 0; i < data.size(); ++i) {
-            mean += data[i];
-        }
-        mean /= static_cast<float>(data.size());
-        for (size_t i = 0; i < data.size(); ++i) {
-            out[i] = data[i] - mean;
-        }
-        if (overwrite_data) {
-            const_cast<cusignal::core::HostArray<float>&>(data).from_host(out);
-        }
-        return to_host_array_1d(out);
-    }
-    if (type != "linear" && type != "l") {
+    if (type != "linear" && type != "l" && type != "constant" && type != "c") {
         throw std::invalid_argument("Trend type must be 'linear' or 'constant'.");
     }
-
-    const double N = static_cast<double>(data.size());
-    double sum_x = 0.0;
-    double sum_y = 0.0;
-    double sum_xx = 0.0;
-    double sum_xy = 0.0;
-    for (size_t i = 0; i < data.size(); ++i) {
-        const double x = static_cast<double>(i) / N;
-        const double y = static_cast<double>(data[i]);
-        sum_x += x;
-        sum_y += y;
-        sum_xx += x * x;
-        sum_xy += x * y;
+    if (bp < 0) {
+        throw std::invalid_argument("detrend bp must be >= 0");
     }
-    const double denom = N * sum_xx - sum_x * sum_x;
-    const double m = (N * sum_xy - sum_x * sum_y) / denom;
-    const double c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
-    for (size_t i = 0; i < data.size(); ++i) {
-        const double x = static_cast<double>(i) / N;
-        out[i] = static_cast<float>(static_cast<double>(data[i]) - (m * x + c));
+    std::vector<float> out(data.size(), 0.0f);
+    const size_t split = static_cast<size_t>(bp);
+    if (split > 0 && split < data.size()) {
+        auto left = detrend_segment(data, 0, split, type);
+        auto right = detrend_segment(data, split, data.size(), type);
+        std::copy(left.begin(), left.end(), out.begin());
+        std::copy(right.begin(), right.end(), out.begin() + static_cast<std::ptrdiff_t>(split));
+    } else {
+        out = detrend_segment(data, 0, data.size(), type);
     }
     if (overwrite_data) {
         const_cast<cusignal::core::HostArray<float>&>(data).from_host(out);
@@ -912,27 +1319,18 @@ cusignal::core::HostArray<float> resample(
     const std::string& domain) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "resample");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
-        const size_t out_rows = (resolved_axis == 0) ? static_cast<size_t>(num) : rows;
-        const size_t out_cols = (resolved_axis == 1) ? static_cast<size_t>(num) : cols;
-        std::vector<float> values(out_rows * out_cols, 0.0f);
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
+        const auto out_shape = replace_axis_length(shape, resolved_axis, static_cast<size_t>(num));
+        std::vector<float> values(product(out_shape), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             auto signal = extract_signal(x, resolved_axis, batch_index);
             auto resampled = resample(signal, num, -1, window, domain);
             std::vector<float> local;
             resampled.to_host(local);
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * out_cols));
-            } else {
-                for (size_t r = 0; r < out_rows; ++r) {
-                    values[r * out_cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, out_shape, resolved_axis, batch_index, local);
         }
-        return to_host_array_2d(values, out_rows, out_cols);
+        return to_host_array_nd(values, out_shape);
     }
     if (num <= 0) {
         throw std::invalid_argument("resample requires num > 0");
@@ -949,10 +1347,10 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> re
     const std::string& domain) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "resample");
-    if (shape.size() == 2) {
-        const size_t signal_len = (resolved_axis == 1) ? shape[1] : shape[0];
+    if (shape.size() > 1) {
+        const size_t signal_len = shape[static_cast<size_t>(resolved_axis)];
         if (t.size() != 0 && t.size() != signal_len) {
-            throw std::invalid_argument("resample 2D t must be empty or match the length of the resampled axis");
+            throw std::invalid_argument("resample t must be empty or match the length of the resampled axis");
         }
         auto y = resample(x, num, axis, window, domain);
         std::vector<float> new_t(static_cast<size_t>(num), 0.0f);
@@ -1002,10 +1400,8 @@ cusignal::core::HostArray<float> upfirdn(
     float cval) {
     const auto& shape = x.shape();
     const int resolved_axis = normalize_signal_axis(shape, axis, "upfirdn");
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
         size_t out_axis_len = 0;
         std::vector<std::vector<float>> locals(batch);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
@@ -1013,20 +1409,12 @@ cusignal::core::HostArray<float> upfirdn(
             locals[batch_index] = upfirdn_1d_values(h, signal, up, down, mode, cval);
             out_axis_len = std::max(out_axis_len, locals[batch_index].size());
         }
-        const size_t out_rows = (resolved_axis == 0) ? out_axis_len : rows;
-        const size_t out_cols = (resolved_axis == 1) ? out_axis_len : cols;
-        std::vector<float> values(out_rows * out_cols, 0.0f);
+        const auto out_shape = replace_axis_length(shape, resolved_axis, out_axis_len);
+        std::vector<float> values(product(out_shape), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
-            const auto& local = locals[batch_index];
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * out_cols));
-            } else {
-                for (size_t r = 0; r < local.size(); ++r) {
-                    values[r * out_cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, out_shape, resolved_axis, batch_index, locals[batch_index]);
         }
-        return to_host_array_2d(values, out_rows, out_cols);
+        return to_host_array_nd(values, out_shape);
     }
     return to_host_array_1d(upfirdn_1d_values(h, x, up, down, mode, cval));
 }
@@ -1042,8 +1430,14 @@ cusignal::core::HostArray<float> resample_poly(
     if (up <= 0 || down <= 0) {
         throw std::invalid_argument("resample_poly requires up > 0 and down > 0");
     }
-    if (padtype != "constant") {
-        throw std::invalid_argument("resample_poly currently supports padtype='constant'");
+    const bool supported_padtype =
+        (padtype == "constant" || padtype == "mean" || padtype == "median" ||
+         padtype == "maximum" || padtype == "minimum" || padtype == "line" ||
+         padtype == "wrap" || padtype == "edge" || padtype == "nearest" ||
+         padtype == "reflect" || padtype == "symmetric" || padtype == "smooth");
+    if (!supported_padtype) {
+        throw std::invalid_argument(
+            "resample_poly padtype must be one of constant/mean/median/maximum/minimum/line/wrap/edge/nearest/reflect/symmetric/smooth");
     }
     const int factor = std::gcd(up, down);
     const int up_reduced = up / factor;
@@ -1058,7 +1452,7 @@ cusignal::core::HostArray<float> resample_poly(
         const size_t out_len =
             (signal.size() * static_cast<size_t>(up_reduced) + static_cast<size_t>(down_reduced) - 1) /
             static_cast<size_t>(down_reduced);
-        auto full = upfirdn_1d_values(taps, signal, up_reduced, down_reduced, "constant", cval);
+        auto full = upfirdn_1d_values(taps, signal, up_reduced, down_reduced, padtype, cval);
         const size_t start = static_cast<size_t>((half_len + down_reduced - 1) / down_reduced);
         std::vector<float> out(out_len, 0.0f);
         for (size_t i = 0; i < out_len; ++i) {
@@ -1069,30 +1463,20 @@ cusignal::core::HostArray<float> resample_poly(
         return out;
     };
 
-    if (shape.size() == 2) {
-        const size_t rows = shape[0];
-        const size_t cols = shape[1];
-        const size_t batch = (resolved_axis == 1) ? rows : cols;
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
         size_t out_axis_len = 0;
         std::vector<std::vector<float>> locals(batch);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
             locals[batch_index] = resample_one(extract_signal(x, resolved_axis, batch_index));
             out_axis_len = std::max(out_axis_len, locals[batch_index].size());
         }
-        const size_t out_rows = (resolved_axis == 0) ? out_axis_len : rows;
-        const size_t out_cols = (resolved_axis == 1) ? out_axis_len : cols;
-        std::vector<float> values(out_rows * out_cols, 0.0f);
+        const auto out_shape = replace_axis_length(shape, resolved_axis, out_axis_len);
+        std::vector<float> values(product(out_shape), 0.0f);
         for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
-            const auto& local = locals[batch_index];
-            if (resolved_axis == 1) {
-                std::copy(local.begin(), local.end(), values.begin() + static_cast<std::ptrdiff_t>(batch_index * out_cols));
-            } else {
-                for (size_t r = 0; r < local.size(); ++r) {
-                    values[r * out_cols + batch_index] = local[r];
-                }
-            }
+            assign_signal(values, out_shape, resolved_axis, batch_index, locals[batch_index]);
         }
-        return to_host_array_2d(values, out_rows, out_cols);
+        return to_host_array_nd(values, out_shape);
     }
     return to_host_array_1d(resample_one(x));
 }
@@ -1118,6 +1502,116 @@ cusignal::core::HostArray<float> decimate(
     const auto taps = to_host_array_1d(design_resample_poly_filter(1, q, "hamming", taps_each_side));
     auto filtered = firfilter(taps, x, axis);
     return upfirdn(to_host_array_1d(std::vector<float>{1.0f}), filtered, 1, q, axis, "constant", 0.0f);
+}
+
+cusignal::core::HostArray<float> sosfilt(
+    const cusignal::core::HostArray<float>& sos,
+    const cusignal::core::HostArray<float>& x,
+    int axis) {
+    const auto& shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(shape, axis, "sosfilt");
+    if (shape.size() > 1) {
+        const size_t batch = product(shape_without_axis(shape, resolved_axis));
+        std::vector<float> values(x.size(), 0.0f);
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal = extract_signal(x, resolved_axis, batch_index);
+            auto filtered = sosfilt(sos, signal, -1);
+            std::vector<float> local;
+            filtered.to_host(local);
+            assign_signal(values, shape, resolved_axis, batch_index, local);
+        }
+        return to_host_array_nd(values, shape);
+    }
+    return to_host_array_1d(sosfilt_1d_values(sos, x, nullptr, nullptr));
+}
+
+std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> sosfilt(
+    const cusignal::core::HostArray<float>& sos,
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& zi,
+    int axis) {
+    const auto& shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(shape, axis, "sosfilt");
+    const auto& sos_shape = sos.shape();
+    if (sos_shape.size() != 2 || sos_shape[1] != 6) {
+        throw std::invalid_argument("sosfilt requires sos shape [n_sections, 6]");
+    }
+    const size_t n_sections = sos_shape[0];
+
+    if (shape.size() > 1) {
+        const auto batch_shape = shape_without_axis(shape, resolved_axis);
+        const size_t batch = product(batch_shape);
+        const auto& zi_shape = zi.shape();
+        const bool zi_broadcast = zi_shape.size() == 2 && zi_shape[0] == n_sections && zi_shape[1] == 2;
+        auto expected_zi_shape = batch_shape;
+        expected_zi_shape.push_back(n_sections);
+        expected_zi_shape.push_back(2);
+        const auto scipy_zi_shape = scipy_sos_state_shape(shape, resolved_axis, n_sections);
+        const bool zi_batched_compact = zi_shape == expected_zi_shape;
+        const bool zi_batched_scipy = zi_shape == scipy_zi_shape;
+        if (!zi_broadcast && !zi_batched_compact && !zi_batched_scipy) {
+            throw std::invalid_argument(
+                "sosfilt zi must be shape [n_sections, 2], batch_shape+[n_sections, 2], or [n_sections]+x_shape(axis->2)");
+        }
+        std::vector<float> out_values(x.size(), 0.0f);
+        const auto zf_shape =
+            zi_batched_scipy ? scipy_zi_shape : expected_zi_shape;
+        std::vector<float> zf_values(product(zf_shape), 0.0f);
+        std::vector<float> zi_host;
+        zi.to_host(zi_host);
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            auto signal = extract_signal(x, resolved_axis, batch_index);
+            std::vector<float> local_zi(n_sections * 2, 0.0f);
+            if (zi_broadcast) {
+                std::copy(zi_host.begin(), zi_host.end(), local_zi.begin());
+            } else {
+                local_zi = extract_sos_state_slice(
+                    zi_host,
+                    shape,
+                    resolved_axis,
+                    batch_index,
+                    n_sections,
+                    zi_batched_scipy);
+            }
+            std::vector<float> local_zf;
+            auto local_out = sosfilt_1d_values(sos, signal, &local_zi, &local_zf);
+            assign_signal(out_values, shape, resolved_axis, batch_index, local_out);
+            assign_sos_state_slice(
+                zf_values,
+                shape,
+                resolved_axis,
+                batch_index,
+                n_sections,
+                zi_batched_scipy,
+                local_zf);
+        }
+        auto zf = cusignal::core::HostArray<float>(zf_shape);
+        zf.from_host(zf_values);
+        return std::make_pair(
+            to_host_array_nd(out_values, shape),
+            std::move(zf));
+    }
+
+    std::vector<float> zi_host;
+    zi.to_host(zi_host);
+    if (!(zi.shape().size() == 2 && zi.shape()[0] == n_sections && zi.shape()[1] == 2) &&
+        !(zi.shape().size() == 1 && zi.size() == n_sections * 2)) {
+        throw std::invalid_argument("sosfilt zi must be shape [n_sections, 2]");
+    }
+    std::vector<float> zf_host;
+    auto out = sosfilt_1d_values(sos, x, &zi_host, &zf_host);
+    auto zf = cusignal::core::HostArray<float>(std::vector<size_t>{n_sections, static_cast<size_t>(2)});
+    zf.from_host(zf_host);
+    return std::make_pair(to_host_array_1d(out), std::move(zf));
+}
+
+cusignal::core::HostArray<Complex> channelize_poly(
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& h,
+    int n_chans) {
+    size_t out_frames = 0;
+    auto values = channelize_poly_values(x, h, n_chans, out_frames);
+    return to_host_array_2d(values, static_cast<size_t>(n_chans), out_frames);
 }
 
 }  // namespace filtering

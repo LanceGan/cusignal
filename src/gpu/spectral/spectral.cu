@@ -1,7 +1,5 @@
 #include "cusignal/gpu/spectral.h"
-#include "cusignal/cpu/spectral_cpu.h"
 #include "cusignal/gpu/windows.h"
-#include "cusignal/core/host_array.h"
 #include <cufft.h>
 #include <cmath>
 #include <complex>
@@ -10,6 +8,7 @@
 #include <vector>
 #include <stdexcept>
 #include <variant>
+#include <numeric>
 
 namespace cusignal {
 namespace gpu {
@@ -17,7 +16,6 @@ namespace spectral {
 
 namespace {
 
-using HostComplex = std::complex<float>;
 using GpuComplex = cusignal::core::Complex64;
 
 enum class DetrendMode {
@@ -26,268 +24,110 @@ enum class DetrendMode {
     Linear,
 };
 
-template <typename T>
-cusignal::core::HostArray<T> to_host_array(const cusignal::core::DeviceArray<T>& input)
-{
-    cusignal::core::HostArray<T> out(input.shape());
-    std::vector<T> host(input.size());
-    input.to_host(host);
-    out.from_host(host);
-    return out;
-}
-
-template <typename T>
-cusignal::core::DeviceArray<T> to_device_array(const cusignal::core::HostArray<T>& input)
-{
-    cusignal::core::DeviceArray<T> out(input.shape());
-    std::vector<T> host;
-    input.to_host(host);
-    out.to_device(host);
-    return out;
-}
-
-cusignal::gpu::spectral::SpectrogramData to_device_spectrogram_data(
-    const cusignal::cpu::spectral::SpectrogramData& input)
-{
-    if (std::holds_alternative<cusignal::core::HostArray<float>>(input)) {
-        return cusignal::gpu::spectral::SpectrogramData{
-            to_device_array(std::get<cusignal::core::HostArray<float>>(input))};
-    }
-    const auto& host_complex = std::get<cusignal::core::HostArray<std::complex<float>>>(input);
-    std::vector<std::complex<float>> host_values;
-    host_complex.to_host(host_values);
-    std::vector<GpuComplex> device_values(host_values.size());
-    for (size_t i = 0; i < host_values.size(); ++i) {
-        device_values[i] = GpuComplex(host_values[i].real(), host_values[i].imag());
-    }
-    cusignal::core::DeviceArray<GpuComplex> out(host_complex.shape());
-    out.to_device(device_values);
-    return cusignal::gpu::spectral::SpectrogramData{std::move(out)};
-}
-
 cusignal::core::DeviceArray<float> get_window_array(const std::string& window, int M);
 
-std::vector<HostComplex> dft_complex_host(
-    const std::vector<HostComplex>& input,
-    int nfft,
-    bool inverse)
+__global__ void fill_boxcar_kernel(float* out, int size)
 {
-    std::vector<HostComplex> output(static_cast<size_t>(nfft), HostComplex(0.0f, 0.0f));
-    const float sign = inverse ? 1.0f : -1.0f;
-    const float scale = inverse ? 1.0f / static_cast<float>(nfft) : 1.0f;
-    for (int k = 0; k < nfft; ++k) {
-        HostComplex acc(0.0f, 0.0f);
-        for (size_t n = 0; n < input.size(); ++n) {
-            const float angle = sign * 2.0f * M_PI * static_cast<float>(k) * static_cast<float>(n) /
-                                static_cast<float>(nfft);
-            acc += input[n] * HostComplex(cosf(angle), sinf(angle));
-        }
-        output[static_cast<size_t>(k)] = acc * scale;
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < size) {
+        out[idx] = 1.0f;
     }
-    return output;
 }
 
-void fill_window_host(const std::string& window, int M, std::vector<float>& host_win)
+__global__ void fill_tukey_kernel(float* out, int size, float alpha)
 {
-    auto d_win = get_window_array(window, M);
-    d_win.to_host(host_win);
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= size) {
+        return;
+    }
+    if (size <= 1 || alpha <= 0.0f) {
+        out[idx] = 1.0f;
+        return;
+    }
+    if (alpha >= 1.0f) {
+        out[idx] = 0.5f - 0.5f * cosf((2.0f * static_cast<float>(M_PI) * idx) / static_cast<float>(size - 1));
+        return;
+    }
+    const float x = static_cast<float>(idx) / static_cast<float>(size - 1);
+    if (x < alpha * 0.5f) {
+        out[idx] = 0.5f * (1.0f + cosf(static_cast<float>(M_PI) * ((2.0f * x / alpha) - 1.0f)));
+    } else if (x <= 1.0f - alpha * 0.5f) {
+        out[idx] = 1.0f;
+    } else {
+        out[idx] = 0.5f * (1.0f + cosf(static_cast<float>(M_PI) * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
+    }
 }
 
-std::vector<float> unwrap_phase_rows(
+__global__ void window_stats_kernel(const float* window, float* stats, int size)
+{
+    __shared__ float shared_energy[256];
+    __shared__ float shared_sum[256];
+    const int tid = threadIdx.x;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    float value = 0.0f;
+    if (idx < size) {
+        value = window[idx];
+    }
+    shared_energy[tid] = value * value;
+    shared_sum[tid] = value;
+    __syncthreads();
+    for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            shared_energy[tid] += shared_energy[tid + stride];
+            shared_sum[tid] += shared_sum[tid + stride];
+        }
+        __syncthreads();
+    }
+    if (tid == 0) {
+        atomicAdd(&stats[0], shared_energy[0]);
+        atomicAdd(&stats[1], shared_sum[0]);
+    }
+}
+
+std::pair<float, float> compute_window_stats(const cusignal::core::DeviceArray<float>& window)
+{
+    float* d_stats = nullptr;
+    cudaMalloc(&d_stats, 2 * sizeof(float));
+    cudaMemset(d_stats, 0, 2 * sizeof(float));
+    const int block = 256;
+    window_stats_kernel<<<(static_cast<int>(window.size()) + block - 1) / block, block>>>(
+        window.data(), d_stats, static_cast<int>(window.size()));
+    cudaDeviceSynchronize();
+    float h_stats[2] = {0.0f, 0.0f};
+    cudaMemcpy(h_stats, d_stats, 2 * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaFree(d_stats);
+    return {h_stats[0], h_stats[1] * h_stats[1]};
+}
+
+std::vector<float> unwrap_phase_rows_host(
     const std::vector<float>& phase,
     size_t rows,
     size_t cols)
 {
     std::vector<float> out = phase;
-    constexpr float kPi = 3.14159265358979323846f;
-    for (size_t r = 0; r < rows; ++r) {
-        const size_t base = r * cols;
-        for (size_t c = 1; c < cols; ++c) {
-            const float prev = out[base + c - 1];
-            const float raw = phase[base + c];
-            const float delta = raw - phase[base + c - 1];
-            float wrapped = std::fmod(delta + kPi, 2.0f * kPi);
+    const float kPi = static_cast<float>(M_PI);
+    const float kTwoPi = 2.0f * kPi;
+    for (size_t row = 0; row < rows; ++row) {
+        const size_t base = row * cols;
+        for (size_t col = 1; col < cols; ++col) {
+            const float prev = out[base + col - 1];
+            const float raw = phase[base + col];
+            const float delta = raw - phase[base + col - 1];
+            float wrapped = std::fmod(delta + kPi, kTwoPi);
             if (wrapped < 0.0f) {
-                wrapped += 2.0f * kPi;
+                wrapped += kTwoPi;
             }
             wrapped -= kPi;
             if (wrapped == -kPi && delta > 0.0f) {
                 wrapped = kPi;
             }
             const float correction = (std::fabs(delta) < kPi) ? 0.0f : (wrapped - delta);
-            out[base + c] = prev + delta + correction;
+            out[base + col] = prev + delta + correction;
         }
     }
     return out;
 }
 
-cusignal::gpu::spectral::SpectrogramData spectrogram_mode_from_stft_host(
-    const cusignal::core::DeviceArray<GpuComplex>& zxx,
-    const std::string& mode)
-{
-    const auto shape = zxx.shape();
-    const size_t rows = shape[0];
-    const size_t cols = shape[1];
-    std::vector<GpuComplex> zxx_host(zxx.size());
-    zxx.to_host(zxx_host);
-    std::vector<float> out(zxx_host.size(), 0.0f);
-    for (size_t i = 0; i < zxx_host.size(); ++i) {
-        if (mode == "magnitude") {
-            const float re = zxx_host[i].real();
-            const float im = zxx_host[i].imag();
-            out[i] = std::sqrt(re * re + im * im);
-        } else {
-            out[i] = std::atan2(zxx_host[i].imag(), zxx_host[i].real());
-        }
-    }
-    if (mode == "phase") {
-        out = unwrap_phase_rows(out, rows, cols);
-    }
-    cusignal::core::DeviceArray<float> transformed(std::vector<size_t>{rows, cols});
-    transformed.to_device(out);
-    return cusignal::gpu::spectral::SpectrogramData{std::move(transformed)};
-}
-
-std::vector<float> build_window_host(const std::string& window, int M)
-{
-    std::vector<float> host(static_cast<size_t>(M), 1.0f);
-    if (M <= 1) {
-        return host;
-    }
-    if (window == "boxcar" || window.empty()) {
-        return host;
-    }
-    if (window == "parzen") {
-        const float N_form = static_cast<float>(M - 1);
-        for (int i = 0; i < M; ++i) {
-            const float n = static_cast<float>(i) - N_form / 2.0f;
-            const float n_norm = 2.0f * std::fabs(n) / static_cast<float>(M);
-            if (n_norm <= 0.5f) {
-                host[static_cast<size_t>(i)] = 1.0f - 6.0f * n_norm * n_norm + 6.0f * n_norm * n_norm * n_norm;
-            } else if (n_norm <= 1.0f) {
-                const float val = 1.0f - n_norm;
-                host[static_cast<size_t>(i)] = 2.0f * val * val * val;
-            } else {
-                host[static_cast<size_t>(i)] = 0.0f;
-            }
-        }
-        return host;
-    }
-    if (window == "tukey") {
-        constexpr float alpha = 0.25f;
-        const float denom = static_cast<float>(M - 1);
-        for (int i = 0; i < M; ++i) {
-            if (alpha <= 0.0f) {
-                host[static_cast<size_t>(i)] = 1.0f;
-                continue;
-            }
-            if (alpha >= 1.0f) {
-                host[static_cast<size_t>(i)] =
-                    0.5f - 0.5f * std::cos((2.0f * static_cast<float>(M_PI) * i) / denom);
-                continue;
-            }
-            const float x = static_cast<float>(i) / denom;
-            if (x < alpha * 0.5f) {
-                host[static_cast<size_t>(i)] =
-                    0.5f * (1.0f + std::cos(static_cast<float>(M_PI) * ((2.0f * x / alpha) - 1.0f)));
-            } else if (x <= 1.0f - alpha * 0.5f) {
-                host[static_cast<size_t>(i)] = 1.0f;
-            } else {
-                host[static_cast<size_t>(i)] = 0.5f * (1.0f + std::cos(
-                    static_cast<float>(M_PI) * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
-            }
-        }
-        return host;
-    }
-    if (window.rfind("tukey:", 0) == 0) {
-        const float alpha = std::stof(window.substr(6));
-        if (alpha < 0.0f || alpha > 1.0f) {
-            throw std::invalid_argument("Unsupported window: " + window);
-        }
-        const float denom = static_cast<float>(M - 1);
-        for (int i = 0; i < M; ++i) {
-            if (alpha <= 0.0f) {
-                host[static_cast<size_t>(i)] = 1.0f;
-                continue;
-            }
-            if (alpha >= 1.0f) {
-                host[static_cast<size_t>(i)] =
-                    0.5f - 0.5f * std::cos((2.0f * static_cast<float>(M_PI) * i) / denom);
-                continue;
-            }
-            const float x = static_cast<float>(i) / denom;
-            if (x < alpha * 0.5f) {
-                host[static_cast<size_t>(i)] =
-                    0.5f * (1.0f + std::cos(static_cast<float>(M_PI) * ((2.0f * x / alpha) - 1.0f)));
-            } else if (x <= 1.0f - alpha * 0.5f) {
-                host[static_cast<size_t>(i)] = 1.0f;
-            } else {
-                host[static_cast<size_t>(i)] = 0.5f * (1.0f + std::cos(
-                    static_cast<float>(M_PI) * ((2.0f * x / alpha) - (2.0f / alpha) + 1.0f)));
-            }
-        }
-        return host;
-    }
-    if (window.rfind("kaiser:", 0) == 0) {
-        const float beta = std::stof(window.substr(7));
-        const float N_form = static_cast<float>(M - 1);
-        const float alpha = N_form / 2.0f;
-        const float denom = static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(beta)));
-        for (int i = 0; i < M; ++i) {
-            const float n = static_cast<float>(i) - alpha;
-            const float arg = beta * std::sqrt(std::max(1.0f - (n / alpha) * (n / alpha), 0.0f));
-            host[static_cast<size_t>(i)] =
-                static_cast<float>(std::cyl_bessel_i(0.0, static_cast<double>(arg))) / denom;
-        }
-        return host;
-    }
-    throw std::invalid_argument("Unsupported window: " + window);
-}
-
-std::vector<float> prepare_stft_signal_host(
-    const cusignal::core::DeviceArray<float>& x,
-    int nperseg,
-    int noverlap,
-    const std::string& boundary,
-    bool padded)
-{
-    std::vector<float> signal;
-    x.to_host(signal);
-
-    if (boundary == "zeros") {
-        const int pad = nperseg / 2;
-        std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
-        std::copy(signal.begin(), signal.end(), extended.begin() + pad);
-        signal = std::move(extended);
-    } else if (boundary == "constant") {
-        const int pad = nperseg / 2;
-        std::vector<float> extended(static_cast<size_t>(signal.size() + 2 * pad), 0.0f);
-        const float left = signal.empty() ? 0.0f : signal.front();
-        const float right = signal.empty() ? 0.0f : signal.back();
-        std::fill(extended.begin(), extended.begin() + pad, left);
-        std::copy(signal.begin(), signal.end(), extended.begin() + pad);
-        std::fill(extended.end() - pad, extended.end(), right);
-        signal = std::move(extended);
-    } else if (!boundary.empty() && boundary != "none") {
-        throw std::invalid_argument("stft: boundary must be 'zeros', 'constant', or 'none'.");
-    }
-
-    if (padded) {
-        const int step = nperseg - noverlap;
-        int target_size = static_cast<int>(signal.size());
-        if (target_size <= nperseg) {
-            target_size = nperseg;
-        } else {
-            const int rem = (target_size - nperseg) % step;
-            if (rem != 0) {
-                target_size += (step - rem);
-            }
-        }
-        signal.resize(static_cast<size_t>(target_size), 0.0f);
-    }
-
-    return signal;
-}
 
 DetrendMode parse_detrend_mode(const std::string& detrend, const char* context)
 {
@@ -301,85 +141,6 @@ DetrendMode parse_detrend_mode(const std::string& detrend, const char* context)
         return DetrendMode::Linear;
     }
     throw std::invalid_argument(std::string(context) + " unsupported detrend mode");
-}
-
-void apply_detrend_segment(std::vector<float>& values, int valid_count, DetrendMode mode)
-{
-    if (mode == DetrendMode::None || valid_count <= 0) {
-        return;
-    }
-    if (mode == DetrendMode::Constant) {
-        float mean = 0.0f;
-        for (int i = 0; i < valid_count; ++i) {
-            mean += values[static_cast<size_t>(i)];
-        }
-        mean /= static_cast<float>(valid_count);
-        for (int i = 0; i < valid_count; ++i) {
-            values[static_cast<size_t>(i)] -= mean;
-        }
-        return;
-    }
-
-    if (valid_count == 1) {
-        values[0] = 0.0f;
-        return;
-    }
-
-    const double N = static_cast<double>(valid_count);
-    double sum_x = 0.0;
-    double sum_y = 0.0;
-    double sum_xx = 0.0;
-    double sum_xy = 0.0;
-    for (int i = 0; i < valid_count; ++i) {
-        const double x = static_cast<double>(i) / N;
-        const double y = static_cast<double>(values[static_cast<size_t>(i)]);
-        sum_x += x;
-        sum_y += y;
-        sum_xx += x * x;
-        sum_xy += x * y;
-    }
-    const double denom = N * sum_xx - sum_x * sum_x;
-    if (std::fabs(denom) <= 1e-12) {
-        apply_detrend_segment(values, valid_count, DetrendMode::Constant);
-        return;
-    }
-    const double m = (N * sum_xy - sum_x * sum_y) / denom;
-    const double c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
-    for (int i = 0; i < valid_count; ++i) {
-        const double x = static_cast<double>(i) / N;
-        values[static_cast<size_t>(i)] =
-            static_cast<float>(static_cast<double>(values[static_cast<size_t>(i)]) - (m * x + c));
-    }
-}
-
-std::vector<float> build_windowed_segments_host(
-    const std::vector<float>& signal,
-    const std::vector<float>& host_win,
-    int nperseg,
-    int nstep,
-    int nfft,
-    int num_segments,
-    DetrendMode detrend_mode)
-{
-    std::vector<float> segments(static_cast<size_t>(num_segments * nfft), 0.0f);
-    const int signal_len = static_cast<int>(signal.size());
-    for (int seg = 0; seg < num_segments; ++seg) {
-        const int start = seg * nstep;
-        std::vector<float> segment_values(static_cast<size_t>(nperseg), 0.0f);
-        int count = 0;
-        for (int i = 0; i < nperseg; ++i) {
-            if (start + i < signal_len) {
-                segment_values[static_cast<size_t>(i)] = signal[static_cast<size_t>(start + i)];
-                ++count;
-            }
-        }
-        apply_detrend_segment(segment_values, count, detrend_mode);
-        for (int i = 0; i < nperseg; ++i) {
-            segments[static_cast<size_t>(seg * nfft + i)] =
-                segment_values[static_cast<size_t>(i)] * host_win[static_cast<size_t>(i)];
-        }
-    }
-    return segments;
 }
 
 int compute_num_segments(int Nx, int nperseg, int step)
@@ -400,41 +161,111 @@ float median_bias(int n)
     return bias;
 }
 
-float vector_median(std::vector<float>& values)
+template <typename T>
+cusignal::core::DeviceArray<T> to_device_array_1d(const std::vector<T>& values)
 {
-    if (values.empty()) {
-        return 0.0f;
-    }
-    const size_t mid = values.size() / 2;
-    std::nth_element(values.begin(), values.begin() + mid, values.end());
-    const float upper = values[mid];
-    if (values.size() % 2 == 1) {
-        return upper;
-    }
-    std::nth_element(values.begin(), values.begin() + mid - 1, values.begin() + mid);
-    return 0.5f * (values[mid - 1] + upper);
+    cusignal::core::DeviceArray<T> out(std::vector<size_t>{values.size()});
+    out.to_device(values);
+    return out;
 }
 
-float compute_window_energy(const std::vector<float>& host_win)
+template <typename T>
+cusignal::core::DeviceArray<T> to_device_array_nd(const std::vector<T>& values, const std::vector<size_t>& shape)
 {
-    float energy = 0.0f;
-    for (float v : host_win) {
-        energy += v * v;
-    }
-    return energy;
+    cusignal::core::DeviceArray<T> out(shape);
+    out.to_device(values);
+    return out;
 }
 
-float compute_window_sum_squared(const std::vector<float>& host_win)
-{
-    float sum = 0.0f;
-    for (float v : host_win) {
-        sum += v;
+std::vector<size_t> shape_without_axis(const std::vector<size_t>& shape, int axis) {
+    std::vector<size_t> out;
+    out.reserve(shape.size() > 0 ? shape.size() - 1 : 0);
+    for (size_t i = 0; i < shape.size(); ++i) {
+        if (static_cast<int>(i) != axis) {
+            out.push_back(shape[i]);
+        }
     }
-    return sum * sum;
+    return out;
+}
+
+std::vector<size_t> shape_without_axes(const std::vector<size_t>& shape, int axis0, int axis1) {
+    std::vector<size_t> out;
+    out.reserve(shape.size() > 1 ? shape.size() - 2 : 0);
+    for (size_t i = 0; i < shape.size(); ++i) {
+        const int dim = static_cast<int>(i);
+        if (dim != axis0 && dim != axis1) {
+            out.push_back(shape[i]);
+        }
+    }
+    return out;
+}
+
+size_t product(const std::vector<size_t>& shape) {
+    return std::accumulate(shape.begin(), shape.end(), size_t{1}, std::multiplies<size_t>());
+}
+
+std::vector<size_t> unravel_index(size_t flat_index, const std::vector<size_t>& shape) {
+    std::vector<size_t> coords(shape.size(), 0);
+    for (size_t i = shape.size(); i-- > 0;) {
+        if (shape[i] == 0) {
+            coords[i] = 0;
+            continue;
+        }
+        coords[i] = flat_index % shape[i];
+        flat_index /= shape[i];
+    }
+    return coords;
+}
+
+std::vector<size_t> append_dims(const std::vector<size_t>& prefix, std::initializer_list<size_t> suffix) {
+    auto out = prefix;
+    out.insert(out.end(), suffix.begin(), suffix.end());
+    return out;
+}
+
+int normalize_signal_axis(const std::vector<size_t>& shape, int axis, const char* context) {
+    if (shape.empty()) {
+        throw std::invalid_argument(std::string(context) + " requires input rank >= 1");
+    }
+    const int rank = static_cast<int>(shape.size());
+    const int normalized = (axis < 0) ? (axis + rank) : axis;
+    if (normalized < 0 || normalized >= rank) {
+        throw std::invalid_argument(std::string(context) + " axis out of range");
+    }
+    return normalized;
+}
+
+int normalize_rank_axis(int rank, int axis, const char* context) {
+    const int normalized = (axis < 0) ? (axis + rank) : axis;
+    if (normalized < 0 || normalized >= rank) {
+        throw std::invalid_argument(std::string(context) + " axis out of range");
+    }
+    return normalized;
 }
 
 cusignal::core::DeviceArray<float> get_window_array(const std::string& window, int M)
 {
+    if (window == "boxcar" || window.empty()) {
+        cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
+        const int block = 256;
+        fill_boxcar_kernel<<<(M + block - 1) / block, block>>>(out.data(), M);
+        cudaDeviceSynchronize();
+        return out;
+    }
+    if (window == "tukey" || window.rfind("tukey:", 0) == 0) {
+        float alpha = 0.25f;
+        if (window.rfind("tukey:", 0) == 0) {
+            alpha = std::stof(window.substr(6));
+            if (alpha < 0.0f || alpha > 1.0f) {
+                throw std::invalid_argument("Unsupported window: " + window);
+            }
+        }
+        cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
+        const int block = 256;
+        fill_tukey_kernel<<<(M + block - 1) / block, block>>>(out.data(), M, alpha);
+        cudaDeviceSynchronize();
+        return out;
+    }
     if (window == "hann" || window == "hanning") {
         return cusignal::gpu::windows::hanning(M);
     }
@@ -450,10 +281,10 @@ cusignal::core::DeviceArray<float> get_window_array(const std::string& window, i
     if (window == "parzen") {
         return cusignal::gpu::windows::parzen(M);
     }
-    const auto host = build_window_host(window, M);
-    cusignal::core::DeviceArray<float> out(std::vector<size_t>{static_cast<size_t>(M)});
-    out.to_device(host);
-    return out;
+    if (window.rfind("kaiser:", 0) == 0) {
+        return cusignal::gpu::windows::kaiser(M, std::stof(window.substr(7)));
+    }
+    throw std::invalid_argument("Unsupported window: " + window);
 }
 
 } // namespace
@@ -533,27 +364,396 @@ __global__ void transpose_complex_kernel(
     }
 }
 
+__global__ void copy_freq_subset_kernel(
+    GpuComplex* out,
+    const GpuComplex* in,
+    int num_segments,
+    int nfft,
+    int num_freqs)
+{
+    int f = blockIdx.x * blockDim.x + threadIdx.x;
+    int seg = blockIdx.y * blockDim.y + threadIdx.y;
+    if (seg < num_segments && f < num_freqs) {
+        out[seg * num_freqs + f] = in[seg * nfft + f];
+    }
+}
+
+__global__ void psd_from_zxx_kernel(
+    float* out,
+    const GpuComplex* in,
+    int total,
+    float scale,
+    bool onesided,
+    int nfft,
+    int num_times,
+    int num_freqs)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < total) {
+        int freq_idx = idx / num_times;
+        float power = in[idx].real() * in[idx].real() + in[idx].imag() * in[idx].imag();
+        power *= scale;
+        if (onesided && freq_idx > 0 && !(nfft % 2 == 0 && freq_idx == num_freqs - 1)) {
+            power *= 2.0f;
+        }
+        out[idx] = power;
+    }
+}
+
+__global__ void build_windowed_segments_kernel(
+    float* segments,
+    const float* signal,
+    const float* window,
+    int signal_len,
+    int nperseg,
+    int nstep,
+    int nfft,
+    int num_segments,
+    int detrend_mode)
+{
+    int fft_idx = blockIdx.x * blockDim.x + threadIdx.x;
+    int seg = blockIdx.y * blockDim.y + threadIdx.y;
+    if (seg >= num_segments || fft_idx >= nfft) {
+        return;
+    }
+
+    float value = 0.0f;
+    if (fft_idx < nperseg) {
+        const int start = seg * nstep;
+        const int source_idx = start + fft_idx;
+        const int valid_count = min(nperseg, max(0, signal_len - start));
+        if (source_idx < signal_len) {
+            value = signal[source_idx];
+        }
+
+        if (detrend_mode == 1 && valid_count > 0) {
+            float sum = 0.0f;
+            for (int i = 0; i < valid_count; ++i) {
+                sum += signal[start + i];
+            }
+            value -= sum / static_cast<float>(valid_count);
+        } else if (detrend_mode == 2 && valid_count > 1) {
+            const float N = static_cast<float>(valid_count);
+            float sum_x = 0.0f;
+            float sum_y = 0.0f;
+            float sum_xx = 0.0f;
+            float sum_xy = 0.0f;
+            for (int i = 0; i < valid_count; ++i) {
+                const float x_pos = static_cast<float>(i) / N;
+                const float y_val = signal[start + i];
+                sum_x += x_pos;
+                sum_y += y_val;
+                sum_xx += x_pos * x_pos;
+                sum_xy += x_pos * y_val;
+            }
+            const float denom = N * sum_xx - sum_x * sum_x;
+            if (fabsf(denom) > 1e-12f) {
+                const float m = (N * sum_xy - sum_x * sum_y) / denom;
+                const float c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
+                value -= m * (static_cast<float>(fft_idx) / N) + c;
+            } else {
+                value -= sum_y / N;
+            }
+        } else if (detrend_mode == 2 && valid_count == 1) {
+            value = 0.0f;
+        }
+
+        value *= window[fft_idx];
+    }
+
+    segments[seg * nfft + fft_idx] = value;
+}
+
+__global__ void build_windowed_segments_complex_kernel(
+    GpuComplex* segments,
+    const float* signal,
+    const float* window,
+    int signal_len,
+    int nperseg,
+    int nstep,
+    int nfft,
+    int num_segments,
+    int detrend_mode)
+{
+    int fft_idx = blockIdx.x * blockDim.x + threadIdx.x;
+    int seg = blockIdx.y * blockDim.y + threadIdx.y;
+    if (seg >= num_segments || fft_idx >= nfft) {
+        return;
+    }
+    float value = 0.0f;
+    if (fft_idx < nperseg) {
+        const int start = seg * nstep;
+        const int source_idx = start + fft_idx;
+        const int valid_count = min(nperseg, max(0, signal_len - start));
+        if (source_idx < signal_len) {
+            value = signal[source_idx];
+        }
+        if (detrend_mode == 1 && valid_count > 0) {
+            float sum = 0.0f;
+            for (int i = 0; i < valid_count; ++i) {
+                sum += signal[start + i];
+            }
+            value -= sum / static_cast<float>(valid_count);
+        } else if (detrend_mode == 2 && valid_count > 1) {
+            const float N = static_cast<float>(valid_count);
+            float sum_x = 0.0f;
+            float sum_y = 0.0f;
+            float sum_xx = 0.0f;
+            float sum_xy = 0.0f;
+            for (int i = 0; i < valid_count; ++i) {
+                const float x_pos = static_cast<float>(i) / N;
+                const float y_val = signal[start + i];
+                sum_x += x_pos;
+                sum_y += y_val;
+                sum_xx += x_pos * x_pos;
+                sum_xy += x_pos * y_val;
+            }
+            const float denom = N * sum_xx - sum_x * sum_x;
+            if (fabsf(denom) > 1e-12f) {
+                const float m = (N * sum_xy - sum_x * sum_y) / denom;
+                const float c = (sum_y * sum_xx - sum_x * sum_xy) / denom;
+                value -= m * (static_cast<float>(fft_idx) / N) + c;
+            } else {
+                value -= sum_y / N;
+            }
+        } else if (detrend_mode == 2 && valid_count == 1) {
+            value = 0.0f;
+        }
+        value *= window[fft_idx];
+    }
+    segments[seg * nfft + fft_idx] = GpuComplex(value, 0.0f);
+}
+
+__global__ void spectrogram_mode_kernel(
+    float* out,
+    const GpuComplex* zxx,
+    int total,
+    int mode_id)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= total) {
+        return;
+    }
+    const float real = zxx[idx].real();
+    const float imag = zxx[idx].imag();
+    if (mode_id == 0) {
+        out[idx] = sqrtf(real * real + imag * imag);
+    } else {
+        out[idx] = atan2f(imag, real);
+    }
+}
+
+__global__ void prepare_stft_signal_kernel(
+    float* out,
+    const float* in,
+    int input_len,
+    int output_len,
+    int pad,
+    int boundary_mode)
+{
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= output_len) {
+        return;
+    }
+    const int source_idx = idx - pad;
+    float value = 0.0f;
+    if (source_idx >= 0 && source_idx < input_len) {
+        value = in[source_idx];
+    } else if (boundary_mode == 2 && input_len > 0) {
+        value = (source_idx < 0) ? in[0] : in[input_len - 1];
+    }
+    out[idx] = value;
+}
+
+__global__ void unwrap_phase_rows_kernel(float* phase, int rows, int cols)
+{
+    int row = blockIdx.x * blockDim.x + threadIdx.x;
+    if (row >= rows) {
+        return;
+    }
+    const int base = row * cols;
+    float prev_unwrapped = phase[base];
+    float prev_raw = phase[base];
+    for (int c = 1; c < cols; ++c) {
+        const float raw = phase[base + c];
+        const float delta = raw - prev_raw;
+        float wrapped = fmodf(delta + static_cast<float>(M_PI), 2.0f * static_cast<float>(M_PI));
+        if (wrapped < 0.0f) {
+            wrapped += 2.0f * static_cast<float>(M_PI);
+        }
+        wrapped -= static_cast<float>(M_PI);
+        if (wrapped == -static_cast<float>(M_PI) && delta > 0.0f) {
+            wrapped = static_cast<float>(M_PI);
+        }
+        const float correction = (fabsf(delta) < static_cast<float>(M_PI)) ? 0.0f : (wrapped - delta);
+        prev_unwrapped += delta + correction;
+        phase[base + c] = prev_unwrapped;
+        prev_raw = raw;
+    }
+}
+
+__global__ void direct_stft_matrix_kernel(
+    GpuComplex* out,
+    const float* signal,
+    const float* window,
+    int signal_len,
+    int nperseg,
+    int nstep,
+    int nfft,
+    int num_segments,
+    int num_freqs,
+    int detrend_mode)
+{
+    const int freq_idx = blockIdx.x * blockDim.x + threadIdx.x;
+    const int seg_idx = blockIdx.y * blockDim.y + threadIdx.y;
+    if (seg_idx >= num_segments || freq_idx >= num_freqs) {
+        return;
+    }
+
+    const int start = seg_idx * nstep;
+    const int count = nperseg;
+
+    float mean = 0.0f;
+    float slope = 0.0f;
+    float intercept = 0.0f;
+    if (detrend_mode == 1 && count > 0) {
+        for (int i = 0; i < count; ++i) {
+            const float value = (start + i < signal_len) ? signal[start + i] : 0.0f;
+            mean += value;
+        }
+        mean /= static_cast<float>(count);
+    } else if (detrend_mode == 2 && count > 1) {
+        const float N = static_cast<float>(count);
+        float sum_x = 0.0f;
+        float sum_y = 0.0f;
+        float sum_xx = 0.0f;
+        float sum_xy = 0.0f;
+        for (int i = 0; i < count; ++i) {
+            const float x_pos = static_cast<float>(i) / N;
+            const float y_val = (start + i < signal_len) ? signal[start + i] : 0.0f;
+            sum_x += x_pos;
+            sum_y += y_val;
+            sum_xx += x_pos * x_pos;
+            sum_xy += x_pos * y_val;
+        }
+        const float denom = N * sum_xx - sum_x * sum_x;
+        if (fabsf(denom) > 1e-12f) {
+            slope = (N * sum_xy - sum_x * sum_y) / denom;
+            intercept = (sum_y * sum_xx - sum_x * sum_xy) / denom;
+        } else {
+            mean = sum_y / N;
+            detrend_mode = 1;
+        }
+    }
+
+    float acc_real = 0.0f;
+    float acc_imag = 0.0f;
+    const float sign = -1.0f;
+    for (int n = 0; n < nperseg; ++n) {
+        float value = 0.0f;
+        if (start + n < signal_len) {
+            value = signal[start + n];
+        }
+        if (detrend_mode == 1 && count > 0) {
+            value -= mean;
+        } else if (detrend_mode == 2 && count > 1) {
+            value -= slope * (static_cast<float>(n) / static_cast<float>(count)) + intercept;
+        } else if (detrend_mode == 2 && count == 1) {
+            value = 0.0f;
+        }
+        value *= window[n];
+        const float angle =
+            sign * 2.0f * static_cast<float>(M_PI) * static_cast<float>(freq_idx) * static_cast<float>(n) /
+            static_cast<float>(nfft);
+        acc_real += value * cosf(angle);
+        acc_imag += value * sinf(angle);
+    }
+    out[freq_idx * num_segments + seg_idx] = GpuComplex(acc_real, acc_imag);
+}
+
 // ==========================================
 // 函数 1: spectrogram
 // ==========================================
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::gpu::spectral::SpectrogramData>
 spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& mode) {
-    if (x.shape().size() == 2 || mode == "phase") {
-        auto host_x = to_host_array(x);
-        auto [host_freqs, host_times, host_data] = cusignal::cpu::spectral::spectrogram(
-            host_x, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, axis, mode);
+    const auto& input_shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(input_shape, axis, "spectrogram");
+    if (input_shape.size() > 1) {
+        const auto batch_shape = shape_without_axis(input_shape, resolved_axis);
+        const size_t batch = product(batch_shape);
+        std::vector<float> host_values(x.size(), 0.0f);
+        x.to_host(host_values);
+        cusignal::core::DeviceArray<float> freqs(std::vector<size_t>{0});
+        cusignal::core::DeviceArray<float> times(std::vector<size_t>{0});
+        std::vector<float> batched_real;
+        std::vector<GpuComplex> batched_complex;
+        bool is_complex = false;
+        auto strides = std::vector<size_t>(input_shape.size(), 1);
+        size_t stride = 1;
+        for (size_t i = input_shape.size(); i-- > 0;) {
+            strides[i] = stride;
+            stride *= input_shape[i];
+        }
+        size_t num_freqs = 0;
+        size_t num_times = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            const auto batch_coords = unravel_index(batch_index, batch_shape);
+            const size_t axis_len = input_shape[static_cast<size_t>(resolved_axis)];
+            std::vector<float> signal(axis_len, 0.0f);
+            for (size_t i = 0, batch_dim = 0; i < axis_len; ++i) {
+                size_t linear = 0;
+                batch_dim = 0;
+                for (size_t dim = 0; dim < input_shape.size(); ++dim) {
+                    const size_t coord =
+                        (static_cast<int>(dim) == resolved_axis) ? i : batch_coords[batch_dim++];
+                    linear += coord * strides[dim];
+                }
+                signal[i] = host_values[linear];
+            }
+            auto signal_dev = to_device_array_1d(signal);
+            auto [local_freqs, local_times, local_variant] = spectrogram(
+                signal_dev, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, -1, mode);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                times = std::move(local_times);
+                num_freqs = freqs.size();
+                num_times = times.size();
+                is_complex = std::holds_alternative<cusignal::core::DeviceArray<GpuComplex>>(local_variant);
+                if (is_complex) {
+                    batched_complex.resize(batch * num_freqs * num_times, GpuComplex(0.0f, 0.0f));
+                } else {
+                    batched_real.resize(batch * num_freqs * num_times, 0.0f);
+                }
+            }
+            if (is_complex) {
+                std::vector<GpuComplex> local(std::get<cusignal::core::DeviceArray<GpuComplex>>(local_variant).size());
+                std::get<cusignal::core::DeviceArray<GpuComplex>>(local_variant).to_host(local);
+                std::copy(local.begin(), local.end(),
+                          batched_complex.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+            } else {
+                std::vector<float> local(std::get<cusignal::core::DeviceArray<float>>(local_variant).size());
+                std::get<cusignal::core::DeviceArray<float>>(local_variant).to_host(local);
+                std::copy(local.begin(), local.end(),
+                          batched_real.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+            }
+        }
+        if (is_complex) {
+            return std::make_tuple(
+                std::move(freqs),
+                std::move(times),
+                cusignal::gpu::spectral::SpectrogramData{to_device_array_nd(
+                    batched_complex, append_dims(batch_shape, {num_freqs, num_times}))});
+        }
         return std::make_tuple(
-            to_device_array(host_freqs),
-            to_device_array(host_times),
-            to_device_spectrogram_data(host_data));
-    }
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D spectrogram is supported.");
+            std::move(freqs),
+            std::move(times),
+            cusignal::gpu::spectral::SpectrogramData{to_device_array_nd(
+                batched_real, append_dims(batch_shape, {num_freqs, num_times}))});
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("spectrogram: fs must be > 0");
     }
-    const auto detrend_mode = parse_detrend_mode(detrend, "spectrogram");
+    (void)parse_detrend_mode(detrend, "spectrogram");
 
     const int Nx = static_cast<int>(x.size());
     if (Nx <= 0) {
@@ -596,89 +796,81 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
                 std::move(times),
                 cusignal::gpu::spectral::SpectrogramData{std::move(zxx)});
         }
-        auto transformed = spectrogram_mode_from_stft_host(zxx, mode);
+        if (mode == "phase") {
+            const int step = resolved_nperseg - resolved_noverlap;
+            const int nstep = step;
+            const int pad = 0;
+            const int boundary_mode = 0;
+            int signal_len = static_cast<int>(x.size()) + 2 * pad;
+            cusignal::core::DeviceArray<float> prepared_signal(std::vector<size_t>{static_cast<size_t>(signal_len)});
+            prepare_stft_signal_kernel<<<(signal_len + 255) / 256, 256>>>(
+                prepared_signal.data(),
+                x.data(),
+                static_cast<int>(x.size()),
+                signal_len,
+                pad,
+                boundary_mode);
+            cudaDeviceSynchronize();
+            const int num_segments = compute_num_segments(signal_len, resolved_nperseg, nstep);
+            const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
+            auto phase_window = get_window_array(window, resolved_nperseg);
+            cusignal::core::DeviceArray<GpuComplex> phase_zxx(
+                std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
+            dim3 phase_block(16, 16);
+            dim3 phase_grid((num_freqs + phase_block.x - 1) / phase_block.x,
+                            (num_segments + phase_block.y - 1) / phase_block.y);
+            direct_stft_matrix_kernel<<<phase_grid, phase_block>>>(
+                phase_zxx.data(),
+                prepared_signal.data(),
+                phase_window.data(),
+                signal_len,
+                resolved_nperseg,
+                nstep,
+                resolved_nfft,
+                num_segments,
+                num_freqs,
+                static_cast<int>(parse_detrend_mode(detrend, "spectrogram")));
+            cudaDeviceSynchronize();
+            std::vector<GpuComplex> host_zxx(phase_zxx.size(), GpuComplex(0.0f, 0.0f));
+            phase_zxx.to_host(host_zxx);
+            std::vector<float> phase(host_zxx.size(), 0.0f);
+            for (size_t i = 0; i < host_zxx.size(); ++i) {
+                phase[i] = std::atan2(host_zxx[i].imag(), host_zxx[i].real());
+            }
+            phase = unwrap_phase_rows_host(
+                phase,
+                phase_zxx.shape().empty() ? 0 : phase_zxx.shape()[0],
+                phase_zxx.shape().size() > 1 ? phase_zxx.shape()[1] : 0);
+            cusignal::core::DeviceArray<float> transformed(phase_zxx.shape());
+            transformed.to_device(phase);
+            return std::make_tuple(
+                std::move(freqs),
+                std::move(times),
+                cusignal::gpu::spectral::SpectrogramData{std::move(transformed)});
+        }
+        cusignal::core::DeviceArray<float> transformed(zxx.shape());
+        const int total = static_cast<int>(zxx.size());
+        const int block = 256;
+        spectrogram_mode_kernel<<<(total + block - 1) / block, block>>>(
+            transformed.data(), zxx.data(), total, mode == "magnitude" ? 0 : 1);
+        cudaDeviceSynchronize();
         return std::make_tuple(std::move(freqs), std::move(times), std::move(transformed));
     }
-
-    const int nstep = resolved_nperseg - resolved_noverlap;
-    const int num_segments = compute_num_segments(Nx, resolved_nperseg, nstep);
-    const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
-
+    auto [freqs, times, zxx] = stft(
+        x, fs, window, resolved_nperseg, resolved_noverlap, resolved_nfft, detrend, return_onesided, "none", false, -1);
     auto win = get_window_array(window, resolved_nperseg);
-    std::vector<float> host_win(resolved_nperseg);
-    win.to_host(host_win);
-
-    float win_energy = 0.0f;
-    for (float v : host_win) {
-        win_energy += v * v;
-    }
-    if (win_energy <= 0.0f) {
-        throw std::invalid_argument("spectrogram invalid window energy");
-    }
-    const float win_sum_sq = compute_window_sum_squared(host_win);
-    if (win_sum_sq <= 0.0f) {
+    auto [win_energy, win_sum_sq] = compute_window_stats(win);
+    if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
         throw std::invalid_argument("spectrogram invalid window statistics");
     }
-
-    cusignal::core::DeviceArray<float> batched_segments(
-        std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(resolved_nfft)});
-    std::vector<float> host_signal;
-    x.to_host(host_signal);
-    auto host_segments = build_windowed_segments_host(
-        host_signal,
-        host_win,
-        resolved_nperseg,
-        nstep,
-        resolved_nfft,
-        num_segments,
-        detrend_mode);
-    batched_segments.to_device(host_segments);
-
-    cusignal::core::DeviceArray<GpuComplex> fft_out(
-        std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(resolved_nfft / 2 + 1)});
-
-    cufftHandle plan;
-    int rank = 1;
-    int n[] = {resolved_nfft};
-    int inembed[] = {resolved_nfft};
-    int onembed[] = {resolved_nfft / 2 + 1};
-    cufftPlanMany(&plan, rank, n, inembed, 1, resolved_nfft, onembed, 1, resolved_nfft / 2 + 1, CUFFT_R2C, num_segments);
-    cufftExecR2C(plan, batched_segments.data(), reinterpret_cast<cufftComplex*>(fft_out.data()));
+    cusignal::core::DeviceArray<float> transformed(zxx.shape());
+    const int total = static_cast<int>(zxx.size());
+    const float scale_factor = (scaling == "density") ? (1.0f / (fs * win_energy)) : (1.0f / win_sum_sq);
+    psd_from_zxx_kernel<<<(total + 255) / 256, 256>>>(
+        transformed.data(), zxx.data(), total, scale_factor, return_onesided, resolved_nfft,
+        static_cast<int>(times.size()), static_cast<int>(freqs.size()));
     cudaDeviceSynchronize();
-    cufftDestroy(plan);
-
-    cusignal::core::DeviceArray<float> psd_segment_major(
-        std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(num_freqs)});
-
-    float scale_factor = (scaling == "density")
-                             ? (1.0f / (fs * win_energy))
-                             : (1.0f / win_sum_sq);
-    dim3 block_psd(32, 8);
-    dim3 grid_psd((num_freqs + block_psd.x - 1) / block_psd.x,
-                  (num_segments + block_psd.y - 1) / block_psd.y);
-    psd_scale_kernel<<<grid_psd, block_psd>>>(
-        psd_segment_major.data(), fft_out.data(), num_segments, num_freqs, scale_factor, return_onesided, resolved_nfft);
-    cudaDeviceSynchronize();
-
-    cusignal::core::DeviceArray<float> freqs(std::vector<size_t>{static_cast<size_t>(num_freqs)});
-    cusignal::core::DeviceArray<float> t(std::vector<size_t>{static_cast<size_t>(num_segments)});
-    cusignal::core::DeviceArray<float> Sxx(
-        std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
-
-    int block_1d = 256;
-    fill_freqs_kernel<<<(num_freqs + block_1d - 1) / block_1d, block_1d>>>(
-        freqs.data(), num_freqs, fs, resolved_nfft, return_onesided);
-    fill_times_kernel<<<(num_segments + block_1d - 1) / block_1d, block_1d>>>(
-        t.data(), num_segments, nstep, resolved_nperseg, fs);
-
-    dim3 block_transpose(32, 8);
-    dim3 grid_transpose((num_freqs + block_transpose.x - 1) / block_transpose.x,
-                        (num_segments + block_transpose.y - 1) / block_transpose.y);
-    transpose_psd_kernel<<<grid_transpose, block_transpose>>>(
-        Sxx.data(), psd_segment_major.data(), num_segments, num_freqs);
-    cudaDeviceSynchronize();
-
-    return std::make_tuple(std::move(freqs), std::move(t), cusignal::gpu::spectral::SpectrogramData{std::move(Sxx)});
+    return std::make_tuple(std::move(freqs), std::move(times), cusignal::gpu::spectral::SpectrogramData{std::move(transformed)});
 }
 
 // ==========================================
@@ -686,33 +878,66 @@ spectrogram(const cusignal::core::DeviceArray<float>& x, float fs, const std::st
 // ==========================================
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<GpuComplex>>
 stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& boundary, bool padded, int axis) {
-    if (x.shape().size() == 2) {
-        auto host_x = to_host_array(x);
-        auto [host_freqs, host_times, host_zxx] = cusignal::cpu::spectral::stft(
-            host_x, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, boundary, padded, axis);
-        std::vector<std::complex<float>> host_complex;
-        host_zxx.to_host(host_complex);
-        std::vector<GpuComplex> device_complex(host_complex.size());
-        for (size_t i = 0; i < host_complex.size(); ++i) {
-            device_complex[i] = GpuComplex(host_complex[i].real(), host_complex[i].imag());
+    const auto& input_shape = x.shape();
+    const int resolved_axis = normalize_signal_axis(input_shape, axis, "stft");
+    if (input_shape.size() > 1) {
+        const auto batch_shape = shape_without_axis(input_shape, resolved_axis);
+        const size_t batch = product(batch_shape);
+        std::vector<float> host_values(x.size(), 0.0f);
+        x.to_host(host_values);
+        cusignal::core::DeviceArray<float> freqs(std::vector<size_t>{0});
+        cusignal::core::DeviceArray<float> times(std::vector<size_t>{0});
+        std::vector<GpuComplex> batched_zxx;
+        size_t num_freqs = 0;
+        size_t num_times = 0;
+        auto strides = std::vector<size_t>(input_shape.size(), 1);
+        size_t stride = 1;
+        for (size_t i = input_shape.size(); i-- > 0;) {
+            strides[i] = stride;
+            stride *= input_shape[i];
         }
-        cusignal::core::DeviceArray<GpuComplex> zxx(host_zxx.shape());
-        zxx.to_device(device_complex);
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            const auto batch_coords = unravel_index(batch_index, batch_shape);
+            const size_t axis_len = input_shape[static_cast<size_t>(resolved_axis)];
+            std::vector<float> signal(axis_len, 0.0f);
+            for (size_t i = 0, batch_dim = 0; i < axis_len; ++i) {
+                size_t linear = 0;
+                batch_dim = 0;
+                for (size_t dim = 0; dim < input_shape.size(); ++dim) {
+                    const size_t coord =
+                        (static_cast<int>(dim) == resolved_axis) ? i : batch_coords[batch_dim++];
+                    linear += coord * strides[dim];
+                }
+                signal[i] = host_values[linear];
+            }
+            auto signal_dev = to_device_array_1d(signal);
+            auto [local_freqs, local_times, local_zxx] = stft(
+                signal_dev, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, boundary, padded, -1);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                times = std::move(local_times);
+                num_freqs = freqs.size();
+                num_times = times.size();
+                batched_zxx.resize(batch * num_freqs * num_times, GpuComplex(0.0f, 0.0f));
+            }
+            std::vector<GpuComplex> local_values(local_zxx.size());
+            local_zxx.to_host(local_values);
+            std::copy(
+                local_values.begin(),
+                local_values.end(),
+                batched_zxx.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs * num_times));
+        }
         return std::make_tuple(
-            to_device_array(host_freqs),
-            to_device_array(host_times),
-            std::move(zxx));
-    }
-    if (axis != -1 && axis != 0) {
-        throw std::invalid_argument("Only 1D stft is supported.");
+            std::move(freqs),
+            std::move(times),
+            to_device_array_nd(batched_zxx, append_dims(batch_shape, {num_freqs, num_times})));
     }
     if (!(fs > 0.0f)) {
         throw std::invalid_argument("stft: fs must be > 0.");
     }
     const auto detrend_mode = parse_detrend_mode(detrend, "stft");
 
-    const int Nx = static_cast<int>(x.size());
-    if (Nx <= 0) {
+    if (x.size() <= 0) {
         throw std::invalid_argument("stft: input must be non-empty.");
     }
 
@@ -725,28 +950,60 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
     if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
         throw std::invalid_argument("stft: noverlap must satisfy 0 <= noverlap < nperseg.");
     }
-
-    const auto host_signal = prepare_stft_signal_host(x, resolved_nperseg, resolved_noverlap, boundary, padded);
+    if (boundary != "zeros" && boundary != "constant" && boundary != "none") {
+        throw std::invalid_argument("stft boundary must be 'zeros', 'constant', or 'none'");
+    }
 
     const int nstep = resolved_nperseg - resolved_noverlap;
-    const int signal_len = static_cast<int>(host_signal.size());
+    int pad = 0;
+    int boundary_mode = 0;
+    if (boundary == "zeros") {
+        pad = resolved_nperseg / 2;
+        boundary_mode = 1;
+    } else if (boundary == "constant") {
+        pad = resolved_nperseg / 2;
+        boundary_mode = 2;
+    }
+    int signal_len = static_cast<int>(x.size()) + 2 * pad;
+    if (padded) {
+        if (signal_len <= resolved_nperseg) {
+            signal_len = resolved_nperseg;
+        } else {
+            const int rem = (signal_len - resolved_nperseg) % nstep;
+            if (rem != 0) {
+                signal_len += (nstep - rem);
+            }
+        }
+    }
+    cusignal::core::DeviceArray<float> prepared_signal(std::vector<size_t>{static_cast<size_t>(signal_len)});
+    prepare_stft_signal_kernel<<<(signal_len + 255) / 256, 256>>>(
+        prepared_signal.data(),
+        x.data(),
+        static_cast<int>(x.size()),
+        signal_len,
+        pad,
+        boundary_mode);
+    cudaDeviceSynchronize();
     const int num_segments = compute_num_segments(signal_len, resolved_nperseg, nstep);
     const int num_freqs = return_onesided ? (resolved_nfft / 2 + 1) : resolved_nfft;
 
     auto win = get_window_array(window, resolved_nperseg);
-    std::vector<float> host_win(resolved_nperseg, 0.0f);
-    win.to_host(host_win);
-    cusignal::core::DeviceArray<float> batched_segments(
+    cusignal::core::DeviceArray<GpuComplex> batched_segments(
         std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(resolved_nfft)});
-    auto prepared_segments = build_windowed_segments_host(
-        host_signal,
-        host_win,
+    dim3 segment_block(32, 8);
+    dim3 segment_grid((resolved_nfft + segment_block.x - 1) / segment_block.x,
+                      (num_segments + segment_block.y - 1) / segment_block.y);
+    build_windowed_segments_complex_kernel<<<segment_grid, segment_block>>>(
+        batched_segments.data(),
+        prepared_signal.data(),
+        win.data(),
+        signal_len,
         resolved_nperseg,
         nstep,
         resolved_nfft,
         num_segments,
-        detrend_mode);
-    batched_segments.to_device(prepared_segments);
+        static_cast<int>(detrend_mode));
+    cudaDeviceSynchronize();
 
     cusignal::core::DeviceArray<float> freqs(std::vector<size_t>{static_cast<size_t>(num_freqs)});
     cusignal::core::DeviceArray<float> t(std::vector<size_t>{static_cast<size_t>(num_segments)});
@@ -756,47 +1013,38 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
     fill_times_kernel<<<(num_segments + block_1d - 1) / block_1d, block_1d>>>(
         t.data(), num_segments, nstep, resolved_nperseg, fs);
 
-    if (return_onesided) {
-        cusignal::core::DeviceArray<GpuComplex> fft_segment_major(
-            std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(num_freqs)});
-        cufftHandle plan;
-        int rank = 1;
-        int dims[] = {resolved_nfft};
-        int inembed[] = {resolved_nfft};
-        int onembed[] = {num_freqs};
-        cufftPlanMany(&plan, rank, dims, inembed, 1, resolved_nfft, onembed, 1, num_freqs, CUFFT_R2C, num_segments);
-        cufftExecR2C(plan, batched_segments.data(), reinterpret_cast<cufftComplex*>(fft_segment_major.data()));
-        cudaDeviceSynchronize();
-        cufftDestroy(plan);
+    cusignal::core::DeviceArray<GpuComplex> fft_segment_major_full(
+        std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(resolved_nfft)});
+    cufftHandle plan;
+    int rank = 1;
+    int dims[] = {resolved_nfft};
+    int embed[] = {resolved_nfft};
+    cufftPlanMany(&plan, rank, dims, embed, 1, resolved_nfft, embed, 1, resolved_nfft, CUFFT_C2C, num_segments);
+    cufftExecC2C(
+        plan,
+        reinterpret_cast<cufftComplex*>(batched_segments.data()),
+        reinterpret_cast<cufftComplex*>(fft_segment_major_full.data()),
+        CUFFT_FORWARD);
+    cudaDeviceSynchronize();
+    cufftDestroy(plan);
 
-        cusignal::core::DeviceArray<GpuComplex> Zxx(
-            std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
-        dim3 block_transpose(32, 8);
-        dim3 grid_transpose((num_freqs + block_transpose.x - 1) / block_transpose.x,
-                            (num_segments + block_transpose.y - 1) / block_transpose.y);
-        transpose_complex_kernel<<<grid_transpose, block_transpose>>>(
-            Zxx.data(), fft_segment_major.data(), num_segments, num_freqs);
-        cudaDeviceSynchronize();
-        return std::make_tuple(std::move(freqs), std::move(t), std::move(Zxx));
-    }
+    cusignal::core::DeviceArray<GpuComplex> fft_segment_major(
+        std::vector<size_t>{static_cast<size_t>(num_segments), static_cast<size_t>(num_freqs)});
+    dim3 copy_block(32, 8);
+    dim3 copy_grid((num_freqs + copy_block.x - 1) / copy_block.x,
+                   (num_segments + copy_block.y - 1) / copy_block.y);
+    copy_freq_subset_kernel<<<copy_grid, copy_block>>>(
+        fft_segment_major.data(), fft_segment_major_full.data(), num_segments, resolved_nfft, num_freqs);
+    cudaDeviceSynchronize();
 
-    std::vector<float> host_segments;
-    batched_segments.to_host(host_segments);
-    std::vector<GpuComplex> host_zxx(static_cast<size_t>(num_freqs * num_segments));
-    for (int seg = 0; seg < num_segments; ++seg) {
-        std::vector<HostComplex> segment(static_cast<size_t>(resolved_nfft), HostComplex(0.0f, 0.0f));
-        for (int i = 0; i < resolved_nfft; ++i) {
-            segment[static_cast<size_t>(i)] = HostComplex(host_segments[static_cast<size_t>(seg * resolved_nfft + i)], 0.0f);
-        }
-        const auto fft = dft_complex_host(segment, resolved_nfft, false);
-        for (int f = 0; f < num_freqs; ++f) {
-            host_zxx[static_cast<size_t>(f * num_segments + seg)] =
-                GpuComplex(fft[static_cast<size_t>(f)].real(), fft[static_cast<size_t>(f)].imag());
-        }
-    }
     cusignal::core::DeviceArray<GpuComplex> Zxx(
         std::vector<size_t>{static_cast<size_t>(num_freqs), static_cast<size_t>(num_segments)});
-    Zxx.to_device(host_zxx);
+    dim3 block_transpose(32, 8);
+    dim3 grid_transpose((num_freqs + block_transpose.x - 1) / block_transpose.x,
+                        (num_segments + block_transpose.y - 1) / block_transpose.y);
+    transpose_complex_kernel<<<grid_transpose, block_transpose>>>(
+        Zxx.data(), fft_segment_major.data(), num_segments, num_freqs);
+    cudaDeviceSynchronize();
     return std::make_tuple(std::move(freqs), std::move(t), std::move(Zxx));
 }
 
@@ -805,143 +1053,317 @@ stft(const cusignal::core::DeviceArray<float>& x, float fs, const std::string& w
 // ==========================================
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<GpuComplex>>
 csd(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArray<float>& y, float fs, const std::string& window, int nperseg, int noverlap, int nfft, const std::string& detrend, bool return_onesided, const std::string& scaling, int axis, const std::string& average) {
-    auto host_x = to_host_array(x);
-    auto host_y = to_host_array(y);
-    auto [host_freqs, host_pxy] = cusignal::cpu::spectral::csd(
-        host_x, host_y, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, axis, average);
-    std::vector<std::complex<float>> host_complex;
-    host_pxy.to_host(host_complex);
-    std::vector<GpuComplex> device_complex(host_complex.size());
-    for (size_t i = 0; i < host_complex.size(); ++i) {
-        device_complex[i] = GpuComplex(host_complex[i].real(), host_complex[i].imag());
+    const auto& shape_x = x.shape();
+    const auto& shape_y = y.shape();
+    if (shape_x.size() != shape_y.size()) {
+        throw std::invalid_argument("csd requires x and y to have the same number of dimensions");
     }
-    cusignal::core::DeviceArray<GpuComplex> pxy(host_pxy.shape());
-    pxy.to_device(device_complex);
-    return std::make_tuple(to_device_array(host_freqs), std::move(pxy));
+    const int resolved_axis = normalize_signal_axis(shape_x, axis, "csd");
+    const int resolved_axis_y = normalize_signal_axis(shape_y, axis, "csd");
+    if (resolved_axis != resolved_axis_y) {
+        throw std::invalid_argument("csd requires x and y to share a compatible axis");
+    }
+    if (shape_without_axis(shape_x, resolved_axis) != shape_without_axis(shape_y, resolved_axis_y)) {
+        throw std::invalid_argument("csd requires x and y to have matching non-axis shapes");
+    }
+    if (shape_x.size() > 1) {
+        const auto batch_shape = shape_without_axis(shape_x, resolved_axis);
+        const size_t batch = product(batch_shape);
+        std::vector<float> hx(x.size(), 0.0f);
+        std::vector<float> hy(y.size(), 0.0f);
+        x.to_host(hx);
+        y.to_host(hy);
+        auto strides = std::vector<size_t>(shape_x.size(), 1);
+        size_t stride = 1;
+        for (size_t i = shape_x.size(); i-- > 0;) {
+            strides[i] = stride;
+            stride *= shape_x[i];
+        }
+        cusignal::core::DeviceArray<float> freqs(std::vector<size_t>{0});
+        std::vector<GpuComplex> batched;
+        size_t num_freqs = 0;
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            const auto batch_coords = unravel_index(batch_index, batch_shape);
+            const size_t axis_len = shape_x[static_cast<size_t>(resolved_axis)];
+            std::vector<float> sx(axis_len, 0.0f), sy(axis_len, 0.0f);
+            for (size_t i = 0, batch_dim = 0; i < axis_len; ++i) {
+                size_t linear = 0;
+                batch_dim = 0;
+                for (size_t dim = 0; dim < shape_x.size(); ++dim) {
+                    const size_t coord =
+                        (static_cast<int>(dim) == resolved_axis) ? i : batch_coords[batch_dim++];
+                    linear += coord * strides[dim];
+                }
+                sx[i] = hx[linear];
+                sy[i] = hy[linear];
+            }
+            auto dx = to_device_array_1d(sx);
+            auto dy = to_device_array_1d(sy);
+            auto [local_freqs, local_vals] = csd(dx, dy, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, scaling, -1, average);
+            if (batch_index == 0) {
+                freqs = std::move(local_freqs);
+                num_freqs = freqs.size();
+                batched.resize(batch * num_freqs, GpuComplex(0.0f, 0.0f));
+            }
+            std::vector<GpuComplex> local(local_vals.size());
+            local_vals.to_host(local);
+            std::copy(local.begin(), local.end(), batched.begin() + static_cast<std::ptrdiff_t>(batch_index * num_freqs));
+        }
+        return std::make_tuple(std::move(freqs), to_device_array_nd(batched, append_dims(batch_shape, {num_freqs})));
+    }
+    if (average != "mean" && average != "median") {
+        throw std::invalid_argument("Only average='mean' and average='median' are supported.");
+    }
+    if (!(fs > 0.0f)) {
+        throw std::invalid_argument("csd requires fs > 0");
+    }
+    (void)parse_detrend_mode(detrend, "csd");
+    const cusignal::core::DeviceArray<float>* x_padded = &x;
+    const cusignal::core::DeviceArray<float>* y_padded = &y;
+    cusignal::core::DeviceArray<float> x_padded_storage(std::vector<size_t>{0});
+    cusignal::core::DeviceArray<float> y_padded_storage(std::vector<size_t>{0});
+    if (x.size() != y.size()) {
+        std::vector<float> xv(x.size(), 0.0f);
+        std::vector<float> yv(y.size(), 0.0f);
+        x.to_host(xv);
+        y.to_host(yv);
+        const size_t target_len = std::max(x.size(), y.size());
+        xv.resize(target_len, 0.0f);
+        yv.resize(target_len, 0.0f);
+        x_padded_storage = to_device_array_1d(xv);
+        y_padded_storage = to_device_array_1d(yv);
+        x_padded = &x_padded_storage;
+        y_padded = &y_padded_storage;
+    }
+    auto [freqs, tx, zxx_x] = stft(*x_padded, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, "zeros", true, -1);
+    auto [_, ty, zxx_y] = stft(*y_padded, fs, window, nperseg, noverlap, nfft, detrend, return_onesided, "zeros", true, -1);
+    (void)tx;
+    (void)ty;
+    std::vector<GpuComplex> hxv(zxx_x.size());
+    std::vector<GpuComplex> hyv(zxx_y.size());
+    zxx_x.to_host(hxv);
+    zxx_y.to_host(hyv);
+    const size_t num_freqs = zxx_x.shape()[0];
+    const size_t num_segments = std::min(zxx_x.shape()[1], zxx_y.shape()[1]);
+    auto win = get_window_array(window, (nperseg > 0) ? nperseg : 256);
+    auto [win_energy, win_sum_sq] = compute_window_stats(win);
+    if (win_energy <= 0.0f || win_sum_sq <= 0.0f) {
+        throw std::invalid_argument("csd invalid window statistics");
+    }
+    const int resolved_nfft = (nfft > 0) ? nfft : ((nperseg > 0) ? nperseg : 256);
+    const float med_bias = median_bias(static_cast<int>(num_segments));
+    std::vector<GpuComplex> out(num_freqs, GpuComplex(0.0f, 0.0f));
+    for (size_t f = 0; f < num_freqs; ++f) {
+        float real_acc = 0.0f;
+        float imag_acc = 0.0f;
+        if (average == "mean") {
+            for (size_t s = 0; s < num_segments; ++s) {
+                const auto& xv = hxv[f * zxx_x.shape()[1] + s];
+                const auto& yv = hyv[f * zxx_y.shape()[1] + s];
+                real_acc += xv.real() * yv.real() + xv.imag() * yv.imag();
+                imag_acc += xv.imag() * yv.real() - xv.real() * yv.imag();
+            }
+            real_acc /= static_cast<float>(num_segments);
+            imag_acc /= static_cast<float>(num_segments);
+        } else {
+            std::vector<float> re(num_segments, 0.0f), im(num_segments, 0.0f);
+            for (size_t s = 0; s < num_segments; ++s) {
+                const auto& xv = hxv[f * zxx_x.shape()[1] + s];
+                const auto& yv = hyv[f * zxx_y.shape()[1] + s];
+                re[s] = xv.real() * yv.real() + xv.imag() * yv.imag();
+                im[s] = xv.imag() * yv.real() - xv.real() * yv.imag();
+            }
+            auto median_host = [](std::vector<float> values) {
+                const size_t mid = values.size() / 2;
+                std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(mid), values.end());
+                const float hi = values[mid];
+                if (values.size() % 2 == 1) return hi;
+                std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(mid - 1), values.begin() + static_cast<std::ptrdiff_t>(mid));
+                return 0.5f * (values[mid - 1] + hi);
+            };
+            real_acc = median_host(re);
+            imag_acc = median_host(im);
+            if (med_bias > 1e-8f) {
+                real_acc /= med_bias;
+                imag_acc /= med_bias;
+            }
+        }
+        float scale_factor = 1.0f / (fs * win_energy);
+        if (scaling == "spectrum") {
+            scale_factor = 1.0f / win_sum_sq;
+        } else if (scaling != "density") {
+            throw std::invalid_argument("csd scaling must be 'density' or 'spectrum'");
+        }
+        real_acc *= scale_factor;
+        imag_acc *= scale_factor;
+        if (return_onesided && f > 0) {
+            const bool is_nyquist = (resolved_nfft % 2 == 0) && (f == num_freqs - 1);
+            if (!is_nyquist) {
+                real_acc *= 2.0f;
+                imag_acc *= 2.0f;
+            }
+        }
+        out[f] = GpuComplex(real_acc, imag_acc);
+    }
+    return std::make_tuple(std::move(freqs), to_device_array_1d(out));
 }
 
 // ==========================================
 // 函数 4: istft (非零重叠相加 NOLA)
 // ==========================================
-__global__ void istft_ola_kernel(float* x_out, float* norm_out, const float* xsubs, const float* win, int N_fft, int outputlength, int nstep) {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < outputlength) {
-        float x_val = 0.0f;
-        float norm_val = 0.0f;
-        // 在信号长度内，找到所有覆盖了当前时间点 i 的时间切片
-        int start_seg = (i < N_fft) ? 0 : (i - N_fft) / nstep + 1;
-        int end_seg = i / nstep;
-        
-        for (int p = start_seg; p <= end_seg; ++p) {
-            int win_idx = i - p * nstep;
-            if (win_idx >= 0 && win_idx < N_fft) {
-                x_val += xsubs[p * N_fft + win_idx] * win[win_idx];
-                norm_val += win[win_idx] * win[win_idx];
-            }
-        }
-        x_out[i] = x_val;
-        norm_out[i] = norm_val;
-    }
-}
-
 std::tuple<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>>
 istft(const cusignal::core::DeviceArray<GpuComplex>& Zxx, float fs, const std::string& window, int nperseg, int noverlap, int nfft, bool input_onesided, bool boundary, int time_axis, int freq_axis) {
-    if (Zxx.shape().size() == 3) {
-        std::vector<GpuComplex> device_values;
-        Zxx.to_host(device_values);
-        std::vector<std::complex<float>> host_values(device_values.size());
-        for (size_t i = 0; i < device_values.size(); ++i) {
-            host_values[i] = std::complex<float>(device_values[i].real(), device_values[i].imag());
+    const auto& shape = Zxx.shape();
+    if (shape.size() > 2) {
+        const int rank = static_cast<int>(shape.size());
+        const int resolved_time_axis = normalize_rank_axis(rank, time_axis, "istft");
+        const int resolved_freq_axis = normalize_rank_axis(rank, freq_axis, "istft");
+        if (resolved_time_axis == resolved_freq_axis) {
+            throw std::invalid_argument("istft time_axis and freq_axis must be different");
         }
-        cusignal::core::HostArray<std::complex<float>> host_zxx(Zxx.shape());
-        host_zxx.from_host(host_values);
-        auto [host_t, host_x] = cusignal::cpu::spectral::istft(
-            host_zxx, fs, window, nperseg, noverlap, nfft, input_onesided, boundary, time_axis, freq_axis);
-        return std::make_tuple(to_device_array(host_t), to_device_array(host_x));
+        const auto batch_shape = shape_without_axes(shape, resolved_freq_axis, resolved_time_axis);
+        const size_t batch = product(batch_shape);
+        std::vector<GpuComplex> host_values(Zxx.size());
+        Zxx.to_host(host_values);
+        cusignal::core::DeviceArray<float> t(std::vector<size_t>{0});
+        std::vector<float> batched_signal;
+        size_t final_length = 0;
+        auto strides = std::vector<size_t>(shape.size(), 1);
+        size_t stride = 1;
+        for (size_t i = shape.size(); i-- > 0;) {
+            strides[i] = stride;
+            stride *= shape[i];
+        }
+        const size_t num_freqs = shape[static_cast<size_t>(resolved_freq_axis)];
+        const size_t num_times = shape[static_cast<size_t>(resolved_time_axis)];
+        for (size_t batch_index = 0; batch_index < batch; ++batch_index) {
+            const auto batch_coords = unravel_index(batch_index, batch_shape);
+            std::vector<GpuComplex> slice(num_freqs * num_times, GpuComplex(0.0f, 0.0f));
+            for (size_t f = 0; f < num_freqs; ++f) {
+                for (size_t tt = 0; tt < num_times; ++tt) {
+                    size_t linear = 0;
+                    size_t batch_dim = 0;
+                    for (size_t dim = 0; dim < shape.size(); ++dim) {
+                        size_t coord = 0;
+                        if (static_cast<int>(dim) == resolved_freq_axis) coord = f;
+                        else if (static_cast<int>(dim) == resolved_time_axis) coord = tt;
+                        else coord = batch_coords[batch_dim++];
+                        linear += coord * strides[dim];
+                    }
+                    slice[f * num_times + tt] = host_values[linear];
+                }
+            }
+            auto slice_dev = to_device_array_nd(slice, std::vector<size_t>{num_freqs, num_times});
+            auto [local_t, local_x] = istft(slice_dev, fs, window, nperseg, noverlap, nfft, input_onesided, boundary, 1, 0);
+            if (batch_index == 0) {
+                t = std::move(local_t);
+                final_length = t.size();
+                batched_signal.resize(batch * final_length, 0.0f);
+            }
+            std::vector<float> local_values(local_x.size());
+            local_x.to_host(local_values);
+            std::copy(local_values.begin(), local_values.end(),
+                      batched_signal.begin() + static_cast<std::ptrdiff_t>(batch_index * final_length));
+        }
+        return std::make_tuple(std::move(t), to_device_array_nd(batched_signal, append_dims(batch_shape, {final_length})));
     }
-    if (Zxx.shape().size() != 2) {
-        throw std::invalid_argument("istft: Zxx must be 2D.");
+    if (shape.size() != 2) {
+        throw std::invalid_argument("istft requires Zxx rank >= 2");
     }
     if (!(fs > 0.0f)) {
-        throw std::invalid_argument("istft: fs must be > 0.");
+        throw std::invalid_argument("istft requires fs > 0");
     }
-    const bool valid_axes =
-        ((time_axis == -1 || time_axis == 1) && (freq_axis == -2 || freq_axis == 0));
-    if (!valid_axes) {
-        throw std::invalid_argument("istft: currently supports only (time_axis, freq_axis) of (-1,-2) or (1,0).");
+    const int resolved_time_axis = normalize_rank_axis(2, time_axis, "istft");
+    const int resolved_freq_axis = normalize_rank_axis(2, freq_axis, "istft");
+    if (resolved_time_axis == resolved_freq_axis) {
+        throw std::invalid_argument("istft time_axis and freq_axis must be different");
     }
-
-    const int num_freqs = static_cast<int>(Zxx.shape()[0]);
-    const int num_segments = static_cast<int>(Zxx.shape()[1]);
-    const int resolved_nfft = (nfft > 0) ? nfft : (input_onesided ? (num_freqs - 1) * 2 : num_freqs);
-    const int resolved_nperseg = (nperseg > 0) ? nperseg : resolved_nfft;
-    const int resolved_noverlap = (noverlap >= 0) ? noverlap : (resolved_nperseg / 2);
-    if (resolved_nperseg <= 0 || resolved_nfft < resolved_nperseg) {
-        throw std::invalid_argument("istft: require nperseg > 0 and nfft >= nperseg.");
-    }
-    if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
-        throw std::invalid_argument("istft: noverlap must satisfy 0 <= noverlap < nperseg.");
-    }
-    const int nstep = resolved_nperseg - resolved_noverlap;
-    const int outputlength = (num_segments - 1) * nstep + resolved_nperseg;
-
-    std::vector<GpuComplex> host_zxx;
-    Zxx.to_host(host_zxx);
-    std::vector<float> host_win;
-    fill_window_host(window, resolved_nperseg, host_win);
-    std::vector<float> host_signal(static_cast<size_t>(outputlength), 0.0f);
-    std::vector<float> host_norm(static_cast<size_t>(outputlength), 0.0f);
-
-    for (int seg = 0; seg < num_segments; ++seg) {
-        std::vector<HostComplex> full_fft(static_cast<size_t>(resolved_nfft), HostComplex(0.0f, 0.0f));
-        for (int f = 0; f < num_freqs; ++f) {
-            const auto v = host_zxx[static_cast<size_t>(f * num_segments + seg)];
-            full_fft[static_cast<size_t>(f)] = HostComplex(v.real(), v.imag());
-        }
-        if (input_onesided) {
-            for (int f = 1; f < num_freqs - ((resolved_nfft % 2 == 0) ? 1 : 0); ++f) {
-                full_fft[static_cast<size_t>(resolved_nfft - f)] = std::conj(full_fft[static_cast<size_t>(f)]);
+    std::vector<GpuComplex> host_values(Zxx.size());
+    Zxx.to_host(host_values);
+    int rows = static_cast<int>(shape[0]);
+    int cols = static_cast<int>(shape[1]);
+    if (resolved_time_axis == 0 && resolved_freq_axis == 1) {
+        std::vector<GpuComplex> transposed(host_values.size(), GpuComplex(0.0f, 0.0f));
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                transposed[c * rows + r] = host_values[r * cols + c];
             }
         }
-        const auto time_seg = dft_complex_host(full_fft, resolved_nfft, true);
-        const int start = seg * nstep;
+        auto transposed_dev = to_device_array_nd(transposed, std::vector<size_t>{static_cast<size_t>(cols), static_cast<size_t>(rows)});
+        return istft(transposed_dev, fs, window, nperseg, noverlap, nfft, input_onesided, boundary, 1, 0);
+    }
+    if (!(resolved_time_axis == 1 && resolved_freq_axis == 0)) {
+        throw std::invalid_argument("istft requires a valid permutation of (time_axis, freq_axis)");
+    }
+    const int num_freqs = rows;
+    const int num_segments = cols;
+    const int resolved_nfft = (nfft > 0) ? nfft : (input_onesided ? (num_freqs - 1) * 2 : num_freqs);
+    const int resolved_nperseg = (nperseg > 0) ? nperseg : resolved_nfft;
+    const int resolved_noverlap = (noverlap >= 0) ? noverlap : resolved_nperseg / 2;
+    if (resolved_nperseg <= 0 || resolved_nfft < resolved_nperseg) {
+        throw std::invalid_argument("istft requires nperseg > 0 and nfft >= nperseg");
+    }
+    if (resolved_noverlap < 0 || resolved_noverlap >= resolved_nperseg) {
+        throw std::invalid_argument("istft noverlap must satisfy 0 <= noverlap < nperseg");
+    }
+    const int step = resolved_nperseg - resolved_noverlap;
+    const int output_length = (num_segments - 1) * step + resolved_nperseg;
+    auto win = get_window_array(window, resolved_nperseg);
+    std::vector<float> win_host(win.size());
+    win.to_host(win_host);
+    std::vector<float> signal(static_cast<size_t>(output_length), 0.0f);
+    std::vector<float> norm(static_cast<size_t>(output_length), 0.0f);
+    for (int seg = 0; seg < num_segments; ++seg) {
+        std::vector<GpuComplex> full_fft(static_cast<size_t>(resolved_nfft), GpuComplex(0.0f, 0.0f));
+        for (int f = 0; f < num_freqs; ++f) {
+            full_fft[static_cast<size_t>(f)] = host_values[static_cast<size_t>(f * num_segments + seg)];
+        }
+        if (input_onesided) {
+            for (int f = 1; f < num_freqs - (resolved_nfft % 2 == 0 ? 1 : 0); ++f) {
+                const auto& v = full_fft[static_cast<size_t>(f)];
+                full_fft[static_cast<size_t>(resolved_nfft - f)] = GpuComplex(v.real(), -v.imag());
+            }
+        }
+        auto full_fft_dev = to_device_array_1d(full_fft);
+        cufftHandle plan;
+        cufftPlan1d(&plan, resolved_nfft, CUFFT_C2C, 1);
+        cufftExecC2C(plan,
+            reinterpret_cast<cufftComplex*>(full_fft_dev.data()),
+            reinterpret_cast<cufftComplex*>(full_fft_dev.data()),
+            CUFFT_INVERSE);
+        cudaDeviceSynchronize();
+        cufftDestroy(plan);
+        std::vector<GpuComplex> time_seg(full_fft_dev.size());
+        full_fft_dev.to_host(time_seg);
+        const int start = seg * step;
         for (int i = 0; i < resolved_nperseg; ++i) {
-            host_signal[static_cast<size_t>(start + i)] +=
-                static_cast<float>(time_seg[static_cast<size_t>(i)].real()) * host_win[static_cast<size_t>(i)];
-            host_norm[static_cast<size_t>(start + i)] +=
-                host_win[static_cast<size_t>(i)] * host_win[static_cast<size_t>(i)];
+            signal[static_cast<size_t>(start + i)] += (time_seg[static_cast<size_t>(i)].real() / static_cast<float>(resolved_nfft)) * win_host[static_cast<size_t>(i)];
+            norm[static_cast<size_t>(start + i)] += win_host[static_cast<size_t>(i)] * win_host[static_cast<size_t>(i)];
         }
     }
-
-    for (int i = 0; i < outputlength; ++i) {
-        if (host_norm[static_cast<size_t>(i)] > 1e-8f) {
-            host_signal[static_cast<size_t>(i)] /= host_norm[static_cast<size_t>(i)];
+    for (size_t i = 0; i < signal.size(); ++i) {
+        if (norm[i] > 1e-8f) {
+            signal[i] /= norm[i];
         }
     }
-
     int final_offset = 0;
-    int final_length = outputlength;
+    int final_length = output_length;
     if (boundary) {
         const int trim = resolved_nperseg / 2;
-        if (outputlength > 2 * trim) {
+        if (output_length > 2 * trim) {
             final_offset = trim;
-            final_length = outputlength - 2 * trim;
+            final_length = output_length - 2 * trim;
         }
     }
-
     std::vector<float> final_signal(static_cast<size_t>(final_length), 0.0f);
-    std::copy(host_signal.begin() + final_offset, host_signal.begin() + final_offset + final_length, final_signal.begin());
-    std::vector<float> host_time(static_cast<size_t>(final_length), 0.0f);
+    std::copy(signal.begin() + final_offset, signal.begin() + final_offset + final_length, final_signal.begin());
+    std::vector<float> times(static_cast<size_t>(final_length), 0.0f);
     for (int i = 0; i < final_length; ++i) {
-        host_time[static_cast<size_t>(i)] = static_cast<float>(i) / fs;
+        times[static_cast<size_t>(i)] = static_cast<float>(i) / fs;
     }
-
-    cusignal::core::DeviceArray<float> t(std::vector<size_t>{(size_t)final_length});
-    cusignal::core::DeviceArray<float> x_out(std::vector<size_t>{(size_t)final_length});
-    t.to_device(host_time);
-    x_out.to_device(final_signal);
-    return std::make_tuple(std::move(t), std::move(x_out));
+    return std::make_tuple(to_device_array_1d(times), to_device_array_1d(final_signal));
 }
+
 
 // ==========================================
 // 函数 5: lombscargle 
@@ -976,40 +1398,37 @@ cusignal::core::DeviceArray<float> lombscargle(const cusignal::core::DeviceArray
     if (x.size() == 0 || freqs.size() == 0) {
         return cusignal::core::DeviceArray<float>(std::vector<size_t>{freqs.size()});
     }
-    std::vector<float> host_y;
-    y.to_host(host_y);
-    float y_dot = 1.0f;
+    std::vector<float> x_host(x.size()), y_host(y.size()), freqs_host(freqs.size());
+    x.to_host(x_host);
+    y.to_host(y_host);
+    freqs.to_host(freqs_host);
+    float mean = 0.0f;
     if (precenter) {
-        float mean = 0.0f;
-        for (float v : host_y) {
+        for (float v : y_host) {
             mean += v;
         }
-        mean /= static_cast<float>(host_y.size());
+        mean /= static_cast<float>(y_host.size());
+    }
+    for (float& v : y_host) {
+        v -= mean;
+    }
+    float y_dot = 1.0f;
+    if (normalize) {
         y_dot = 0.0f;
-        for (float& v : host_y) {
-            v -= mean;
+        for (float v : y_host) {
             y_dot += v * v;
         }
-    } else if (normalize) {
-        y_dot = 0.0f;
-        for (float v : host_y) {
-            y_dot += v * v;
+        if (y_dot <= 1e-12f) {
+            y_dot = 1.0f;
         }
     }
-
-    cusignal::core::DeviceArray<float> y_use(y.shape());
-    y_use.to_device(host_y);
+    auto centered_y = to_device_array_1d(y_host);
     int Nfreqs = freqs.size();
     cusignal::core::DeviceArray<float> pgram(std::vector<size_t>{(size_t)Nfreqs});
     int blockSize = 256;
-    const float y_dot_safe = (normalize && y_dot <= 1e-12f) ? 1.0f : y_dot;
     lombscargle_kernel<<<(Nfreqs + blockSize - 1) / blockSize, blockSize>>>(
-        pgram.data(), x.data(), y_use.data(), freqs.data(), y_dot_safe, x.size(), Nfreqs, normalize);
+        pgram.data(), x.data(), centered_y.data(), freqs.data(), y_dot, x.size(), Nfreqs, normalize);
     cudaDeviceSynchronize();
-    if (normalize && y_dot <= 1e-12f) {
-        std::vector<float> zeros(static_cast<size_t>(Nfreqs), 0.0f);
-        pgram.to_device(zeros);
-    }
     return pgram;
 }
 

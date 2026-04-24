@@ -124,6 +124,145 @@ __global__ void slice_real_kernel(float* out, const float* in, int start, int ou
     }
 }
 
+__global__ void correlate_nd_direct_kernel(
+    float* out,
+    const float* in1,
+    const float* in2,
+    const int* shape1,
+    const int* shape2,
+    const int* out_shape,
+    const int* stride1,
+    const int* stride2,
+    const int* out_stride,
+    const int* shift,
+    int rank,
+    int out_size,
+    int kernel_size)
+{
+    int out_flat = blockIdx.x * blockDim.x + threadIdx.x;
+    if (out_flat >= out_size) {
+        return;
+    }
+
+    int out_coord[8];
+    int remaining = out_flat;
+    for (int axis = 0; axis < rank; ++axis) {
+        out_coord[axis] = remaining / out_stride[axis];
+        remaining %= out_stride[axis];
+    }
+
+    float sum = 0.0f;
+    for (int kernel_flat = 0; kernel_flat < kernel_size; ++kernel_flat) {
+        int kernel_remaining = kernel_flat;
+        int in1_offset = 0;
+        int in2_offset = 0;
+        bool valid = true;
+
+        for (int axis = 0; axis < rank; ++axis) {
+            const int kernel_coord = kernel_remaining / stride2[axis];
+            kernel_remaining %= stride2[axis];
+            const int coord1 = out_coord[axis] + kernel_coord - shift[axis];
+            if (coord1 < 0 || coord1 >= shape1[axis]) {
+                valid = false;
+                break;
+            }
+            in1_offset += coord1 * stride1[axis];
+            in2_offset += (shape2[axis] - 1 - kernel_coord) * stride2[axis];
+        }
+
+        if (valid) {
+            sum += in1[in1_offset] * in2[in2_offset];
+        }
+    }
+
+    out[out_flat] = sum;
+}
+
+std::vector<int> make_strides(const std::vector<int>& shape)
+{
+    std::vector<int> strides(shape.size(), 1);
+    for (int axis = static_cast<int>(shape.size()) - 2; axis >= 0; --axis) {
+        strides[static_cast<size_t>(axis)] =
+            strides[static_cast<size_t>(axis + 1)] * shape[static_cast<size_t>(axis + 1)];
+    }
+    return strides;
+}
+
+cusignal::core::DeviceArray<int> to_device_ints(const std::vector<int>& values)
+{
+    cusignal::core::DeviceArray<int> out(std::vector<size_t>{values.size()});
+    out.to_device(values);
+    return out;
+}
+
+cusignal::core::DeviceArray<float> correlate_nd_direct(
+    const cusignal::core::DeviceArray<float>& in1,
+    const cusignal::core::DeviceArray<float>& in2,
+    const std::string& mode)
+{
+    const auto& shape1_size_t = in1.shape();
+    const auto& shape2_size_t = in2.shape();
+    if (shape1_size_t.size() != shape2_size_t.size()) {
+        throw std::invalid_argument("correlate: N-D inputs must have matching ranks");
+    }
+    const int rank = static_cast<int>(shape1_size_t.size());
+    if (rank <= 1 || rank > 8) {
+        throw std::invalid_argument("correlate: native N-D GPU path supports ranks 2..8");
+    }
+
+    std::vector<int> shape1(static_cast<size_t>(rank));
+    std::vector<int> shape2(static_cast<size_t>(rank));
+    std::vector<int> out_shape_i(static_cast<size_t>(rank));
+    std::vector<int> shift(static_cast<size_t>(rank));
+    std::vector<size_t> out_shape(static_cast<size_t>(rank));
+    int out_size = 1;
+    int kernel_size = 1;
+    for (int axis = 0; axis < rank; ++axis) {
+        shape1[static_cast<size_t>(axis)] = static_cast<int>(shape1_size_t[static_cast<size_t>(axis)]);
+        shape2[static_cast<size_t>(axis)] = static_cast<int>(shape2_size_t[static_cast<size_t>(axis)]);
+        if (shape1[static_cast<size_t>(axis)] <= 0 || shape2[static_cast<size_t>(axis)] <= 0) {
+            throw std::invalid_argument("correlate: inputs must be non-empty along every axis");
+        }
+        auto [axis_out, axis_shift] = resolve_correlation_geometry(
+            shape1[static_cast<size_t>(axis)], shape2[static_cast<size_t>(axis)], mode);
+        out_shape_i[static_cast<size_t>(axis)] = axis_out;
+        shift[static_cast<size_t>(axis)] = axis_shift;
+        out_shape[static_cast<size_t>(axis)] = static_cast<size_t>(axis_out);
+        out_size *= axis_out;
+        kernel_size *= shape2[static_cast<size_t>(axis)];
+    }
+
+    auto stride1 = make_strides(shape1);
+    auto stride2 = make_strides(shape2);
+    auto out_stride = make_strides(out_shape_i);
+    auto d_shape1 = to_device_ints(shape1);
+    auto d_shape2 = to_device_ints(shape2);
+    auto d_out_shape = to_device_ints(out_shape_i);
+    auto d_stride1 = to_device_ints(stride1);
+    auto d_stride2 = to_device_ints(stride2);
+    auto d_out_stride = to_device_ints(out_stride);
+    auto d_shift = to_device_ints(shift);
+
+    cusignal::core::DeviceArray<float> out(out_shape);
+    const int block = 256;
+    correlate_nd_direct_kernel<<<(out_size + block - 1) / block, block>>>(
+        out.data(),
+        in1.data(),
+        in2.data(),
+        d_shape1.data(),
+        d_shape2.data(),
+        d_out_shape.data(),
+        d_stride1.data(),
+        d_stride2.data(),
+        d_out_stride.data(),
+        d_shift.data(),
+        rank,
+        out_size,
+        kernel_size);
+    cudaDeviceSynchronize();
+    return out;
+}
+
 cusignal::core::DeviceArray<float> correlate_fft_full(
     const cusignal::core::DeviceArray<float>& in1,
     const cusignal::core::DeviceArray<float>& in2)
@@ -204,6 +343,9 @@ cusignal::core::DeviceArray<float> correlate(
 {
     if (method != "auto" && method != "direct" && method != "fft") {
         throw std::invalid_argument("correlate: only method='auto', 'direct', or 'fft' is supported");
+    }
+    if (in1.shape().size() != 1 || in2.shape().size() != 1) {
+        return correlate_nd_direct(in1, in2, mode);
     }
     int N = in1.size();
     int M = in2.size();

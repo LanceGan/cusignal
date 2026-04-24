@@ -1,0 +1,141 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"jsonFile" : "directory-.-Debug-f5ebdc15457944623624.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.18"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "cuSignal_Cpp",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "appendix_operator_consistency::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-appendix_operator_consistency-Debug-c88a3dd0e3c3d70c5475.json",
+					"name" : "appendix_operator_consistency",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "cnpy_lib::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-cnpy_lib-Debug-414c38eb7dbd2c2dce7e.json",
+					"name" : "cnpy_lib",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "cuSignal_core::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-cuSignal_core-Debug-5cdb41a196daf1969279.json",
+					"name" : "cuSignal_core",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "cuSignal_cpu_core::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-cuSignal_cpu_core-Debug-0f43045b94985494ea5e.json",
+					"name" : "cuSignal_cpu_core",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task1_operator_consistency::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task1_operator_consistency-Debug-f4adff339781e3e9e90d.json",
+					"name" : "task1_operator_consistency",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task1_radar_cpu::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task1_radar_cpu-Debug-e3f462967caabb013137.json",
+					"name" : "task1_radar_cpu",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task1_radar_gpu::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task1_radar_gpu-Debug-07a074ef7c39f515503c.json",
+					"name" : "task1_radar_gpu",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task2_feature_cpu::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task2_feature_cpu-Debug-031e6b6f43526cc20960.json",
+					"name" : "task2_feature_cpu",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task2_feature_gpu::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task2_feature_gpu-Debug-d7292995caf877fe5d4f.json",
+					"name" : "task2_feature_gpu",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "task2_operator_consistency::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-task2_operator_consistency-Debug-ce652cedd5ad5778871d.json",
+					"name" : "task2_operator_consistency",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/home/lancegan/Datas/Codes/Python/cusignal/build",
+		"source" : "/home/lancegan/Datas/Codes/Python/cusignal"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 3
+	}
+}

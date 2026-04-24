@@ -7,7 +7,7 @@ namespace gpu {
 namespace correlate {
 
 // 1. 1D 互相关
-// 100% 对齐 cusignal.correlate(in1, in2, mode='full', method='auto')
+// 对齐 cusignal.correlate(in1, in2, mode='full', method='auto') 常用接口
 cusignal::core::DeviceArray<float> correlate(
     const cusignal::core::DeviceArray<float>& in1,
     const cusignal::core::DeviceArray<float>& in2,
@@ -15,7 +15,7 @@ cusignal::core::DeviceArray<float> correlate(
     const std::string& method = "auto");
 
 // 2. 2D 互相关
-// 100% 对齐 cusignal.correlate2d(in1, in2, mode='full', boundary='fill', fillvalue=0)
+// 对齐 cusignal.correlate2d(in1, in2, mode='full', boundary='fill', fillvalue=0) 常用接口
 cusignal::core::DeviceArray<float> correlate2d(
     const cusignal::core::DeviceArray<float>& in1,
     const cusignal::core::DeviceArray<float>& in2,
@@ -24,7 +24,7 @@ cusignal::core::DeviceArray<float> correlate2d(
     float fillvalue = 0.0f);
 
 // 3. 计算互相关偏移量
-// 100% 对齐 cusignal.correlation_lags(in1_len, in2_len, mode='full')
+// 对齐 cusignal.correlation_lags(in1_len, in2_len, mode='full') 常用接口
 // 返回值必须是整型 (int)
 cusignal::core::DeviceArray<int> correlation_lags(
     int in1_len, 

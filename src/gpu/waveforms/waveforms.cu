@@ -83,7 +83,8 @@ __global__ void chirp_kernel(
     float phi,
     int method_id,
     bool vertex_zero,
-    int N) {
+    int N,
+    int* error_flag) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < N) {
         float time = t[idx];
@@ -119,7 +120,11 @@ __global__ void chirp_kernel(
             }
         }
         float phase = 2.0f * M_PI * phase_cycles;
-        out[idx] = cosf(phase + phi);
+        const float value = cosf(phase + phi);
+        if (!isfinite(value)) {
+            atomicExch(error_flag, 1);
+        }
+        out[idx] = value;
     }
 }
 
@@ -129,20 +134,20 @@ cusignal::core::DeviceArray<float> chirp(const cusignal::core::DeviceArray<float
     int N = t.size();
     cusignal::core::DeviceArray<float> out(t.shape());
     float phi_rad = phi * kPi / 180.0f; // 转弧度
+    int* d_error_flag = nullptr;
+    cudaMalloc(&d_error_flag, sizeof(int));
+    cudaMemset(d_error_flag, 0, sizeof(int));
     
     int blockSize = 256;
     int gridSize = (N + blockSize - 1) / blockSize;
-    chirp_kernel<<<gridSize, blockSize>>>(out.data(), t.data(), f0, t1, f1, phi_rad, method_id, vertex_zero, N);
+    chirp_kernel<<<gridSize, blockSize>>>(out.data(), t.data(), f0, t1, f1, phi_rad, method_id, vertex_zero, N, d_error_flag);
     cudaDeviceSynchronize();
 
-    if (method_id == 3 && std::fabs(f1 - f0) >= kEps) {
-        std::vector<float> host_out;
-        out.to_host(host_out);
-        for (float value : host_out) {
-            if (!std::isfinite(value)) {
-                throw std::invalid_argument("chirp hyperbolic encountered singularity in phase evaluation");
-            }
-        }
+    int h_error_flag = 0;
+    cudaMemcpy(&h_error_flag, d_error_flag, sizeof(int), cudaMemcpyDeviceToHost);
+    cudaFree(d_error_flag);
+    if (h_error_flag != 0) {
+        throw std::invalid_argument("chirp encountered non-finite phase evaluation");
     }
     return out;
 }

@@ -279,20 +279,6 @@ CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.s"
 	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
 
-CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/flags.make
-CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: ../src/gpu/utils/utility.cu
-CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o: CMakeFiles/cuSignal_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CUDA object CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o"
-	/usr/local/cuda-11.7/bin/nvcc -forward-unknown-to-host-compiler $(CUDA_DEFINES) $(CUDA_INCLUDES) $(CUDA_FLAGS) -MD -MT CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o -MF CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o.d -x cu -c /home/lancegan/Datas/Codes/Python/cusignal/src/gpu/utils/utility.cu -o CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
-
-CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CUDA source to CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.i"
-	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_PREPROCESSED_SOURCE
-
-CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CUDA source to assembly CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.s"
-	$(CMAKE_COMMAND) -E cmake_unimplemented_variable CMAKE_CUDA_CREATE_ASSEMBLY_SOURCE
-
 # Object files for target cuSignal_core
 cuSignal_core_OBJECTS = \
 "CMakeFiles/cuSignal_core.dir/src/gpu/radartools/pulse_compression.cu.o" \
@@ -309,8 +295,7 @@ cuSignal_core_OBJECTS = \
 "CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o" \
 "CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o" \
 "CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o" \
-"CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o"
+"CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o"
 
 # External object files for target cuSignal_core
 cuSignal_core_EXTERNAL_OBJECTS =
@@ -330,10 +315,9 @@ libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/spectral/spectral.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/wavelets/wavelets.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/peak_finding/peak_finding.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/estimation/kalmanfilter.cu.o
-libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/src/gpu/utils/utility.cu.o
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/build.make
 libcuSignal_core.a: CMakeFiles/cuSignal_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Linking CXX static library libcuSignal_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Linking CXX static library libcuSignal_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/cuSignal_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/cuSignal_core.dir/link.txt --verbose=$(VERBOSE)
 

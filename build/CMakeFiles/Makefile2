@@ -66,12 +66,13 @@ CMAKE_BINARY_DIR = /home/lancegan/Datas/Codes/Python/cusignal/build
 all: CMakeFiles/cuSignal_core.dir/all
 all: CMakeFiles/cuSignal_cpu_core.dir/all
 all: CMakeFiles/cnpy_lib.dir/all
-all: CMakeFiles/task1_radar.dir/all
+all: CMakeFiles/task1_radar_gpu.dir/all
 all: CMakeFiles/task1_radar_cpu.dir/all
-all: CMakeFiles/task2_feature.dir/all
+all: CMakeFiles/task2_feature_gpu.dir/all
 all: CMakeFiles/task2_feature_cpu.dir/all
 all: CMakeFiles/task1_operator_consistency.dir/all
 all: CMakeFiles/task2_operator_consistency.dir/all
+all: CMakeFiles/appendix_operator_consistency.dir/all
 .PHONY : all
 
 # The main recursive "preinstall" target.
@@ -82,12 +83,13 @@ preinstall:
 clean: CMakeFiles/cuSignal_core.dir/clean
 clean: CMakeFiles/cuSignal_cpu_core.dir/clean
 clean: CMakeFiles/cnpy_lib.dir/clean
-clean: CMakeFiles/task1_radar.dir/clean
+clean: CMakeFiles/task1_radar_gpu.dir/clean
 clean: CMakeFiles/task1_radar_cpu.dir/clean
-clean: CMakeFiles/task2_feature.dir/clean
+clean: CMakeFiles/task2_feature_gpu.dir/clean
 clean: CMakeFiles/task2_feature_cpu.dir/clean
 clean: CMakeFiles/task1_operator_consistency.dir/clean
 clean: CMakeFiles/task2_operator_consistency.dir/clean
+clean: CMakeFiles/appendix_operator_consistency.dir/clean
 .PHONY : clean
 
 #=============================================================================
@@ -97,12 +99,12 @@ clean: CMakeFiles/task2_operator_consistency.dir/clean
 CMakeFiles/cuSignal_core.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_core.dir/build.make CMakeFiles/cuSignal_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 "Built target cuSignal_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 "Built target cuSignal_core"
 .PHONY : CMakeFiles/cuSignal_core.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/cuSignal_core.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 33
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 32
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/cuSignal_core.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
 .PHONY : CMakeFiles/cuSignal_core.dir/rule
@@ -123,7 +125,7 @@ CMakeFiles/cuSignal_core.dir/clean:
 CMakeFiles/cuSignal_cpu_core.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cuSignal_cpu_core.dir/build.make CMakeFiles/cuSignal_cpu_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35 "Built target cuSignal_cpu_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36 "Built target cuSignal_cpu_core"
 .PHONY : CMakeFiles/cuSignal_cpu_core.dir/all
 
 # Build rule for subdir invocation for target.
@@ -149,7 +151,7 @@ CMakeFiles/cuSignal_cpu_core.dir/clean:
 CMakeFiles/cnpy_lib.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/cnpy_lib.dir/build.make CMakeFiles/cnpy_lib.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=1,2 "Built target cnpy_lib"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=3,4 "Built target cnpy_lib"
 .PHONY : CMakeFiles/cnpy_lib.dir/all
 
 # Build rule for subdir invocation for target.
@@ -169,32 +171,32 @@ CMakeFiles/cnpy_lib.dir/clean:
 .PHONY : CMakeFiles/cnpy_lib.dir/clean
 
 #=============================================================================
-# Target rules for target CMakeFiles/task1_radar.dir
+# Target rules for target CMakeFiles/task1_radar_gpu.dir
 
 # All Build rule for target.
-CMakeFiles/task1_radar.dir/all: CMakeFiles/cuSignal_core.dir/all
-CMakeFiles/task1_radar.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
-CMakeFiles/task1_radar.dir/all: CMakeFiles/cnpy_lib.dir/all
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/depend
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=38,39 "Built target task1_radar"
-.PHONY : CMakeFiles/task1_radar.dir/all
+CMakeFiles/task1_radar_gpu.dir/all: CMakeFiles/cuSignal_core.dir/all
+CMakeFiles/task1_radar_gpu.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
+CMakeFiles/task1_radar_gpu.dir/all: CMakeFiles/cnpy_lib.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=41,42 "Built target task1_radar_gpu"
+.PHONY : CMakeFiles/task1_radar_gpu.dir/all
 
 # Build rule for subdir invocation for target.
-CMakeFiles/task1_radar.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 37
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task1_radar.dir/all
+CMakeFiles/task1_radar_gpu.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 36
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task1_radar_gpu.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
-.PHONY : CMakeFiles/task1_radar.dir/rule
+.PHONY : CMakeFiles/task1_radar_gpu.dir/rule
 
 # Convenience name for target.
-task1_radar: CMakeFiles/task1_radar.dir/rule
-.PHONY : task1_radar
+task1_radar_gpu: CMakeFiles/task1_radar_gpu.dir/rule
+.PHONY : task1_radar_gpu
 
 # clean rule for target.
-CMakeFiles/task1_radar.dir/clean:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar.dir/build.make CMakeFiles/task1_radar.dir/clean
-.PHONY : CMakeFiles/task1_radar.dir/clean
+CMakeFiles/task1_radar_gpu.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_gpu.dir/build.make CMakeFiles/task1_radar_gpu.dir/clean
+.PHONY : CMakeFiles/task1_radar_gpu.dir/clean
 
 #=============================================================================
 # Target rules for target CMakeFiles/task1_radar_cpu.dir
@@ -204,7 +206,7 @@ CMakeFiles/task1_radar_cpu.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
 CMakeFiles/task1_radar_cpu.dir/all: CMakeFiles/cnpy_lib.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_radar_cpu.dir/build.make CMakeFiles/task1_radar_cpu.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=40,41 "Built target task1_radar_cpu"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=39,40 "Built target task1_radar_cpu"
 .PHONY : CMakeFiles/task1_radar_cpu.dir/all
 
 # Build rule for subdir invocation for target.
@@ -224,32 +226,32 @@ CMakeFiles/task1_radar_cpu.dir/clean:
 .PHONY : CMakeFiles/task1_radar_cpu.dir/clean
 
 #=============================================================================
-# Target rules for target CMakeFiles/task2_feature.dir
+# Target rules for target CMakeFiles/task2_feature_gpu.dir
 
 # All Build rule for target.
-CMakeFiles/task2_feature.dir/all: CMakeFiles/cuSignal_core.dir/all
-CMakeFiles/task2_feature.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
-CMakeFiles/task2_feature.dir/all: CMakeFiles/cnpy_lib.dir/all
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/depend
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=42,43 "Built target task2_feature"
-.PHONY : CMakeFiles/task2_feature.dir/all
+CMakeFiles/task2_feature_gpu.dir/all: CMakeFiles/cuSignal_core.dir/all
+CMakeFiles/task2_feature_gpu.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
+CMakeFiles/task2_feature_gpu.dir/all: CMakeFiles/cnpy_lib.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=45,46 "Built target task2_feature_gpu"
+.PHONY : CMakeFiles/task2_feature_gpu.dir/all
 
 # Build rule for subdir invocation for target.
-CMakeFiles/task2_feature.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 37
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task2_feature.dir/all
+CMakeFiles/task2_feature_gpu.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 36
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task2_feature_gpu.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
-.PHONY : CMakeFiles/task2_feature.dir/rule
+.PHONY : CMakeFiles/task2_feature_gpu.dir/rule
 
 # Convenience name for target.
-task2_feature: CMakeFiles/task2_feature.dir/rule
-.PHONY : task2_feature
+task2_feature_gpu: CMakeFiles/task2_feature_gpu.dir/rule
+.PHONY : task2_feature_gpu
 
 # clean rule for target.
-CMakeFiles/task2_feature.dir/clean:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature.dir/build.make CMakeFiles/task2_feature.dir/clean
-.PHONY : CMakeFiles/task2_feature.dir/clean
+CMakeFiles/task2_feature_gpu.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_gpu.dir/build.make CMakeFiles/task2_feature_gpu.dir/clean
+.PHONY : CMakeFiles/task2_feature_gpu.dir/clean
 
 #=============================================================================
 # Target rules for target CMakeFiles/task2_feature_cpu.dir
@@ -259,7 +261,7 @@ CMakeFiles/task2_feature_cpu.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
 CMakeFiles/task2_feature_cpu.dir/all: CMakeFiles/cnpy_lib.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_feature_cpu.dir/build.make CMakeFiles/task2_feature_cpu.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=44,45 "Built target task2_feature_cpu"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=43,44 "Built target task2_feature_cpu"
 .PHONY : CMakeFiles/task2_feature_cpu.dir/all
 
 # Build rule for subdir invocation for target.
@@ -287,12 +289,12 @@ CMakeFiles/task1_operator_consistency.dir/all: CMakeFiles/cuSignal_cpu_core.dir/
 CMakeFiles/task1_operator_consistency.dir/all: CMakeFiles/cnpy_lib.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task1_operator_consistency.dir/build.make CMakeFiles/task1_operator_consistency.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=36,37 "Built target task1_operator_consistency"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=37,38 "Built target task1_operator_consistency"
 .PHONY : CMakeFiles/task1_operator_consistency.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/task1_operator_consistency.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 37
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 36
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task1_operator_consistency.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
 .PHONY : CMakeFiles/task1_operator_consistency.dir/rule
@@ -315,12 +317,12 @@ CMakeFiles/task2_operator_consistency.dir/all: CMakeFiles/cuSignal_cpu_core.dir/
 CMakeFiles/task2_operator_consistency.dir/all: CMakeFiles/cnpy_lib.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=46,47 "Built target task2_operator_consistency"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=47,48 "Built target task2_operator_consistency"
 .PHONY : CMakeFiles/task2_operator_consistency.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/task2_operator_consistency.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 37
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 36
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/task2_operator_consistency.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
 .PHONY : CMakeFiles/task2_operator_consistency.dir/rule
@@ -333,6 +335,33 @@ task2_operator_consistency: CMakeFiles/task2_operator_consistency.dir/rule
 CMakeFiles/task2_operator_consistency.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/task2_operator_consistency.dir/build.make CMakeFiles/task2_operator_consistency.dir/clean
 .PHONY : CMakeFiles/task2_operator_consistency.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/appendix_operator_consistency.dir
+
+# All Build rule for target.
+CMakeFiles/appendix_operator_consistency.dir/all: CMakeFiles/cuSignal_core.dir/all
+CMakeFiles/appendix_operator_consistency.dir/all: CMakeFiles/cuSignal_cpu_core.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles --progress-num=1,2 "Built target appendix_operator_consistency"
+.PHONY : CMakeFiles/appendix_operator_consistency.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/appendix_operator_consistency.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 34
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/appendix_operator_consistency.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/lancegan/Datas/Codes/Python/cusignal/build/CMakeFiles 0
+.PHONY : CMakeFiles/appendix_operator_consistency.dir/rule
+
+# Convenience name for target.
+appendix_operator_consistency: CMakeFiles/appendix_operator_consistency.dir/rule
+.PHONY : appendix_operator_consistency
+
+# clean rule for target.
+CMakeFiles/appendix_operator_consistency.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/appendix_operator_consistency.dir/build.make CMakeFiles/appendix_operator_consistency.dir/clean
+.PHONY : CMakeFiles/appendix_operator_consistency.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.

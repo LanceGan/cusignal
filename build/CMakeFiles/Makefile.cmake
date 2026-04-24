@@ -55,10 +55,11 @@ set(CMAKE_DEPEND_INFO_FILES
   "CMakeFiles/cuSignal_core.dir/DependInfo.cmake"
   "CMakeFiles/cuSignal_cpu_core.dir/DependInfo.cmake"
   "CMakeFiles/cnpy_lib.dir/DependInfo.cmake"
-  "CMakeFiles/task1_radar.dir/DependInfo.cmake"
+  "CMakeFiles/task1_radar_gpu.dir/DependInfo.cmake"
   "CMakeFiles/task1_radar_cpu.dir/DependInfo.cmake"
-  "CMakeFiles/task2_feature.dir/DependInfo.cmake"
+  "CMakeFiles/task2_feature_gpu.dir/DependInfo.cmake"
   "CMakeFiles/task2_feature_cpu.dir/DependInfo.cmake"
   "CMakeFiles/task1_operator_consistency.dir/DependInfo.cmake"
   "CMakeFiles/task2_operator_consistency.dir/DependInfo.cmake"
+  "CMakeFiles/appendix_operator_consistency.dir/DependInfo.cmake"
   )

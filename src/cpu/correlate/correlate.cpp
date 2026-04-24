@@ -2,20 +2,31 @@
 
 #include <algorithm>
 #include <cmath>
-#include <complex>
+#include <functional>
 #include <numeric>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
+#include "cusignal/core/complex.h"
+
 namespace {
 
-using Complex = std::complex<float>;
+using Complex = cusignal::core::Complex64;
 constexpr float kPi = 3.14159265358979323846f;
 
 template <typename T>
 cusignal::core::HostArray<T> to_host_array_1d(const std::vector<T>& values) {
     cusignal::core::HostArray<T> out(std::vector<size_t>{values.size()});
+    out.from_host(values);
+    return out;
+}
+
+template <typename T>
+cusignal::core::HostArray<T> to_host_array_nd(
+    const std::vector<T>& values,
+    const std::vector<size_t>& shape) {
+    cusignal::core::HostArray<T> out(shape);
     out.from_host(values);
     return out;
 }
@@ -197,6 +208,129 @@ bool should_use_fft(int N, int M, const std::string& method) {
     return static_cast<long long>(N) * static_cast<long long>(M) >= 4096;
 }
 
+std::vector<size_t> compute_strides(const std::vector<size_t>& shape) {
+    std::vector<size_t> strides(shape.size(), 1);
+    size_t stride = 1;
+    for (size_t i = shape.size(); i-- > 0;) {
+        strides[i] = stride;
+        stride *= shape[i];
+    }
+    return strides;
+}
+
+size_t product(const std::vector<size_t>& shape) {
+    return std::accumulate(shape.begin(), shape.end(), size_t{1}, std::multiplies<size_t>());
+}
+
+std::vector<size_t> unravel_index(size_t flat_index, const std::vector<size_t>& shape) {
+    std::vector<size_t> coords(shape.size(), 0);
+    for (size_t i = shape.size(); i-- > 0;) {
+        coords[i] = flat_index % shape[i];
+        flat_index /= shape[i];
+    }
+    return coords;
+}
+
+void validate_correlate_nd_shapes(
+    const std::vector<size_t>& shape1,
+    const std::vector<size_t>& shape2) {
+    if (shape1.empty() || shape2.empty()) {
+        throw std::invalid_argument("correlate: inputs must have rank >= 1");
+    }
+    if (shape1.size() != shape2.size()) {
+        throw std::invalid_argument("correlate: inputs must have the same rank for N-D correlation");
+    }
+    for (size_t dim = 0; dim < shape1.size(); ++dim) {
+        if (shape1[dim] == 0 || shape2[dim] == 0) {
+            throw std::invalid_argument("correlate: inputs must be non-empty along every dimension");
+        }
+    }
+}
+
+std::vector<size_t> resolve_correlation_output_shape(
+    const std::vector<size_t>& shape1,
+    const std::vector<size_t>& shape2,
+    const std::string& mode) {
+    std::vector<size_t> out(shape1.size(), 0);
+    for (size_t dim = 0; dim < shape1.size(); ++dim) {
+        if (mode == "full") {
+            out[dim] = shape1[dim] + shape2[dim] - 1;
+        } else if (mode == "same") {
+            out[dim] = shape1[dim];
+        } else if (mode == "valid") {
+            out[dim] = std::max(shape1[dim], shape2[dim]) - std::min(shape1[dim], shape2[dim]) + 1;
+        } else {
+            throw std::invalid_argument("correlate: mode must be 'full', 'valid', or 'same'");
+        }
+    }
+    return out;
+}
+
+std::vector<int> resolve_correlation_shift_nd(
+    const std::vector<size_t>& shape1,
+    const std::vector<size_t>& shape2,
+    const std::string& mode) {
+    std::vector<int> shifts(shape1.size(), 0);
+    for (size_t dim = 0; dim < shape1.size(); ++dim) {
+        if (mode == "full") {
+            shifts[dim] = static_cast<int>(shape2[dim]) - 1;
+        } else if (mode == "same") {
+            shifts[dim] = static_cast<int>(shape2[dim] / 2);
+        } else if (mode == "valid") {
+            shifts[dim] = (shape1[dim] >= shape2[dim]) ? 0 : static_cast<int>(shape2[dim] - shape1[dim]);
+        } else {
+            throw std::invalid_argument("correlate: mode must be 'full', 'valid', or 'same'");
+        }
+    }
+    return shifts;
+}
+
+cusignal::core::HostArray<float> correlate_direct_nd(
+    const cusignal::core::HostArray<float>& in1,
+    const cusignal::core::HostArray<float>& in2,
+    const std::string& mode) {
+    const auto& shape1 = in1.shape();
+    const auto& shape2 = in2.shape();
+    validate_correlate_nd_shapes(shape1, shape2);
+
+    const auto out_shape = resolve_correlation_output_shape(shape1, shape2, mode);
+    const auto shifts = resolve_correlation_shift_nd(shape1, shape2, mode);
+    const auto in1_strides = compute_strides(shape1);
+    const auto in2_strides = compute_strides(shape2);
+    const size_t out_size = product(out_shape);
+    const size_t kernel_size = in2.size();
+    std::vector<float> out(out_size, 0.0f);
+
+    for (size_t out_flat = 0; out_flat < out_size; ++out_flat) {
+        const auto out_coords = unravel_index(out_flat, out_shape);
+        float sum = 0.0f;
+        for (size_t kernel_flat = 0; kernel_flat < kernel_size; ++kernel_flat) {
+            const auto kernel_coords = unravel_index(kernel_flat, shape2);
+            size_t in1_flat = 0;
+            size_t in2_rev_flat = 0;
+            bool inside = true;
+            for (size_t dim = 0; dim < shape1.size(); ++dim) {
+                const int source_coord =
+                    static_cast<int>(out_coords[dim]) +
+                    static_cast<int>(kernel_coords[dim]) -
+                    shifts[dim];
+                if (source_coord < 0 || source_coord >= static_cast<int>(shape1[dim])) {
+                    inside = false;
+                    break;
+                }
+                in1_flat += static_cast<size_t>(source_coord) * in1_strides[dim];
+                in2_rev_flat += (shape2[dim] - 1 - kernel_coords[dim]) * in2_strides[dim];
+            }
+            if (inside) {
+                sum += in1[in1_flat] * in2[in2_rev_flat];
+            }
+        }
+        out[out_flat] = sum;
+    }
+
+    return to_host_array_nd(out, out_shape);
+}
+
 }  // namespace
 
 cusignal::core::HostArray<float> correlate(
@@ -206,6 +340,9 @@ cusignal::core::HostArray<float> correlate(
     const std::string& method) {
     if (method != "auto" && method != "direct" && method != "fft") {
         throw std::invalid_argument("correlate: only method='auto', 'direct', or 'fft' is supported");
+    }
+    if (in1.shape().size() != 1 || in2.shape().size() != 1) {
+        return correlate_direct_nd(in1, in2, mode);
     }
     const int N = static_cast<int>(in1.size());
     const int M = static_cast<int>(in2.size());

@@ -10,7 +10,7 @@ namespace filtering {
 
 // ==========================================
 // 1. firfilter (1D FIR 滤波器)
-// 100% 对齐 cusignal: firfilter(b, x, axis=-1, zi=None)
+// 对齐 cusignal 常用接口: firfilter(b, x, axis=-1, zi=None)
 // ==========================================
 
 // 版本 A：无 zi 状态 (返回单个数组)
@@ -37,7 +37,7 @@ cusignal::core::DeviceArray<float> lfilter_zi(
 
 // ==========================================
 // 2. hilbert (希尔伯特变换)
-// 100% 对齐 cusignal: hilbert(x, N=None, axis=-1)
+// 对齐 cusignal 常用接口: hilbert(x, N=None, axis=-1)
 // ==========================================
 cusignal::core::DeviceArray<cusignal::core::Complex64> hilbert(
     const cusignal::core::DeviceArray<float>& x,
@@ -51,7 +51,7 @@ cusignal::core::DeviceArray<cusignal::core::Complex64> hilbert2(
 
 // ------------------------------------------
 // 3. freq_shift (频率移位)
-// 100% 对齐 cusignal: freq_shift(x, freq, fs)
+// 对齐 cusignal 常用接口: freq_shift(x, freq, fs)
 // ------------------------------------------
 cusignal::core::DeviceArray<cusignal::core::Complex64> freq_shift(
     const cusignal::core::DeviceArray<float>& x,
@@ -65,7 +65,7 @@ cusignal::core::DeviceArray<cusignal::core::Complex64> freq_shift(
 
 // ------------------------------------------
 // 4. detrend (去趋势项)
-// 100% 对齐 cusignal: detrend(data, axis=-1, type="linear", bp=0, overwrite_data=False)
+// 对齐 cusignal 常用接口: detrend(data, axis=-1, type="linear", bp=0, overwrite_data=False)
 // ------------------------------------------
 cusignal::core::DeviceArray<float> detrend(
     const cusignal::core::DeviceArray<float>& data,
@@ -76,7 +76,7 @@ cusignal::core::DeviceArray<float> detrend(
 
 // ------------------------------------------
 // 5. wiener (维纳滤波器)
-// 100% 对齐 cusignal: wiener(im, mysize=None, noise=None)
+// 对齐 cusignal 常用接口: wiener(im, mysize=None, noise=None)
 // 注意：Python 原生中的 mysize 默认是 3
 // ------------------------------------------
 cusignal::core::DeviceArray<float> wiener(
@@ -86,7 +86,7 @@ cusignal::core::DeviceArray<float> wiener(
 
 // ------------------------------------------
 // 6. resample (基于 FFT 的重采样)
-// 100% 对齐 cusignal: resample(x, num, t=None, axis=0, window=None, domain="time")
+// 对齐 cusignal 常用接口: resample(x, num, t=None, axis=0, window=None, domain="time")
 // 由于 C++ 返回类型限制，我们重载有无时间序列 `t` 的版本
 // ------------------------------------------
 
@@ -132,6 +132,22 @@ cusignal::core::DeviceArray<float> decimate(
     const std::string& ftype = "iir",
     int axis = -1,
     bool zero_phase = true);
+
+cusignal::core::DeviceArray<float> sosfilt(
+    const cusignal::core::DeviceArray<float>& sos,
+    const cusignal::core::DeviceArray<float>& x,
+    int axis = -1);
+
+std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>> sosfilt(
+    const cusignal::core::DeviceArray<float>& sos,
+    const cusignal::core::DeviceArray<float>& x,
+    const cusignal::core::DeviceArray<float>& zi,
+    int axis = -1);
+
+cusignal::core::DeviceArray<cusignal::core::Complex64> channelize_poly(
+    const cusignal::core::DeviceArray<float>& x,
+    const cusignal::core::DeviceArray<float>& h,
+    int n_chans);
 
 } // namespace filtering
 } // namespace gpu
