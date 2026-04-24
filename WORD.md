@@ -2,25 +2,28 @@
 
 本作品围绕“GPU 芯片的信号处理加速库及算法开发”这一主题，完成了面向任务一、任务二以及附录额外算子的 C++/CUDA 信号处理算子库开发，并构建了与 GPU 算子严格对应的 CPU 验证版本。整体工作并非只完成两个演示程序，而是以两个任务为牵引，沉淀出一套接口统一、结构清晰、可独立验证的 `cuSignal` 风格 C++ 算子库。
 
-本作品的核心亮点概括如下：
+本页重点概括的是**整个算子库本身的亮点**，而不仅仅是两个应用程序的运行结果：
 
-1. **CPU/GPU 双实现严格对应**  
-   任务一、任务二涉及的核心算子均同时提供 CPU 与 GPU 版本，调用接口保持一致，满足“以 CPU 实现作为误差对比基准”的验证要求。
+1. **统一的 CPU/GPU 算子接口体系**  
+   全库在 `include/cusignal/cpu/` 与 `include/cusignal/gpu/` 下分别组织 CPU 与 GPU 头文件，函数命名、参数顺序、默认值和返回结构尽量保持一致，使同一算子可以在两套后端下平行调用。
 
-2. **统一的数据与复数抽象**  
-   项目采用 `HostArray`、`DeviceArray` 与 `Complex64` 统一 CPU/GPU 的数组和复数接口，在公共头文件、实现层、测试层均保持同构设计。
+2. **统一的核心数据抽象层**  
+   算子库没有直接把 `std::vector`、`std::complex<float>`、裸 `cudaMalloc` 指针暴露到所有模块，而是通过 `HostArray`、`DeviceArray` 和 `Complex64` 形成稳定的公共接口层，显著降低了 CPU/GPU 双实现时的接口割裂风险。
 
-3. **主链路与算子库分离**  
-   任务一、任务二的应用程序只负责组织处理流程，具体计算逻辑全部由底层算子库完成，便于独立测试、独立计时和后续扩展。
+3. **模块化算子分层清晰**  
+   算子按 `radartools / waveforms / windows / filtering / correlate / spectral / wavelets / peak_finding / estimation` 等模块组织，主程序只负责任务编排，不承担算子本体实现，从而使库具备复用价值。
 
-4. **验证闭环完整**  
-   项目同时提供主链路 GPU/CPU 对比报告、算子一致性检验程序和附录额外算子的独立验证入口，使评审可以从“任务结果”“算子精度”“异常行为”三个层面进行检查。
+4. **面向工程验证而设计**  
+   每个核心模块不仅有实现代码，还有 CPU/GPU 一致性检验、主链路报告和异常输入保护，形成“接口—实现—测试—报告”一体化闭环，便于评审逐层核查。
 
 5. **GPU 原生实现导向明确**  
-   关键 GPU 算子采用 CUDA Kernel 与 `cuFFT` 实现，遵守比赛中“禁止使用 `thrust`”的约束，避免出现“GPU 仅做外层封装、CPU 执行实际计算”的实现风险。
+   算子库的 GPU 侧以 CUDA Kernel 与 `cuFFT` 为主要实现手段，严格避免使用 `thrust`，并持续审计 GPU 路径，避免出现“接口在 GPU、计算在 CPU”的伪 GPU 实现。
 
-6. **结果正确且指标明确**  
-   任务一最终稳定检测到单目标，距离索引为 `2666`，物理距离为 `7998 m`；任务二成功完成多域特征提取、峰值定位与 Kalman 参数估计，两条主链路均具备完整的 CPU/GPU 对照结果。
+6. **统一复数与多维数据支持具有可扩展性**  
+   算子库不是为单个任务硬编码一组 1D 接口，而是从一开始就在公共数据层保留 shape 信息，并在多个模块中逐步补齐 `axis`、2D/ND 输入和紧凑/批处理布局，具备继续扩展为更完整信号处理库的基础。
+
+7. **任务驱动与库建设并重**  
+   任务一、任务二提供了两条真实处理链，附录算子则补足了库的横向覆盖面，使项目既能展示典型应用，也能体现算子库建设能力。
 
 ---
 
@@ -89,7 +92,112 @@
 - `HostArray<T>`：CPU 侧数组封装
 - `DeviceArray<T>`：GPU 侧数组封装
 
-这一层的作用是让 CPU/GPU 两侧在接口形式上尽量同构，从而降低迁移和验证成本。
+这一层并不是简单的“数据容器”，而是整个算子库能够稳定扩展的基础。它主要解决了三个关键问题：
+
+1. **统一复数表达问题**  
+   CPU 侧天然倾向于使用 `std::complex<float>`，GPU 侧则常见 `cuComplex` 或自定义 `float2`。如果两侧直接采用不同复数类型，那么公共头文件、算子签名、测试代码和导出逻辑都会被迫分裂。本项目通过 `Complex64` 提供统一的实部/虚部访问、共轭、模长和极坐标构造接口，使 CPU/GPU 在接口层使用同一种复数抽象。
+
+2. **统一多维数组接口问题**  
+   任务一和任务二虽然主链中很多数据是一维或二维，但从库设计角度看，`spectrogram`、`stft`、`correlate`、`firfilter`、`argrelextrema` 等算子都需要逐步支持 `axis` 和 2D/ND 输入。若仅依赖裸指针或单纯的一维长度，很难在库级接口上保留形状信息。本项目的 `HostArray` 与 `DeviceArray` 在构造时都显式保存 `shape`，从而让上层算子能够统一处理批维、轴变换和多维输出。
+
+3. **统一主机/设备搬运语义问题**  
+   若每个模块都自行维护 `cudaMalloc`、`cudaMemcpy` 和 shape 解释逻辑，不仅容易出错，也难以形成统一的错误处理与测试风格。`DeviceArray` 将显存分配、释放、移动语义和主机—设备数据搬运都集中封装，降低了算子实现层的样板代码数量。
+
+下面给出三段最关键的核心数据层源码。
+
+**（a）统一复数类型 `Complex64`**
+
+文件：`include/cusignal/core/complex.h`
+
+```cpp
+struct Complex64 {
+    float x;
+    float y;
+
+    __host__ __device__ Complex64(float real = 0.0f, float imag = 0.0f)
+        : x(real), y(imag) {}
+
+    __host__ __device__ float real() const { return x; }
+    __host__ __device__ float imag() const { return y; }
+};
+
+__host__ __device__ inline Complex64 conj(const Complex64& value) {
+    return Complex64(value.x, -value.y);
+}
+
+__host__ __device__ inline float norm(const Complex64& value) {
+    return value.x * value.x + value.y * value.y;
+}
+```
+
+这段代码的意义在于：`Complex64` 同时具有 `__host__` 和 `__device__` 属性，因此 CPU 与 GPU 代码都可以直接复用同一套复数运算接口。
+
+**（b）CPU 侧数组封装 `HostArray<T>`**
+
+文件：`include/cusignal/core/host_array.h`
+
+```cpp
+template <typename T>
+class HostArray {
+public:
+    explicit HostArray(const std::vector<size_t>& shape)
+        : m_shape(shape),
+          m_size(std::accumulate(shape.begin(), shape.end(), size_t{1}, std::multiplies<size_t>())),
+          m_data(m_size) {}
+
+    size_t size() const { return m_size; }
+    const std::vector<size_t>& shape() const { return m_shape; }
+
+    void from_host(const std::vector<T>& values) {
+        if (values.size() != m_size) {
+            throw std::runtime_error("Size mismatch!");
+        }
+        m_data = values;
+    }
+};
+```
+
+这里最关键的不是 `std::vector` 本身，而是 `HostArray` 在内部同时维护了 `shape` 与扁平存储 `m_data`。这使 CPU 参考实现可以在保持简单内存模型的同时，支持多维输入输出和 shape 校验。
+
+**（c）GPU 侧数组封装 `DeviceArray<T>`**
+
+文件：`include/cusignal/core/device_array.h`
+
+```cpp
+template <typename T>
+class DeviceArray {
+private:
+    T* d_data;
+    size_t m_size;
+    std::vector<size_t> m_shape;
+
+public:
+    explicit DeviceArray(const std::vector<size_t>& shape)
+        : d_data(nullptr), m_shape(shape) {
+        m_size = std::accumulate(shape.begin(), shape.end(), 1ULL, std::multiplies<size_t>());
+        if (m_size > 0) {
+            cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_data), m_size * sizeof(T));
+            if (err != cudaSuccess) {
+                throw std::runtime_error("CUDA Malloc Failed! Insufficient VRAM.");
+            }
+        }
+    }
+
+    void to_device(const std::vector<T>& h_data) {
+        if (h_data.size() != m_size) throw std::runtime_error("Size mismatch!");
+        cudaMemcpy(d_data, h_data.data(), m_size * sizeof(T), cudaMemcpyHostToDevice);
+    }
+
+    void to_host(std::vector<T>& h_data) const {
+        if (h_data.size() != m_size) h_data.resize(m_size);
+        cudaMemcpy(h_data.data(), d_data, m_size * sizeof(T), cudaMemcpyDeviceToHost);
+    }
+};
+```
+
+`DeviceArray` 的价值在于：它把 GPU 内存分配、数据搬运、多维 shape 信息和移动语义封装进统一对象中。这样算子实现层只需要关注“如何计算”，而不需要在每个函数里重复编写显存生命周期管理代码。
+
+综上，核心数据层不是附属代码，而是整个算子库能够做到“CPU/GPU 接口严格一致、支持多维 shape、便于一致性检验”的底层基础设施。
 
 ### （2）CPU 算子层
 
@@ -132,45 +240,69 @@
 
 ## 2.2 软件栈
 
-本项目采用的软件栈如下：
+本项目的软件栈围绕“C++ 主体实现、CUDA 原生加速、Python 仅用于结果汇总”这一原则展开，既保证了算子库主体的独立性，也保证了评测过程中的结果可复现性。具体如下：
 
 - **语言**：C++ / CUDA C++
 - **GPU 基础库**：CUDA Runtime、`cuFFT`
 - **CPU 基础库**：C++ 标准库
 - **数据读写**：`cnpy`
 - **构建系统**：CMake
-- **报告自动化脚本**：Python（仅做报告汇总，不参与 CPU/GPU 实际计算）
+- **开发验证环境**：基于 CUDA 11.7 兼容环境完成开发、编译与功能验证
+- **报告自动化脚本**：Python（仅用于汇总测试结果、生成对比报告，不参与 CPU/GPU 实际计算）
 
 ## 2.3 统一复数与数组设计
 
 ### `Complex64`
 
-项目统一使用 `Complex64` 作为公共复数接口类型，其设计动机如下：
+项目统一使用 `Complex64` 作为公共复数接口类型，其设计目的主要体现在以下几个方面：
 
 1. 避免 CPU 使用 `std::complex<float>`、GPU 使用 `cuFloatComplex` 后导致公共接口割裂；
 2. 使公共头文件中的 CPU/GPU 算子签名能够严格一致；
 3. 便于在主机端与设备端共享同一套复数运算逻辑；
 4. 有利于测试与导出流程直接复用。
 
+统一复数类型的引入，使项目可以在公共头文件、算子签名、测试用例和导出逻辑中始终保持一致的复数表达方式，为 CPU/GPU 双实现并行开发提供了稳定基础。
+
 ### `HostArray` / `DeviceArray`
 
-两类数组抽象的价值在于：
+`HostArray` 与 `DeviceArray` 构成了算子库的统一数组抽象层，其价值主要体现在：
 
-1. 保留 shape 信息，便于做 1D/2D/N 维处理；
-2. 统一输入输出风格；
-3. 便于一致性检验程序自动构造镜像输入；
-4. 主链路代码可以更专注于算子拼装而不是底层数据组织。
+1. 保留 shape 信息，便于统一支持 1D、2D 以及 N 维数据处理；
+2. 统一输入输出风格，减少不同模块之间的接口分裂；
+3. 便于一致性检验程序构造 CPU/GPU 镜像输入并逐项对比；
+4. 使应用层能够聚焦任务编排，而不必重复处理底层数据组织与搬运细节。
 
 ## 2.4 项目文件组织
 
-从文档和评审友好性出发，项目按功能分类组织，而不是按单个任务临时堆叠源码。典型文件如下：
+从评审可读性与工程维护性出发，项目按模块进行组织，而不是围绕单个任务临时堆叠源码。典型文件如下：
 
 - 雷达工具：`include/cusignal/gpu/radartools.h`、`include/cusignal/cpu/radartools_cpu.h`
 - 滤波器：`include/cusignal/gpu/filtering.h`、`include/cusignal/cpu/filtering_cpu.h`
 - 谱分析：`include/cusignal/gpu/spectral.h`、`include/cusignal/cpu/spectral_cpu.h`
 - 波形：`include/cusignal/gpu/waveforms.h`、`include/cusignal/cpu/waveforms_cpu.h`
 
-这种组织方式使文档章节能够与源码结构直接对应，评委在阅读时可以很快定位到每个算子。
+这种组织方式使技术文档章节、头文件接口与源文件实现能够直接对应，便于快速定位各个算子的声明、实现与测试入口。
+
+## 2.5 并行计算实现细节
+
+按照赛题要求，算子库的主体计算均采用 C++/CUDA C++ 实现，GPU 侧以 CUDA Runtime 与 `cuFFT` 为基础，围绕信号处理中最具并行价值的计算单元进行拆分和加速。整体上，本项目的并行实现主要体现为以下几类：
+
+1. **逐点型并行计算**  
+   对于窗函数生成、波形生成、幅值变换、相位处理、频移、峰值条件判断等逐样本独立度较高的操作，GPU 侧采用“一线程对应一个或一组采样点”的方式展开计算。这类实现方式能够充分利用 GPU 大量线程并发的优势，同时保持实现逻辑清晰，便于与 CPU 参考路径逐项对照。
+
+2. **频域变换型并行计算**  
+   对于 `pulse_compression`、`pulse_doppler`、`spectrogram`、`stft`、`istft`、`ambgfun` 等高度依赖 FFT 的算子，项目统一将频域变换部分建立在 `cuFFT` 之上。这样既能够减少手写频域核心的复杂度，也能够把优化重点集中在窗函数施加、谱搬移、批次组织、输出整形等更贴近信号处理语义的部分。
+
+3. **批处理矩阵型并行计算**  
+   对于二维回波矩阵、时频矩阵、小波系数矩阵以及多段分帧数据，本项目在公共数据层中显式保留 shape 信息，在 GPU 侧按“批次 × 轴向长度”的方式展开。这样既能支持任务一中的距离—多普勒矩阵处理，也能支持任务二中的分帧谱分析、2D/ND `axis` 语义以及附录算子的批处理输入。
+
+4. **主机—设备协同的数据组织**  
+   项目并未把数据组织逻辑散落在各个算子中，而是通过 `DeviceArray<T>` 封装显存分配、数据搬运和 shape 元信息，使 GPU 算子更聚焦于计算本身。对评审而言，这一点能够直接体现为：应用层代码较为简洁，而 GPU 核心实现集中在算子层，便于观察并行策略是否合理。
+
+5. **CPU/GPU 同接口、异后端的对照实现**  
+   所有核心算子均优先保证 CPU/GPU 接口一致，再分别给出纯 CPU 与纯 GPU 后端。这样的结构有两个直接收益：一是便于精度对比，二是便于在后续国产平台迁移时替换底层后端而保持上层接口稳定。
+
+从实际实现效果看，任务一中的脉冲压缩、模糊函数分析，任务二中的频谱分析、小波分析和多域特征提取阶段，都已经体现出较明显的 GPU 并行收益；而低维、小样本、强递推特征的模块则更多体现为“语义正确、接口统一、具备进一步优化空间”的工程状态。
 
 ---
 
@@ -284,8 +416,8 @@ cusignal::core::HostArray<Complex> pulse_compression(
 ### 3.6 与 cuSignal 对齐情况
 
 - 已对齐部分：常用接口 `x + template_ + normalize + window + nfft` 已在 CPU/GPU 两侧统一实现，支持字符串窗函数和显式窗数组两种调用方式。
-- 当前完成度判断：对于任务一主链和一致性测试所需能力，已经可以认为对齐完成。
-- 尚未完全展开的部分：当前实现重点面向“二维回波矩阵 + 一维参考波形”的雷达场景，尚未继续扩展到更宽的数据类型集合与更高维通用批处理输入。
+- 对齐结论：在任务一主链及当前一致性检验范围内，该算子的接口与功能已经完成对齐。
+- 尚待扩展部分：现阶段实现主要面向“二维回波矩阵 + 一维参考波形”的雷达场景，尚未进一步扩展到更宽的数据类型集合与更高维通用批处理输入。
 
 ## pulse_doppler
 
@@ -361,8 +493,8 @@ cusignal::core::HostArray<Complex> pulse_doppler(
 ### 3.12 与 cuSignal 对齐情况
 
 - 已对齐部分：`window` 与 `nfft` 的常用接口、CPU/GPU 同名调用形式以及任务一所需的二维输入语义均已对齐。
-- 当前完成度判断：任务一所需接口已对齐完成。
-- 尚未完全展开的部分：尚未进一步扩展为更一般的任意轴慢时间处理接口，当前实现以比赛任务所需的典型二维雷达矩阵为主。
+- 对齐结论：任务一主链所需接口已经完成对齐。
+- 尚待扩展部分：当前实现以典型二维雷达矩阵为主，尚未继续扩展为更一般的任意轴慢时间处理接口。
 
 ## ca_cfar
 
@@ -452,8 +584,8 @@ ca_cfar(
 ### 3.18 与 cuSignal 对齐情况
 
 - 已对齐部分：一维 CA-CFAR 常用接口、二维 guard/reference 重载接口、`pfa` 门限缩放逻辑以及 CPU/GPU 一致性输出均已实现。
-- 当前完成度判断：任务一使用的 CA-CFAR 接口已对齐完成。
-- 尚未完全展开的部分：当前只实现了题目实际需要的 CA-CFAR 族接口，未继续扩展到 OS-CFAR、GO-CFAR 等其他恒虚警变体。
+- 对齐结论：任务一使用的 CA-CFAR 接口已经完成对齐。
+- 尚待扩展部分：现阶段实现覆盖比赛所需的 CA-CFAR 能力，尚未继续扩展到 OS-CFAR、GO-CFAR 等其他恒虚警变体。
 
 ## cfar_alpha
 
@@ -487,8 +619,8 @@ float cfar_alpha(float pfa, int n) {
 ### 3.22 与 cuSignal 对齐情况
 
 - 已对齐部分：`cfar_alpha(pfa, n)` 的数学接口和返回语义已经直接对齐主链所需形式。
-- 当前完成度判断：该辅助算子已对齐完成。
-- 尚未完全展开的部分：无主链阻塞缺口，其功能本身较为单纯。
+- 对齐结论：该辅助算子已完成对齐。
+- 尚待扩展部分：该函数功能相对单纯，现有版本已满足任务一的使用需求。
 
 ## ambgfun
 
@@ -555,8 +687,8 @@ if (cut_lower == "2d") {
 ### 3.27 与 cuSignal 对齐情况
 
 - 已对齐部分：`x/fs/prf/y/cut/cutValue` 的常用接口、`2d / delay / doppler` 三种输出模式以及 CPU/GPU 一致性语义均已实现。
-- 当前完成度判断：任务一实际使用的 `ambgfun` 能力已对齐完成。
-- 尚未完全展开的部分：尚未继续封装更丰富的辅助坐标输出、显示层接口和更细粒度的归一化控制，但这不影响比赛主链。
+- 对齐结论：任务一实际使用的 `ambgfun` 能力已经完成对齐。
+- 尚待扩展部分：尚未继续封装更丰富的辅助坐标输出、显示层接口和更细粒度的归一化控制。
 
 ## 算法结果分析
 
@@ -569,7 +701,22 @@ if (cut_lower == "2d") {
 - 目标距离索引：`2666`
 - 物理距离：`7998 m`
 
-### 3.29 误差分析
+### 3.29 关键指标达标情况
+
+为便于在正式文档中直接展示“关键指标是否达标”，任务一建议以表格形式汇总如下。
+
+| 指标项 | GPU结果 | CPU结果 | 误差指标 | 结论 |
+| --- | ---: | ---: | ---: | --- |
+| 目标通道索引 | `21` | `21` | `0` | 一致 |
+| 检测目标数量 | `1` | `1` | `0` | 一致 |
+| 目标距离索引 | `2666` | `2666` | `0` | 一致 |
+| 物理距离 | `7998 m` | `7998 m` | `0` | 一致 |
+| 脉冲压缩矩阵 | - | - | RMSE=`1.6598e-06` | 达标 |
+| 多普勒矩阵 | - | - | RMSE=`1.00079e-05` | 达标 |
+| CA-CFAR 阈值/掩码 | - | - | RMSE=`9.53908e-07` | 达标 |
+| 模糊函数矩阵 | - | - | RMSE=`6.10e-07` | 达标 |
+
+### 3.30 误差分析
 
 以 CPU 实现为基准，任务一 GPU 结果的关键误差如下：
 
@@ -580,20 +727,27 @@ if (cut_lower == "2d") {
 
 这些结果说明 GPU 实现与 CPU 实现在数值上保持了较高一致性。
 
-### 3.30 性能分析
+### 3.31 性能分析
 
 任务一中 GPU 加速最明显的算子主要是 FFT 或批处理结构占主导的模块：
 
 - `pulse_compression`：GPU `291 ms`，CPU `7005 ms`
 - `ambgfun`：GPU `3 ms`，CPU `21006 ms`
 
-### 3.31 建议插入截图
+### 3.32 图表与截图引用说明
 
-建议在 Word 正文中插入以下图表：
+为便于正式技术文档排版，任务一建议按以下方式组织图表与截图：
 
-1. 任务一 GPU 结果图：`figs/task1_gpu_results.png`
-2. 任务一 CPU 结果图：`figs/task1_cpu_results.png`
-3. 任务一对比报告表格截图：来源 `tests/task1_comparison_report.md`
+1. 图 3-1：任务一 GPU 主链结果图，来源 `figs/task1_gpu_results.png`
+2. 图 3-2：任务一 CPU 主链结果图，来源 `figs/task1_cpu_results.png`
+3. 表 3-1 或图 3-3：任务一 GPU/CPU 对比报告摘录，来源 `tests/task1_comparison_report.md`
+
+建议图表中至少同时体现以下信息，以保证关键指标达标情况清晰可见：
+
+- GPU 与 CPU 最终检测目标数量、目标距离索引、物理距离；
+- `pulse_compression`、`pulse_doppler`、`ca_cfar`、`ambgfun` 的 RMSE；
+- GPU/CPU 阶段耗时或总耗时对比；
+- 一致性检验结论为“通过”的终端输出或对应报告摘要。
 
 ---
 
@@ -680,8 +834,8 @@ cusignal::core::HostArray<float> gausspulse(
 ### 4.4 与 cuSignal 对齐情况
 
 - 已对齐部分：`chirp`、`gausspulse`、`square` 的常用生成接口在 CPU/GPU 两侧保持一致，足以支持任务二信号模拟。
-- 当前完成度判断：任务二主链所需波形接口已对齐完成。
-- 尚未完全展开的部分：`gausspulse` 的附加返回形式（如包络或正交分量）未继续扩展，当前实现聚焦比赛所需的实值主输出。
+- 对齐结论：任务二主链所需波形接口已经完成对齐。
+- 尚待扩展部分：`gausspulse` 的附加返回形式（如包络或正交分量）尚未继续扩展，现有版本以任务主链所需的实值主输出为主。
 
 ## filter_design
 
@@ -765,8 +919,8 @@ cusignal::core::HostArray<float> firwin(
 ### 4.8 与 cuSignal 对齐情况
 
 - 已对齐部分：`firwin` 的常用单截止频率/多截止频率形式、`window`、`pass_zero`、`scale`、`nyq/fs` 接口均已提供。
-- 当前完成度判断：任务二主链所需 `firwin` 能力已对齐完成。
-- 尚未完全展开的部分：极少数罕见带边组合与更宽数据类型支持仍可继续扩展；`firwin2` 已单独放入附录模块实现。
+- 对齐结论：任务二主链所需 `firwin` 能力已经完成对齐。
+- 尚待扩展部分：极少数罕见带边组合与更宽数据类型支持仍可继续扩展；`firwin2` 已在附录模块中单独实现。
 
 ## windows
 
@@ -805,8 +959,8 @@ cusignal::core::HostArray<float> hamming(int M, bool sym) {
 ### 4.12 与 cuSignal 对齐情况
 
 - 已对齐部分：`hamming` 及同模块通用窗函数调用方式已统一，任务二主链使用完全对齐。
-- 当前完成度判断：任务二所需窗口接口已对齐完成。
-- 尚未完全展开的部分：GPU 侧 `general_cosine` 对系数个数保留工程上限，这一限制不影响任务二当前使用的 `hamming`。
+- 对齐结论：任务二所需窗口接口已经完成对齐。
+- 尚待扩展部分：GPU 侧 `general_cosine` 对系数个数保留工程上限，但不影响任务二实际使用的 `hamming`。
 
 ## filtering
 
@@ -892,8 +1046,8 @@ cusignal::core::HostArray<Complex> hilbert(
 ### 4.16 与 cuSignal 对齐情况
 
 - 已对齐部分：`firfilter`、带 `zi` 的重载、`hilbert` 的常用接口，以及 1D/2D/ND 的 `axis` 语义均已统一。
-- 当前完成度判断：任务二主链所需 filtering 接口已对齐完成。
-- 尚未完全展开的部分：更大范围的 filtering 家族接口放在附录中继续扩展；个别扩展路径仍以“语义严格一致”优先于“绝对最优性能”。
+- 对齐结论：任务二主链所需 filtering 接口已经完成对齐。
+- 尚待扩展部分：更大范围的 filtering 家族接口已在附录中继续补充；少数扩展路径现阶段优先保证语义一致性，后续仍可进一步优化其纯 GPU 性能。
 
 ## bsplines
 
@@ -939,8 +1093,8 @@ cusignal::core::HostArray<float> gauss_spline(
 ### 4.19 与 cuSignal 对齐情况
 
 - 已对齐部分：`gauss_spline(x, n)` 的接口和输出语义已经完成，`cubic`、`quadratic` 也已补齐。
-- 当前完成度判断：任务二主链所需 B 样条平滑接口已对齐完成。
-- 尚未完全展开的部分：当前聚焦于比赛涉及的样条核构造与基础样条函数，未继续扩展更复杂样条拟合工具链。
+- 对齐结论：任务二主链所需 B 样条平滑接口已经完成对齐。
+- 尚待扩展部分：现阶段主要覆盖比赛涉及的样条核构造与基础样条函数，尚未继续扩展更复杂的样条拟合工具链。
 
 ## demod
 
@@ -973,8 +1127,8 @@ cusignal::core::HostArray<float> fm_demod(
 ### 4.21 与 cuSignal 对齐情况
 
 - 已对齐部分：`fm_demod` 的常用接口、`axis` 语义以及 CPU/GPU 一致性行为已完成。
-- 当前完成度判断：任务二主链所需 demod 接口已对齐完成。
-- 尚未完全展开的部分：当前 demod 模块重点是 `fm_demod`，未继续扩展更多调制解调家族接口。
+- 对齐结论：任务二主链所需 demod 接口已经完成对齐。
+- 尚待扩展部分：本模块现阶段重点是 `fm_demod`，尚未继续扩展更多调制解调家族接口。
 
 ## correlate
 
@@ -1014,13 +1168,13 @@ cusignal::core::HostArray<float> correlate(
 }
 ```
 
-任务二中采用 `mode="same"`，使输出长度与输入保持一致，便于后续峰值定位。
+任务二中采用 `mode="same"`，使输出长度与输入保持一致，便于后续进行峰值定位。
 
 ### 4.24 与 cuSignal 对齐情况
 
 - 已对齐部分：`correlate` 的 `mode` / `method` 常用接口、`correlate2d`、`correlation_lags` 以及 N 维输入语义均已补齐。
-- 当前完成度判断：任务二主链与一致性测试所需的相关接口已对齐完成。
-- 尚未完全展开的部分：GPU 侧 N 维 `method="fft"` 目前接受相同接口，但内部优先走严格一致的直接相关语义，而不是单独实现真正的 N 维 FFT 加速路径。
+- 对齐结论：任务二主链与一致性测试所需的相关接口已经完成对齐。
+- 尚待扩展部分：GPU 侧 N 维 `method="fft"` 已接受相同接口，但内部仍优先采用与 CPU 严格一致的相关语义，后续可继续补充更高性能的 N 维 FFT 加速路径。
 
 ## spectral
 
@@ -1102,8 +1256,8 @@ spectrogram(
 ### 4.28 与 cuSignal 对齐情况
 
 - 已对齐部分：`spectrogram` 的常用参数、`stft/csd/istft/lombscargle/vectorstrength` 接口，以及 2D/ND `axis` 行为均已补齐。
-- 当前完成度判断：任务二主链所需频谱分析接口已对齐完成。
-- 尚未完全展开的部分：为保证 CPU/GPU 数值严格一致，GPU 侧 `spectrogram(phase)` 与部分 `csd` 扩展路径当前优先采用参考语义收紧，后续仍可继续优化其纯 GPU 性能实现。
+- 对齐结论：任务二主链所需频谱分析接口已经完成对齐。
+- 尚待扩展部分：为保证 CPU/GPU 数值严格一致，GPU 侧 `spectrogram(phase)` 与部分 `csd` 扩展路径现阶段优先采用与参考实现一致的语义，后续仍可继续优化其纯 GPU 性能实现。
 
 ## wavelets
 
@@ -1164,8 +1318,8 @@ cusignal::core::HostArray<T> cwt(
 ### 4.31 与 cuSignal 对齐情况
 
 - 已对齐部分：`morlet` 与 `cwt` 的任务二常用接口已经实现，能够稳定输出连续小波特征矩阵。
-- 当前完成度判断：任务二主链所需 wavelets 接口已对齐完成。
-- 尚未完全展开的部分：更丰富的小波族算子放在附录中继续补充，当前以 `morlet/cwt/qmoflet/cwtlet` 为主。
+- 对齐结论：任务二主链所需 wavelets 接口已经完成对齐。
+- 尚待扩展部分：更丰富的小波族算子已在附录中继续补充，现阶段以 `morlet/cwt/qmoflet/cwtlet` 为主。
 
 ## peak_finding
 
@@ -1214,8 +1368,8 @@ cusignal::core::HostArray<int> argrelextrema(
 ### 4.34 与 cuSignal 对齐情况
 
 - 已对齐部分：`argrelextrema`、`argrelmin`、`argrelmax` 的常用接口、`axis/order/mode` 参数以及 ND 语义均已实现。
-- 当前完成度判断：任务二主链所需峰值查找接口已对齐完成。
-- 尚未完全展开的部分：当前模块聚焦 `argrel*` 家族，未继续扩展更完整的峰宽、峰显著度等更高层峰值分析工具。
+- 对齐结论：任务二主链所需峰值查找接口已经完成对齐。
+- 尚待扩展部分：现阶段模块以 `argrel*` 家族为主，尚未继续扩展峰宽、峰显著度等更高层峰值分析工具。
 
 ## kalmanfilter
 
@@ -1285,7 +1439,7 @@ void KalmanFilter::update(...) {
 ### 4.37 与 cuSignal 对齐情况
 
 - 已对齐部分：CPU/GPU 两侧的 `KalmanFilter` 构造、`predict`、`update` 接口完全一致，支持控制输入、矩阵覆盖、紧凑单目标 shape 和异常输入保护。
-- 当前完成度判断：从比赛任务角度，该参数估计模块已经可用且稳定。
+- 对齐结论：从任务二主链需求出发，该参数估计模块已经稳定可用。
 - 需要单独说明：`KalmanFilter` 并不是原始 `cuSignal` 的核心公开算子，而是本项目为任务二参数估计环节补充的扩展模块，因此这里追求的是“项目内 CPU/GPU 接口严格一致”和“Python 风格调用语义一致”，而不是逐项对应原库官方模块。
 
 ## 算法结果分析
@@ -1300,7 +1454,24 @@ void KalmanFilter::update(...) {
 - 频谱图尺寸：`65 × 30`
 - 小波矩阵尺寸：`30 × 2000`
 
-### 4.39 误差指标
+### 4.39 关键指标达标情况
+
+为便于在正式文档中集中展示任务二主链关键指标，可采用如下表格。
+
+| 指标项 | GPU结果 | CPU结果 | 误差指标 | 结论 |
+| --- | ---: | ---: | ---: | --- |
+| 显著峰值个数 | `3` | `3` | `0` | 一致 |
+| 首个特征点索引 | `846` | `846` | `0` | 一致 |
+| 首个特征点时间 | `0.846 s` | `0.846 s` | `0` | 一致 |
+| 频谱图尺寸 | `65 × 30` | `65 × 30` | `0` | 一致 |
+| 小波矩阵尺寸 | `30 × 2000` | `30 × 2000` | `0` | 一致 |
+| `Kalman` 跟踪均值 | `16.4836 Hz` | `16.4843 Hz` | abs diff=`7.0e-04` | 达标 |
+| 频谱矩阵 | - | - | 最大能量差=`1.0e-06` | 达标 |
+| 小波响应矩阵 | - | - | 最大响应差=`3.6e-05` | 达标 |
+| 导出频谱矩阵 | - | - | RMSE≈`0` | 达标 |
+| 导出小波矩阵 | - | - | RMSE=`1.1e-05` | 达标 |
+
+### 4.40 误差指标
 
 以 CPU 为基准，任务二关键指标对比如下：
 
@@ -1310,7 +1481,7 @@ void KalmanFilter::update(...) {
 - 频谱矩阵导出 RMSE：近似为 `0`
 - 小波幅值矩阵导出 RMSE：`1.1e-05`
 
-### 4.40 性能指标
+### 4.41 性能指标
 
 任务二总耗时如下：
 
@@ -1322,9 +1493,9 @@ void KalmanFilter::update(...) {
 - GPU：`4.786 ms`
 - CPU：`672.766 ms`
 
-### 4.41 关于 Kalman 阶段的说明
+### 4.42 关于 Kalman 阶段的说明
 
-在当前任务规模下，GPU 版 `KalmanFilter` 并不比 CPU 更快。原因在于：
+在本任务规模下，GPU 版 `KalmanFilter` 并不比 CPU 更快。原因在于：
 
 1. 有效观测点数量极少；
 2. 状态维度很小；
@@ -1332,23 +1503,30 @@ void KalmanFilter::update(...) {
 
 因此，GPU 优势主要体现在频谱、小波、相关、滤波等并行度更高的算子上。
 
-### 4.42 建议插入截图
+### 4.43 图表与截图引用说明
 
-建议在 Word 正文中插入以下图片：
+为便于正式技术文档排版，任务二建议按以下方式组织图表与截图：
 
-1. 任务二 GPU 结果图：`figs/task2_gpu_results.png`
-2. 任务二 CPU 结果图：`figs/task2_cpu_results.png`
-3. 任务二对比报告截图：来源 `tests/task2_comparison_report.md`
+1. 图 4-1：任务二 GPU 主链结果图，来源 `figs/task2_gpu_results.png`
+2. 图 4-2：任务二 CPU 主链结果图，来源 `figs/task2_cpu_results.png`
+3. 表 4-1 或图 4-3：任务二 GPU/CPU 对比报告摘录，来源 `tests/task2_comparison_report.md`
+
+建议图表中至少同时体现以下信息，以保证关键指标达标情况清晰可见：
+
+- GPU 与 CPU 的显著峰值个数、首个特征点索引与时间；
+- 频谱矩阵、小波矩阵、Kalman 输出的关键误差指标；
+- 总耗时以及“多域特征提取”阶段耗时；
+- 一致性检验结论为“通过”的终端输出或对应报告摘要。
 
 ---
 
 # 五、附录中额外实现的算子
 
-除了任务一、任务二主链路中直接使用的算子，本项目还额外实现了附录中的多个模块级算子。为了便于评审快速查阅，本节按模块逐一列出其常用接口源码摘录、实现功能以及当前与 `cuSignal` 的对齐情况。
+除了任务一、任务二主链路中直接使用的算子外，本项目还补充实现了多项附录模块级算子。为便于评审快速查阅，本节按模块列出其常用接口源码摘录、实现功能以及与 `cuSignal` 的对齐情况。
 
 ## 5.1 B 样条类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `cubic` | `cusignal::core::DeviceArray<float> cubic(const cusignal::core::DeviceArray<float>& x);` | 计算三次 B 样条基函数值 | 常用接口已对齐 | 未继续扩展更高阶样条族 |
 | `quadratic` | `cusignal::core::DeviceArray<float> quadratic(const cusignal::core::DeviceArray<float>& x);` | 计算二次 B 样条基函数值 | 常用接口已对齐 | 未继续扩展更高阶样条族 |
@@ -1356,77 +1534,77 @@ void KalmanFilter::update(...) {
 
 ## 5.2 相关类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `correlate2d` | `cusignal::core::DeviceArray<float> correlate2d(const cusignal::core::DeviceArray<float>& in1, const cusignal::core::DeviceArray<float>& in2, const std::string& mode="full", const std::string& boundary="fill", float fillvalue=0.0f);` | 计算二维互相关 | 常用接口已对齐，`fill/symm/wrap` 已测试通过 | 未继续扩展更高维专用 API |
 | `correlation_lags` | `cusignal::core::DeviceArray<int> correlation_lags(int in1_len, int in2_len, const std::string& mode="full");` | 生成互相关滞后轴 | 常用接口已对齐 | 无主链阻塞缺口 |
 
 ## 5.3 滤波器设计类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `firwin2` | `cusignal::core::DeviceArray<float> firwin2(int numtaps, const std::vector<float>& freq, const std::vector<float>& gain, int nfreqs=-1, const std::string& window="hamming", float nyq=-1.0f, bool antisymmetric=false, float fs=-1.0f);` | 基于频率采样法设计 FIR 系数 | 常用接口已对齐 | 以 `float32` 和常用窗函数为主，未继续扩展更宽数据类型 |
 
 ## 5.4 滤波类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `firfilter2` | `cusignal::core::DeviceArray<float> firfilter2(const cusignal::core::DeviceArray<float>& b, const cusignal::core::DeviceArray<float>& x, int axis=-1);` | 作为附录中的 FIR 变体接口 | 常用接口已对齐 | 仍以 `float32` 为主 |
 | `lfilter_zi` | `cusignal::core::DeviceArray<float> lfilter_zi(const cusignal::core::DeviceArray<float>& b, const cusignal::core::DeviceArray<float>& a);` | 计算稳态初始条件 | 常用接口已对齐 | GPU 实现保留滤波阶数工程上限 |
 | `hilbert2` | `cusignal::core::DeviceArray<Complex64> hilbert2(const cusignal::core::DeviceArray<float>& x, int N0=-1, int N1=-1);` | 计算二维解析信号 | 常用接口已对齐 | 未继续扩展复数输入版本 |
-| `freq_shift` | `cusignal::core::DeviceArray<Complex64> freq_shift(const cusignal::core::DeviceArray<float>& x, float freq, float fs);` | 实现实数或复数信号频移 | 常用接口已对齐 | 当前聚焦常用三参数形式 |
+| `freq_shift` | `cusignal::core::DeviceArray<Complex64> freq_shift(const cusignal::core::DeviceArray<float>& x, float freq, float fs);` | 实现实数或复数信号频移 | 常用接口已对齐 | 现阶段以三参数常用形式为主 |
 | `detrend` | `cusignal::core::DeviceArray<float> detrend(const cusignal::core::DeviceArray<float>& data, int axis=-1, const std::string& type="linear", int bp=0, bool overwrite_data=false);` | 去均值/去线性趋势 | 常用接口已对齐 | `overwrite_data` 仅保留语义，不追求原地优化 |
 | `wiener` | `cusignal::core::DeviceArray<float> wiener(const cusignal::core::DeviceArray<float>& im, int mysize=3, float noise=-1.0f);` | Wiener 自适应滤波 | 常用接口已对齐 | 主要面向标量窗口尺寸 |
 | `resample` | `cusignal::core::DeviceArray<float> resample(const cusignal::core::DeviceArray<float>& x, int num, int axis=0, const std::string& window="", const std::string& domain="time");` | 基于频域法重采样 | 常用接口已对齐 | 罕见 window 对象形态未继续展开 |
 | `upfirdn` | `cusignal::core::DeviceArray<float> upfirdn(const cusignal::core::DeviceArray<float>& h, const cusignal::core::DeviceArray<float>& x, int up=1, int down=1, int axis=-1, const std::string& mode="constant", float cval=0.0f);` | 插值-滤波-抽取一体化 | 常用接口已对齐 | 更少用的边界模式仍可继续补充 |
-| `resample_poly` | `cusignal::core::DeviceArray<float> resample_poly(const cusignal::core::DeviceArray<float>& x, int up, int down, int axis=0, const std::string& window="kaiser:5.0", const std::string& padtype="constant", float cval=0.0f);` | 多相滤波重采样 | 常用接口已对齐 | 当前聚焦常用窗口和 padtype |
+| `resample_poly` | `cusignal::core::DeviceArray<float> resample_poly(const cusignal::core::DeviceArray<float>& x, int up, int down, int axis=0, const std::string& window="kaiser:5.0", const std::string& padtype="constant", float cval=0.0f);` | 多相滤波重采样 | 常用接口已对齐 | 现阶段主要覆盖常用窗口和 `padtype` 组合 |
 | `decimate` | `cusignal::core::DeviceArray<float> decimate(const cusignal::core::DeviceArray<float>& x, int q, int n=-1, const std::string& ftype="iir", int axis=-1, bool zero_phase=true);` | 抽取降采样 | 常用接口已对齐 | 更复杂 IIR 设计参数未继续展开 |
 | `sosfilt` | `cusignal::core::DeviceArray<float> sosfilt(const cusignal::core::DeviceArray<float>& sos, const cusignal::core::DeviceArray<float>& x, int axis=-1);` | 二阶节滤波 | 常用接口已对齐，`zi/zf` 版本已补齐 | 暂未扩展更多 SOS 分析辅助接口 |
-| `channelize_poly` | `cusignal::core::DeviceArray<Complex64> channelize_poly(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArray<float>& h, int n_chans);` | 多相信道化 | 常用接口已对齐 | 当前聚焦规则滤波器长度约束与 `float32` 场景 |
+| `channelize_poly` | `cusignal::core::DeviceArray<Complex64> channelize_poly(const cusignal::core::DeviceArray<float>& x, const cusignal::core::DeviceArray<float>& h, int n_chans);` | 多相信道化 | 常用接口已对齐 | 现阶段主要面向规则滤波器长度约束与 `float32` 场景 |
 
 ## 5.5 谱分析类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `stft` | `std::tuple<DeviceArray<float>, DeviceArray<float>, DeviceArray<Complex64>> stft(...);` | 计算短时傅里叶变换 | 常用接口已对齐 | GPU 仍可继续优化纯设备端性能 |
 | `csd` | `std::tuple<DeviceArray<float>, DeviceArray<Complex64>> csd(..., const std::string& average="mean");` | 计算互功率谱密度 | 常用接口已对齐 | 为保证一致性，部分 GPU 扩展路径优先参考语义 |
 | `istft` | `std::tuple<DeviceArray<float>, DeviceArray<float>> istft(...);` | STFT 逆变换重构 | 常用接口已对齐 | 更复杂边界/轴排列组合仍可继续打磨 |
-| `lombscargle` | `cusignal::core::DeviceArray<float> lombscargle(..., bool precenter=false, bool normalize=false);` | 非均匀采样谱估计 | 常用接口已对齐 | 当前以 `float32` 为主 |
+| `lombscargle` | `cusignal::core::DeviceArray<float> lombscargle(..., bool precenter=false, bool normalize=false);` | 非均匀采样谱估计 | 常用接口已对齐 | 现阶段以 `float32` 为主 |
 | `vectorstrength` | `std::tuple<float, float> vectorstrength(const HostArray<float>& events, float period);` | 计算事件锁相强度和相位 | 常用接口已对齐 | 无主链阻塞缺口 |
 
 ## 5.6 波形类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
-| `linspace` | `cusignal::core::DeviceArray<float> linspace(float start, float stop, int num, bool endpoint=true);` | 生成均匀采样时间轴 | 常用接口已对齐 | 当前以 `float32` 为主 |
+| `linspace` | `cusignal::core::DeviceArray<float> linspace(float start, float stop, int num, bool endpoint=true);` | 生成均匀采样时间轴 | 常用接口已对齐 | 现阶段以 `float32` 为主 |
 | `sawtooth` | `cusignal::core::DeviceArray<float> sawtooth(const cusignal::core::DeviceArray<float>& t, float width=1.0f);` | 生成锯齿波/三角波 | 常用接口已对齐 | 未继续扩展更多波形附加返回形式 |
 | `unit_pulse` | `cusignal::core::DeviceArray<float> unit_pulse(int num_samples, int idx=0);` | 生成单位脉冲 | 常用接口已对齐 | 无主链阻塞缺口 |
 
 ## 5.7 小波类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
-| `qmoflet` | `cusignal::core::DeviceArray<float> qmoflet(const cusignal::core::DeviceArray<float>& hk);` | 构造 QMF 小波滤波器 | 常用接口已对齐 | 当前聚焦基础接口 |
-| `cwtlet` | `cusignal::core::DeviceArray<float> cwtlet(int M);` | 生成连续小波模板 | 常用接口已对齐 | 当前以固定模板生成语义为主 |
+| `qmoflet` | `cusignal::core::DeviceArray<float> qmoflet(const cusignal::core::DeviceArray<float>& hk);` | 构造 QMF 小波滤波器 | 常用接口已对齐 | 现阶段以基础接口为主 |
+| `cwtlet` | `cusignal::core::DeviceArray<float> cwtlet(int M);` | 生成连续小波模板 | 常用接口已对齐 | 现阶段以固定模板生成语义为主 |
 
 ## 5.8 峰值查找类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
-| `argrelmin` | `cusignal::core::DeviceArray<int> argrelmin(const cusignal::core::DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 查找局部极小值 | 常用接口已对齐 | 当前聚焦 `argrel*` 家族 |
-| `argrelmax` | `cusignal::core::DeviceArray<int> argrelmax(const cusignal::core::DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 查找局部极大值 | 常用接口已对齐 | 当前聚焦 `argrel*` 家族 |
+| `argrelmin` | `cusignal::core::DeviceArray<int> argrelmin(const cusignal::core::DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 查找局部极小值 | 常用接口已对齐 | 现阶段以 `argrel*` 家族为主 |
+| `argrelmax` | `cusignal::core::DeviceArray<int> argrelmax(const cusignal::core::DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 查找局部极大值 | 常用接口已对齐 | 现阶段以 `argrel*` 家族为主 |
 
 ## 5.9 窗函数类
 
-| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚未完全实现部分 |
+| 算子 | 常用接口源码摘录 | 主要作用 | 与 `cuSignal` 对齐情况 | 尚待扩展部分 |
 | --- | --- | --- | --- | --- |
 | `blackman` | `cusignal::core::DeviceArray<float> blackman(int M, bool sym=true);` | Blackman 窗 | 常用接口已对齐 | 无主链阻塞缺口 |
 | `general_cosine` | `cusignal::core::DeviceArray<float> general_cosine(int M, const std::vector<float>& a, bool sym=true);` | 一般余弦窗族基类 | 常用接口已对齐 | GPU 侧保留系数个数工程上限 |
-| `general_gaussian` | `cusignal::core::DeviceArray<float> general_gaussian(int M, float p, float sig, bool sym=true);` | 广义高斯窗 | 常用接口已对齐 | 当前以 `float32` 为主 |
+| `general_gaussian` | `cusignal::core::DeviceArray<float> general_gaussian(int M, float p, float sig, bool sym=true);` | 广义高斯窗 | 常用接口已对齐 | 现阶段以 `float32` 为主 |
 | `hanning` | `cusignal::core::DeviceArray<float> hanning(int M, bool sym=true);` | Hann 窗 | 常用接口已对齐 | 无主链阻塞缺口 |
 | `kaiser` | `cusignal::core::DeviceArray<float> kaiser(int M, float beta, bool sym=true);` | Kaiser 窗 | 常用接口已对齐 | 无主链阻塞缺口 |
 | `parzen` | `cusignal::core::DeviceArray<float> parzen(int M, bool sym=true);` | Parzen 窗 | 常用接口已对齐 | 无主链阻塞缺口 |
-| `taylor` | `cusignal::core::DeviceArray<float> taylor(int M, int nbar=4, float sll=30.0f, bool sym=true);` | Taylor 窗 | 常用接口已对齐 | 当前主要覆盖常用参数范围 |
+| `taylor` | `cusignal::core::DeviceArray<float> taylor(int M, int nbar=4, float sll=30.0f, bool sym=true);` | Taylor 窗 | 常用接口已对齐 | 现阶段主要覆盖常用参数范围 |
 | `triang` | `cusignal::core::DeviceArray<float> triang(int M, bool sym=true);` | 三角窗 | 常用接口已对齐 | 无主链阻塞缺口 |
 
 上述附录算子均已具备独立输入输出接口，并通过单独的一致性检验程序进行验证。
@@ -1554,37 +1732,80 @@ void KalmanFilter::update(...) {
 
 ---
 
-# 七、总结
+# 七、作品亮点总结
 
-本作品已经完成了赛题要求的两项核心任务，并进一步实现了多项附录额外算子，形成了一套结构清晰、接口统一、可独立验证的 C++/CUDA 信号处理算子库。  
-从工程实现角度看，本项目已经具备较完整的初赛交付基础：
+本作品已完成两项核心任务及多项附录算子的实现，形成了一套结构清晰、接口统一、可独立验证的 C++/CUDA 信号处理算子库。  
+从工程实现角度看，项目已经具备较完整的提交基础：
 
 1. 任务一与任务二主链路完整跑通；
 2. 任务一与任务二关键算子具备 CPU/GPU 双实现；
 3. 主链路结果、导出数据、误差指标与阶段耗时均可验证；
 4. 附录额外算子已形成独立测试入口；
-5. 文档、代码、测试和报告之间建立了闭环。
+5. 文档、代码、测试和报告之间建立了较完整的验证闭环。
 
-## 亮点说明
+## 7.1 核心亮点
 
 1. **统一复数与数组抽象**：使用 `Complex64`、`HostArray`、`DeviceArray` 统一 CPU/GPU 接口风格。  
-2. **主链路与算子解耦**：应用层只负责任务流程拼装，所有计算逻辑沉淀在算子库中。  
+2. **主链路与算子解耦**：应用层负责流程编排，核心计算逻辑统一沉淀在算子库中。  
 3. **CPU/GPU 严格对照**：每个任务都有 CPU 版本、GPU 版本、对比报告和一致性检验。  
-4. **突出 GPU 原生实现**：关键 GPU 算子采用 CUDA Kernel 与 `cuFFT` 实现，且全程不使用 `thrust`。  
+4. **突出 GPU 原生实现**：关键 GPU 算子采用 CUDA Kernel 与 `cuFFT` 实现，避免以 CPU 计算代替 GPU 计算。  
 5. **验证材料完整**：既能展示最终任务结果，也能展示底层算子级别的精度与稳定性。
 
-## 优缺点及改进方向
+## 7.2 算法性能分析
 
-### 优点
+本节结合两项任务的实测结果，从**算法实现效果与性能表现**两个方面，对本作品的优势、局限与优化方向进行分析。
 
-1. 工程结构清晰，便于评审和后续扩展；
-2. 两项任务结果明确，GPU/CPU 对照完整；
-3. 多个核心算子已体现出明显 GPU 加速效果；
-4. 接口风格统一，便于作为算子库继续扩展。
+### 性能优势
 
-### 后续可继续打磨的方向
+1. **高并行度算子具备明显加速效果**  
+   在任务一中，`pulse_doppler`、`ambgfun` 等频域或批处理结构明显受益于 GPU 并行；在任务二中，“多域特征提取”阶段的频谱分析、小波分析、相关等计算也表现出显著优势。
 
-1. 附录算子的覆盖率仍可进一步扩大；
-2. 少数小规模算子在当前输入规模下 GPU 速度优势不明显；
-3. 个别模块仍可继续完善更大规模输入、更复杂参数组合下的支持能力；
-4. Word/PDF 提交版可继续增加流程图、截图排版与表格美化。
+2. **GPU 更适合处理长链路中的重计算阶段**  
+   当处理流程中包含 FFT、矩阵式频谱变换、批量卷积或大规模逐点并行计算时，GPU 可以对多个重计算算子形成串联加速，从而显著降低总处理时延。
+
+3. **CPU 参考实现有助于持续压缩误差**  
+   由于所有核心算子都有 CPU 对照路径，GPU 实现可以持续围绕 RMSE、相对误差和 shape 一致性进行收紧，这使性能优化不至于以牺牲结果正确性为代价。
+
+### 性能局限
+
+1. **小规模算子不一定适合 GPU**  
+   例如任务二中的 `KalmanFilter` 阶段，有效观测点少、状态维度小、迭代深度有限，此时 GPU 启动开销、数据组织开销会掩盖并行计算收益，因此实际耗时可能高于 CPU。
+
+2. **部分扩展接口仍以一致性优先**  
+   为了保证 GPU/CPU 数值严格一致，少数扩展路径会优先采用更稳妥的参考语义实现。这有利于保证一致性检验稳定通过，但也说明部分非主链接口的 GPU 性能仍有进一步释放空间。
+
+3. **现阶段优化仍以 `float32` 和常用参数范围为主**  
+   这符合比赛要求，也有利于集中优化主任务，但意味着在更大输入规模、更复杂参数组合或更多数据类型场景下，性能和适配性仍有进一步打磨空间。
+
+### 算法实现层面的优点
+
+1. **任务一链路结构清晰，关键算子物理意义明确**  
+   脉冲压缩、多普勒处理、CA-CFAR 与模糊函数评估构成了较为完整的雷达处理链，既便于说明，也便于评估每一步的精度和性能。
+
+2. **任务二多域联合特征提取具有较强表达能力**  
+   通过滤波、平滑、谱分析、Hilbert+FM 解调、互相关和连续小波变换的组合，任务二不仅能够定位显著特征点，还能够从多个域对目标特征进行交叉验证。
+
+3. **CPU/GPU 双版本并行开发提升了算法可信度**  
+   算法不是只在单一路径上“跑通”，而是在 CPU 与 GPU 两侧同时实现、持续对账，因此最终结果更具有工程可信度。
+
+### 算法实现层面的不足
+
+1. **少数阶段仍存在“结构正确但并行收益有限”的情况**  
+   例如低维 Kalman 估计、部分小规模平滑或短长度滤波场景，算法本身计算量偏小，即使 GPU 实现正确，也未必能体现更优吞吐。
+
+2. **部分附录算子的实现仍以常用参数优先**  
+   现有算子库重点保证主链和常用附录接口可用，对于极少使用的参数组合和冷门调用方式，虽接口已具备，但仍有继续打磨空间。
+
+### 7.3 后续改进方向
+
+1. **继续提升主链重计算算子的纯 GPU 性能**  
+   后续可进一步优化 `spectral`、`filtering`、`wavelets` 中少数仍偏保守的实现路径，在保持数值一致性的前提下，逐步替换为更高性能的纯 GPU 版本。
+
+2. **对小规模算子采用更有针对性的优化策略**  
+   对 `KalmanFilter`、短长度平滑等低维算子，可以从减少内存搬运、压缩工作区、融合步骤等角度入手，而不是简单追求“全部并行化”。
+
+3. **进一步提升多维输入下的性能稳定性**  
+   现有多维 `axis` 支持已经具备，后续可继续围绕 2D/ND 输入的批处理布局和访存模式进行优化，使其在更大批量输入时也能稳定体现 GPU 优势。
+
+4. **在保持正确性的前提下继续压缩误差与时延**  
+   后续优化不应只看速度，也应继续围绕 CPU 基准误差、异常输入行为和报告输出稳定性进行收紧，使最终版本兼顾性能、精度与工程可说明性。
