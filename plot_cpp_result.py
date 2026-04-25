@@ -307,70 +307,84 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     corr_time = np.arange(len(corr_signal)) / fs
     demod_time = np.arange(len(demod_signal)) / fs
 
-    fig = plt.figure(figsize=(18, 12))
+    fig = plt.figure(figsize=(18, 16))
     fig.suptitle(title_prefix, fontsize=18, fontweight="bold")
 
-    ax1 = plt.subplot(3, 2, 1)
-    ax1.plot(time_axis, target_signal, label="目标信号", linewidth=1.4)
-    ax1.plot(time_axis, rx_signal, label="接收信号", linewidth=1.0, alpha=0.8)
-    ax1.set_title("1. 信号模拟结果", fontsize=13, fontweight="bold")
+    ax1 = plt.subplot(4, 2, 1)
+    ax1.plot(time_axis, target_signal, color="#1f77b4", label="目标信号", linewidth=1.3)
+    ax1.set_title("1. 目标信号", fontsize=13, fontweight="bold")
     ax1.set_xlabel("时间 / s")
     ax1.set_ylabel("幅值")
     ax1.legend(frameon=False)
     apply_strict_aesthetics(ax1)
 
-    ax2 = plt.subplot(3, 2, 2)
-    ax2.plot(time_axis, filtered_signal, label="滤波后信号", linewidth=1.2)
-    ax2.plot(time_axis, smoothed_signal, label="B 样条平滑后信号", linewidth=1.2)
-    ax2.set_title("2. 滤波与平滑", fontsize=13, fontweight="bold")
+    ax2 = plt.subplot(4, 2, 2)
+    ax2.plot(time_axis, rx_signal, color="#d62728", label="接收信号", linewidth=1.0)
+    ax2.set_title("2. 接收信号", fontsize=13, fontweight="bold")
     ax2.set_xlabel("时间 / s")
     ax2.set_ylabel("幅值")
     ax2.legend(frameon=False)
     apply_strict_aesthetics(ax2)
 
-    ax3 = plt.subplot(3, 2, 3)
-    ax3.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
-    for idx in peak_indices[:8]:
-        if 0 <= idx < len(corr_time):
-            ax3.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
-    ax3.set_title("3. 互相关峰值定位", fontsize=13, fontweight="bold")
+    ax3 = plt.subplot(4, 2, 3)
+    ax3.plot(time_axis, filtered_signal, color="#2ca02c", label="滤波后信号", linewidth=1.1)
+    ax3.set_title("3. FIR 滤波后信号", fontsize=13, fontweight="bold")
     ax3.set_xlabel("时间 / s")
-    ax3.set_ylabel("相关幅值")
+    ax3.set_ylabel("幅值")
     ax3.legend(frameon=False)
     apply_strict_aesthetics(ax3)
 
-    ax4 = plt.subplot(3, 2, 4)
+    ax4 = plt.subplot(4, 2, 4)
+    ax4.plot(time_axis, smoothed_signal, color="#9467bd", label="B 样条平滑后信号", linewidth=1.1)
+    ax4.set_title("4. B 样条平滑后信号", fontsize=13, fontweight="bold")
+    ax4.set_xlabel("时间 / s")
+    ax4.set_ylabel("幅值")
+    ax4.legend(frameon=False)
+    apply_strict_aesthetics(ax4)
+
+    ax5 = plt.subplot(4, 2, 5)
+    ax5.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
+    for idx in peak_indices[:8]:
+        if 0 <= idx < len(corr_time):
+            ax5.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
+    ax5.set_title("5. 互相关峰值定位", fontsize=13, fontweight="bold")
+    ax5.set_xlabel("时间 / s")
+    ax5.set_ylabel("相关幅值")
+    ax5.legend(frameon=False)
+    apply_strict_aesthetics(ax5)
+
+    ax6 = plt.subplot(4, 2, 6)
     if sxx_times.size > 0 and sxx_freqs.size > 0:
         extent = [sxx_times[0], sxx_times[-1], sxx_freqs[0], sxx_freqs[-1]]
     else:
         extent = None
-    im = ax4.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=extent)
-    ax4.set_title("4. Spectrogram 时频谱", fontsize=13, fontweight="bold")
-    ax4.set_xlabel("时间 / s")
-    ax4.set_ylabel("频率 / Hz")
-    apply_strict_aesthetics(ax4)
-    plt.colorbar(im, ax=ax4, label="功率谱密度")
+    im = ax6.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=extent)
+    ax6.set_title("6. Spectrogram 时频谱", fontsize=13, fontweight="bold")
+    ax6.set_xlabel("时间 / s")
+    ax6.set_ylabel("频率 / Hz")
+    apply_strict_aesthetics(ax6)
+    plt.colorbar(im, ax=ax6, label="功率谱密度")
 
-    ax5 = plt.subplot(3, 2, 5)
+    ax7 = plt.subplot(4, 2, 7)
     cwt_extent = [0.0, time_axis[-1] if len(time_axis) else 0.0, 1, cwt_abs_matrix.shape[0]]
-    im2 = ax5.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
-    ax5.set_title("5. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
-    ax5.set_xlabel("时间 / s")
-    ax5.set_ylabel("尺度索引")
-    apply_strict_aesthetics(ax5)
-    plt.colorbar(im2, ax=ax5, label="响应幅值")
+    im2 = ax7.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
+    ax7.set_title("7. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
+    ax7.set_xlabel("时间 / s")
+    ax7.set_ylabel("尺度索引")
+    apply_strict_aesthetics(ax7)
+    plt.colorbar(im2, ax=ax7, label="响应幅值")
 
-    ax6 = plt.subplot(3, 2, 6)
-    ax6.plot(demod_time, demod_signal, label="FM 解调频率", linewidth=1.1, alpha=0.8)
+    ax8 = plt.subplot(4, 2, 8)
+    ax8.plot(demod_time, demod_signal, label="FM 解调频率", linewidth=1.1, alpha=0.8)
     if estimated_freq.size > 0:
         est_end = demod_time[-1] if demod_time.size > 0 else 0.0
         est_x = np.linspace(0.0, est_end, estimated_freq.size)
-        ax6.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
-    ax6.set_title("6. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
-    ax6.set_xlabel("时间 / s")
-    ax6.set_ylabel("频率 / Hz")
-    ax6.legend(frameon=False)
-    apply_strict_aesthetics(ax6)
+        ax8.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
+    ax8.set_title("8. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
+    ax8.set_xlabel("时间 / s")
+    ax8.set_ylabel("频率 / Hz")
+    ax8.legend(frameon=False)
+    apply_strict_aesthetics(ax8)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{mode.replace('-', '_')}_results.png"

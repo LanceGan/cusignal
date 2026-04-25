@@ -14,14 +14,24 @@
 #include "cusignal/core/complex.h"
 #include "cusignal/core/device_array.h"
 #include "cusignal/core/host_array.h"
+#include "cusignal/cpu/bsplines_cpu.h"
 #include "cusignal/cpu/correlate_cpu.h"
+#include "cusignal/cpu/filter_design_cpu.h"
 #include "cusignal/cpu/filtering_cpu.h"
+#include "cusignal/cpu/peak_finding_cpu.h"
 #include "cusignal/cpu/spectral_cpu.h"
+#include "cusignal/cpu/waveforms_cpu.h"
 #include "cusignal/cpu/wavelets_cpu.h"
+#include "cusignal/cpu/windows_cpu.h"
+#include "cusignal/gpu/bsplines.h"
 #include "cusignal/gpu/correlate.h"
+#include "cusignal/gpu/filter_design.h"
 #include "cusignal/gpu/filtering.h"
+#include "cusignal/gpu/peak_finding.h"
 #include "cusignal/gpu/spectral.h"
+#include "cusignal/gpu/waveforms.h"
 #include "cusignal/gpu/wavelets.h"
+#include "cusignal/gpu/windows.h"
 
 namespace {
 
@@ -445,6 +455,79 @@ void test_filtering_appendix() {
         1e-4);
 }
 
+void test_bsplines_appendix() {
+    const std::vector<float> x{-2.0f, -1.25f, -0.5f, 0.0f, 0.5f, 1.25f, 2.0f};
+    check_real(
+        "bsplines::cubic",
+        cusignal::cpu::bsplines::cubic(host_array(x)),
+        cusignal::gpu::bsplines::cubic(device_array(x)),
+        1e-6);
+    check_real(
+        "bsplines::quadratic",
+        cusignal::cpu::bsplines::quadratic(host_array(x)),
+        cusignal::gpu::bsplines::quadratic(device_array(x)),
+        1e-6);
+    check_real(
+        "bsplines::gauss_spline",
+        cusignal::cpu::bsplines::gauss_spline(host_array(x), 4),
+        cusignal::gpu::bsplines::gauss_spline(device_array(x), 4),
+        1e-6);
+}
+
+void test_filter_design_appendix() {
+    const std::vector<float> freq{0.0f, 0.18f, 0.32f, 1.0f};
+    const std::vector<float> gain{1.0f, 1.0f, 0.0f, 0.0f};
+    check_real(
+        "filter_design::firwin2",
+        cusignal::cpu::filter_design::firwin2(17, freq, gain, 65, "hann", 1.0f, false, 2.0f),
+        cusignal::gpu::filter_design::firwin2(17, freq, gain, 65, "hann", 1.0f, false, 2.0f),
+        1e-4);
+}
+
+void test_waveforms_appendix() {
+    check_real(
+        "waveforms::linspace",
+        cusignal::cpu::waveforms::linspace(-1.0f, 1.0f, 9, true),
+        cusignal::gpu::waveforms::linspace(-1.0f, 1.0f, 9, true),
+        1e-6);
+
+    auto cpu_t = cusignal::cpu::waveforms::linspace(0.0f, 1.0f, 16, false);
+    auto gpu_t = cusignal::gpu::waveforms::linspace(0.0f, 1.0f, 16, false);
+    check_real(
+        "waveforms::sawtooth",
+        cusignal::cpu::waveforms::sawtooth(cpu_t, 0.5f),
+        cusignal::gpu::waveforms::sawtooth(gpu_t, 0.5f),
+        1e-6);
+    check_real(
+        "waveforms::unit_pulse",
+        cusignal::cpu::waveforms::unit_pulse(16, 5),
+        cusignal::gpu::waveforms::unit_pulse(16, 5),
+        1e-6);
+}
+
+void test_peak_finding_appendix() {
+    const std::vector<float> x{0.0f, 2.0f, 1.0f, -1.0f, 0.5f, 3.0f, 0.2f, -0.8f, 0.1f};
+    check_int(
+        "peak_finding::argrelmin",
+        cusignal::cpu::peak_finding::argrelmin(host_array(x), 0, 1, "clip"),
+        cusignal::gpu::peak_finding::argrelmin(device_array(x), 0, 1, "clip"));
+    check_int(
+        "peak_finding::argrelmax",
+        cusignal::cpu::peak_finding::argrelmax(host_array(x), 0, 1, "clip"),
+        cusignal::gpu::peak_finding::argrelmax(device_array(x), 0, 1, "clip"));
+}
+
+void test_windows_appendix() {
+    check_real("windows::blackman", cusignal::cpu::windows::blackman(16), cusignal::gpu::windows::blackman(16), 1e-6);
+    check_real("windows::general_cosine", cusignal::cpu::windows::general_cosine(16, {0.5f, -0.5f}), cusignal::gpu::windows::general_cosine(16, {0.5f, -0.5f}), 1e-6);
+    check_real("windows::general_gaussian", cusignal::cpu::windows::general_gaussian(16, 1.5f, 2.0f), cusignal::gpu::windows::general_gaussian(16, 1.5f, 2.0f), 1e-6);
+    check_real("windows::hanning", cusignal::cpu::windows::hanning(16), cusignal::gpu::windows::hanning(16), 1e-6);
+    check_real("windows::kaiser", cusignal::cpu::windows::kaiser(16, 5.0f), cusignal::gpu::windows::kaiser(16, 5.0f), 1e-6);
+    check_real("windows::parzen", cusignal::cpu::windows::parzen(16), cusignal::gpu::windows::parzen(16), 1e-6);
+    check_real("windows::taylor", cusignal::cpu::windows::taylor(16, 4, 30.0f), cusignal::gpu::windows::taylor(16, 4, 30.0f), 1e-5);
+    check_real("windows::triang", cusignal::cpu::windows::triang(16), cusignal::gpu::windows::triang(16), 1e-6);
+}
+
 void test_correlate_appendix() {
     const std::vector<float> x{1.0f, 2.0f, -1.0f, 0.5f, 3.0f, -0.25f};
     const std::vector<float> y{0.5f, -1.0f, 0.75f};
@@ -625,6 +708,14 @@ int main() {
         test_filtering_appendix);
 
     run_module(
+        "appendix_bsplines",
+        test_bsplines_appendix);
+
+    run_module(
+        "appendix_filter_design",
+        test_filter_design_appendix);
+
+    run_module(
         "appendix_correlate",
         test_correlate_appendix);
 
@@ -635,6 +726,18 @@ int main() {
     run_module(
         "appendix_wavelets",
         test_wavelets_appendix);
+
+    run_module(
+        "appendix_waveforms",
+        test_waveforms_appendix);
+
+    run_module(
+        "appendix_peak_finding",
+        test_peak_finding_appendix);
+
+    run_module(
+        "appendix_windows",
+        test_windows_appendix);
 
     run_module(
         "appendix_invalid_argument_guards",
