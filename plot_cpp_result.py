@@ -344,6 +344,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     smoothed_signal = load_task2_array(data_dir, prefixes, "smoothed_signal")
     demod_signal = load_task2_array(data_dir, prefixes, "demod_signal")
     corr_signal = load_task2_array(data_dir, prefixes, "corr_signal")
+    fused_feature = load_task2_array(data_dir, prefixes, "fused_feature")
     estimated_freq = load_task2_array(data_dir, prefixes, "estimated_freq")
     peak_indices = load_task2_array(data_dir, prefixes, "peak_indices").astype(int).reshape(-1)
     sxx_freqs = load_task2_array(data_dir, prefixes, "sxx_freqs").reshape(-1)
@@ -354,6 +355,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     n = len(target_signal)
     time_axis = np.arange(n) / fs
     corr_time = np.arange(len(corr_signal)) / fs
+    fused_time = np.arange(len(fused_feature)) / fs
     demod_time = np.arange(len(demod_signal)) / fs
 
     sxx_extent = [sxx_times[0], sxx_times[-1], sxx_freqs[0], sxx_freqs[-1]] if sxx_times.size > 0 and sxx_freqs.size > 0 else None
@@ -391,14 +393,16 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
         ax.legend(frameon=False)
         apply_strict_aesthetics(ax)
 
-    def draw_corr(_fig, ax) -> None:
-        ax.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
+    def draw_fused(_fig, ax) -> None:
+        ax.plot(fused_time, fused_feature, color="#1f77b4", linewidth=1.2, label="多域融合特征")
+        ax.plot(corr_time, corr_signal / np.max(np.abs(corr_signal)) if np.max(np.abs(corr_signal)) > 0 else corr_signal,
+                color="#7f7f7f", linewidth=0.9, alpha=0.55, label="归一化互相关参考")
         for idx in peak_indices[:8]:
-            if 0 <= idx < len(corr_time):
-                ax.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
-        ax.set_title("5. 互相关峰值定位", fontsize=13, fontweight="bold")
+            if 0 <= idx < len(fused_time):
+                ax.axvline(fused_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
+        ax.set_title("5. 多域融合特征峰值定位", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
-        ax.set_ylabel("相关幅值")
+        ax.set_ylabel("归一化响应")
         ax.legend(frameon=False)
         apply_strict_aesthetics(ax)
 
@@ -435,7 +439,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
         ("rx_signal", draw_rx),
         ("filtered_signal", draw_filtered),
         ("smoothed_signal", draw_smoothed),
-        ("correlation", draw_corr),
+        ("fused_feature", draw_fused),
         ("spectrogram", draw_spectrogram),
         ("cwt", draw_cwt),
         ("kalman", draw_kalman),

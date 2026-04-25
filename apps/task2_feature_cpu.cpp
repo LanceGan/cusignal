@@ -117,6 +117,98 @@ std::vector<float> build_peak_measurements(
     return out;
 }
 
+std::vector<float> matrix_column_max(const std::vector<float>& matrix, size_t rows, size_t cols) {
+    std::vector<float> out(cols, 0.0f);
+    for (size_t c = 0; c < cols; ++c) {
+        float best = 0.0f;
+        for (size_t r = 0; r < rows; ++r) {
+            best = std::max(best, std::fabs(matrix[r * cols + c]));
+        }
+        out[c] = best;
+    }
+    return out;
+}
+
+std::vector<float> magnitude_matrix_column_max(
+    const std::vector<Complex>& matrix,
+    size_t rows,
+    size_t cols) {
+    std::vector<float> out(cols, 0.0f);
+    for (size_t c = 0; c < cols; ++c) {
+        float best = 0.0f;
+        for (size_t r = 0; r < rows; ++r) {
+            best = std::max(best, static_cast<float>(cusignal::core::abs(matrix[r * cols + c])));
+        }
+        out[c] = best;
+    }
+    return out;
+}
+
+std::vector<float> resample_to_size(const std::vector<float>& in, size_t target_size) {
+    std::vector<float> out(target_size, 0.0f);
+    if (in.empty() || target_size == 0) {
+        return out;
+    }
+    if (in.size() == 1) {
+        std::fill(out.begin(), out.end(), in.front());
+        return out;
+    }
+    if (target_size == 1) {
+        out.front() = in.front();
+        return out;
+    }
+
+    const float scale = static_cast<float>(in.size() - 1) / static_cast<float>(target_size - 1);
+    for (size_t i = 0; i < target_size; ++i) {
+        const float pos = static_cast<float>(i) * scale;
+        const size_t left = static_cast<size_t>(std::floor(pos));
+        const size_t right = std::min(left + 1, in.size() - 1);
+        const float alpha = pos - static_cast<float>(left);
+        out[i] = (1.0f - alpha) * in[left] + alpha * in[right];
+    }
+    return out;
+}
+
+std::vector<float> normalize_feature(const std::vector<float>& in, bool use_abs) {
+    std::vector<float> out(in.size(), 0.0f);
+    if (in.empty()) {
+        return out;
+    }
+    for (size_t i = 0; i < in.size(); ++i) {
+        const float v = std::isfinite(in[i]) ? in[i] : 0.0f;
+        out[i] = use_abs ? std::fabs(v) : v;
+    }
+    const auto [min_it, max_it] = std::minmax_element(out.begin(), out.end());
+    const float min_value = *min_it;
+    const float max_value = *max_it;
+    const float span = max_value - min_value;
+    if (span <= 1e-12f) {
+        std::fill(out.begin(), out.end(), 0.0f);
+        return out;
+    }
+    for (float& v : out) {
+        v = (v - min_value) / span;
+    }
+    return out;
+}
+
+std::vector<float> fuse_multidomain_features(const std::vector<float>& corr,
+                                             const std::vector<float>& demod,
+                                             const std::vector<float>& spectrogram_energy,
+                                             const std::vector<float>& cwt_energy,
+                                             size_t target_size) {
+    auto corr_n = normalize_feature(resample_to_size(corr, target_size), true);
+    auto demod_n = normalize_feature(resample_to_size(demod, target_size), true);
+    auto spec_n = normalize_feature(resample_to_size(spectrogram_energy, target_size), true);
+    auto cwt_n = normalize_feature(resample_to_size(cwt_energy, target_size), true);
+
+    std::vector<float> fused(target_size, 0.0f);
+    for (size_t i = 0; i < target_size; ++i) {
+        fused[i] = 0.40f * corr_n[i] + 0.20f * demod_n[i] + 0.20f * spec_n[i] + 0.20f * cwt_n[i];
+    }
+    return normalize_feature(fused, false);
+}
+
 std::vector<double> complex_magnitude_matrix(const std::vector<Complex>& matrix) {
     std::vector<double> out(matrix.size(), 0.0);
     for (size_t i = 0; i < matrix.size(); ++i) {
@@ -250,26 +342,35 @@ int main() {
     auto cwt_shape = cwt_matrix.shape();
     const auto [demod_min, demod_max] = vector_min_max(demod_host);
     const auto [corr_min, corr_max] = vector_min_max(corr_host);
+    auto clean_demod_host = clamp_finite(demod_host, 0.0f, 100.0f, 10.0f);
+    auto sxx_column_max = matrix_column_max(sxx_host, sxx_shape[0], sxx_shape[1]);
+    auto cwt_column_max = magnitude_matrix_column_max(cwt_host, cwt_shape[0], cwt_shape[1]);
+    auto fused_feature = fuse_multidomain_features(
+        corr_host, clean_demod_host, sxx_column_max, cwt_column_max, smoothed_host.size());
+    const auto [fused_min, fused_max] = vector_min_max(fused_feature);
     std::cout << "   - 多域特征提取完成: 频谱图尺寸=" << sxx_shape[0] << " x " << sxx_shape[1]
               << ", 小波矩阵尺寸=" << cwt_shape[0] << " x " << cwt_shape[1] << std::endl;
     std::cout << "   - 解调频率范围=[" << demod_min << ", " << demod_max
               << "] Hz, 互相关范围=[" << corr_min << ", " << corr_max << "]" << std::endl;
+    std::cout << "   - 融合特征已生成: 长度=" << fused_feature.size()
+              << ", 归一化范围=[" << fused_min << ", " << fused_max << "]" << std::endl;
 
-    std::cout << "[5/6] 正在基于互相关特征定位关键峰值..." << std::endl;
-    std::cout << "   - 正在筛选局部极大值，并使用最大峰值 50% 作为显著峰门限。" << std::endl;
+    std::cout << "[5/6] 正在基于多域融合特征定位关键峰值..." << std::endl;
+    std::cout << "   - 正在对融合后的统一特征序列筛选局部极大值，并使用最大峰值 50% 作为显著峰门限。" << std::endl;
     stage_start = std::chrono::steady_clock::now();
-    auto local_max_indices = cusignal::cpu::peak_finding::argrelextrema(corr_signal, "greater", 0, 50, "clip");
+    auto fused_feature_array = to_host_array_1d(fused_feature);
+    auto local_max_indices = cusignal::cpu::peak_finding::argrelextrema(fused_feature_array, "greater", 0, 50, "clip");
     auto local_max_host = to_vector(local_max_indices);
-    const float peak_threshold = corr_host.empty() ? 0.0f : (*std::max_element(corr_host.begin(), corr_host.end()) * 0.5f);
+    const float peak_threshold = fused_feature.empty() ? 0.0f : (*std::max_element(fused_feature.begin(), fused_feature.end()) * 0.5f);
     std::vector<int> peak_indices;
     for (int idx : local_max_host) {
-        if (idx >= 0 && idx < static_cast<int>(corr_host.size()) && corr_host[static_cast<size_t>(idx)] > peak_threshold) {
+        if (idx >= 0 && idx < static_cast<int>(fused_feature.size()) && fused_feature[static_cast<size_t>(idx)] > peak_threshold) {
             peak_indices.push_back(idx);
         }
     }
-    if (peak_indices.empty() && !corr_host.empty()) {
-        const auto best_it = std::max_element(corr_host.begin(), corr_host.end());
-        peak_indices.push_back(static_cast<int>(std::distance(corr_host.begin(), best_it)));
+    if (peak_indices.empty() && !fused_feature.empty()) {
+        const auto best_it = std::max_element(fused_feature.begin(), fused_feature.end());
+        peak_indices.push_back(static_cast<int>(std::distance(fused_feature.begin(), best_it)));
     }
     const auto t5 = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stage_start).count();
     std::cout << "   - 峰值定位完成: 原始局部峰数量=" << local_max_host.size()
@@ -281,9 +382,8 @@ int main() {
     std::cout << std::endl;
 
     std::cout << "[6/6] 正在执行 Kalman 参数估计..." << std::endl;
-    std::cout << "   - 正在使用显著峰附近的解调测量值，执行单状态 Kalman 递推估计。" << std::endl;
+    std::cout << "   - 正在使用融合特征峰值对应的解调测量值，执行单状态 Kalman 递推估计。" << std::endl;
     stage_start = std::chrono::steady_clock::now();
-    auto clean_demod_host = clamp_finite(demod_host, 0.0f, 100.0f, 10.0f);
     auto kalman_measurements = build_peak_measurements(clean_demod_host, peak_indices, 8);
     if (kalman_measurements.empty()) {
         kalman_measurements.push_back(clean_demod_host.empty() ? 10.0f : clean_demod_host.front());
@@ -355,6 +455,7 @@ int main() {
     cnpy::npy_save("../datas/task2/cpu_smoothed_signal.npy", smoothed_host.data(), {static_cast<size_t>(N)}, "w");
     cnpy::npy_save("../datas/task2/cpu_demod_signal.npy", clean_demod_host.data(), {static_cast<size_t>(N)}, "w");
     cnpy::npy_save("../datas/task2/cpu_corr_signal.npy", corr_host.data(), {corr_host.size()}, "w");
+    cnpy::npy_save("../datas/task2/cpu_fused_feature.npy", fused_feature.data(), {fused_feature.size()}, "w");
     cnpy::npy_save("../datas/task2/cpu_estimated_freq.npy", estimated_freq.data(), {estimated_freq.size()}, "w");
     cnpy::npy_save("../datas/task2/cpu_peak_indices.npy", peak_indices.data(), {peak_indices.size()}, "w");
     cnpy::npy_save("../datas/task2/cpu_sxx_freqs.npy", freqs_host.data(), {freqs_host.size()}, "w");

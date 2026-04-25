@@ -549,9 +549,10 @@ GPU 主程序位于 `apps/task2_feature_gpu.cpp`，CPU 主程序位于 `apps/tas
    - 相关性：`correlate`
    - 谱分析：`spectrogram`
    - 小波：`cwt + morlet`
-6. 使用 `argrelextrema` 定位关键峰值
-7. 使用第 `6` 步峰值位置从解调频率序列中提取局部观测值，并以此驱动 `KalmanFilter` 完成参数估计
-8. 输出关键指标、阶段耗时并导出结果文件
+6. 对解调、相关、谱分析和小波四类结果进行归一化融合，形成统一的 `fused_feature` 特征序列
+7. 使用 `argrelextrema` 在融合特征序列上定位关键峰值
+8. 使用融合峰值位置从解调频率序列中提取局部观测值，并以此驱动 `KalmanFilter` 完成参数估计
+9. 输出关键指标、阶段耗时并导出结果文件
 
 从处理链覆盖关系看，任务二已经基本对应 `TASK.md` 中的六个步骤。
 

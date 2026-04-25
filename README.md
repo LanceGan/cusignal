@@ -108,7 +108,7 @@ conda install -c rapidsai-nightly -c conda-forge -c nvidia cusignal python=3.900
   - `spectral::spectrogram(mode="phase")` 与 `spectral::csd` 的一致性修复，解决了“相位矩阵不一致”、不同长度输入下 `csd` 不稳定等问题
   - GPU公开接口、应用层和测试层全面移除 `thrust` 依赖，统一改为项目自有 `cusignal::core::Complex64`
 - 本轮又按官方 `Q&A.md` 的比赛口径继续收紧了两项实现：
-  - 任务二第 `6` 步 `KalmanFilter` 已改为使用第 `5` 步峰值定位结果经简单局部均值处理后的观测序列，不再直接读取第 `4` 步整段解调结果
+  - 任务二第 `5/6` 步已改为“多域特征先融合，再统一进行峰值检测和 Kalman 参数估计”：主链路会融合 `correlate`、`fm_demod`、`spectrogram`、`cwt` 四类特征，导出 `*_fused_feature.npy`，并使用融合特征峰值位置生成 Kalman 观测序列
   - 任务一GPU版与CPU版主程序，以及 `tests/task1_compare_report.py`，已补充“相对误差”指标，便于贴合官方对任务一精度对比的最新口径
 - 本轮又补齐了附录算子中的 `filtering::sosfilt`、`filtering::channelize_poly` 与扩展小波 `wavelets::cwtlet`，并补充了对应的一致性测试与异常输入校验。
 - 本轮继续收紧了几项次级接口语义：
