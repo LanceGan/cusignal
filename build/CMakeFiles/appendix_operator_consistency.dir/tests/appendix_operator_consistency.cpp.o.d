@@ -233,11 +233,21 @@ CMakeFiles/appendix_operator_consistency.dir/tests/appendix_operator_consistency
  /usr/local/cuda-11.7/include/vector_functions.h \
  /usr/local/cuda-11.7/include/vector_functions.hpp \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/core/host_array.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/bsplines_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/correlate_cpu.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/filter_design_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/filtering_cpu.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/peak_finding_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/spectral_cpu.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/waveforms_cpu.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/wavelets_cpu.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/cpu/windows_cpu.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/bsplines.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/correlate.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filter_design.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/filtering.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/peak_finding.h \
  /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/spectral.h \
- /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/wavelets.h
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/waveforms.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/wavelets.h \
+ /home/lancegan/Datas/Codes/Python/cusignal/include/cusignal/gpu/windows.h
