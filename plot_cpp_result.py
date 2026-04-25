@@ -176,6 +176,18 @@ def cluster_targets(signal: np.ndarray, threshold: np.ndarray, max_gap: int = 25
     return [idx for idx in peaks if float(signal[idx]) >= min_peak]
 
 
+def subplot_path(output_dir: Path, mode: str, index: int, slug: str) -> Path:
+    return output_dir / f"{mode.replace('-', '_')}_{index:02d}_{slug}.png"
+
+
+def save_single_subplot(path: Path, draw_fn, figsize: Tuple[float, float] = (8.0, 5.0)) -> None:
+    fig, ax = plt.subplots(figsize=figsize)
+    draw_fn(fig, ax)
+    plt.tight_layout()
+    fig.savefig(path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def task1_prefix(mode: str) -> Tuple[str, str]:
     if mode == TASK1_GPU:
         return "gpu", "任务一 GPU 结果"
@@ -185,7 +197,7 @@ def task1_prefix(mode: str) -> Tuple[str, str]:
 
 
 def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
-    prefix, title_prefix = task1_prefix(mode)
+    prefix, _title_prefix = task1_prefix(mode)
     data_dir = data_root / "task1"
 
     pc_profile = load_required(data_dir / f"{prefix}_pc_profile_db.npy")
@@ -194,10 +206,15 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     cfar_threshold = load_required(data_dir / f"{prefix}_cfar_thresh_db.npy")
     target_bin = int(load_required(data_dir / f"{prefix}_target_doppler_bin.npy").reshape(-1)[0])
     ambg_matrix = load_required(data_dir / f"{prefix}_ambg_matrix.npy")
+    waveform = load_required(data_dir / "data_waveform.npy")
+    echo_matrix = load_required(data_dir / "data_echo_matrix.npy")
 
     c = 3e8
     samples_per_pulse = pc_profile.shape[0]
     ranges = np.arange(samples_per_pulse) * (c / (2.0 * fs))
+    waveform_time_us = np.arange(waveform.shape[0]) / fs * 1e6
+    echo_ranges = np.arange(echo_matrix.shape[1]) * (c / (2.0 * fs))
+    echo_profile = np.abs(echo_matrix[0])
 
     pc_profile_plot = normalize_positive(pc_profile)
     cfar_shift = np.nanmin(cfar_signal)
@@ -205,67 +222,99 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     cfar_threshold_plot = np.asarray(cfar_threshold, dtype=np.float64) - cfar_shift
     target_indices = cluster_targets(cfar_signal, cfar_threshold)
 
-    fig = plt.figure(figsize=(16, 10))
-    fig.suptitle(title_prefix, fontsize=18, fontweight="bold")
-
-    ax1 = plt.subplot(2, 2, 1)
-    ax1.plot(ranges, pc_profile_plot, color="#1f77b4", linewidth=1.5)
-    ax1.set_title("1. 脉冲压缩距离像", fontsize=14, fontweight="bold")
-    ax1.set_xlabel("距离 / m", fontsize=12)
-    ax1.set_ylabel("归一化幅值", fontsize=12)
-    apply_strict_aesthetics(ax1, enforce_y_zero=True)
-
-    ax2 = plt.subplot(2, 2, 2)
     rd_db = 10.0 * np.log10(np.asarray(doppler_matrix, dtype=np.float64) + 1e-10)
-    im = ax2.imshow(
-        rd_db,
-        aspect="auto",
-        cmap="jet",
-        origin="lower",
-        extent=[ranges[0], ranges[-1], 0, doppler_matrix.shape[0] - 1],
-    )
-    ax2.axhline(target_bin, color="white", linestyle="--", linewidth=1.5, alpha=0.85)
-    ax2.set_title("2. Range-Doppler 功率热力图", fontsize=14, fontweight="bold")
-    ax2.set_xlabel("距离 / m", fontsize=12)
-    ax2.set_ylabel("多普勒通道", fontsize=12)
-    apply_strict_aesthetics(ax2)
-    plt.colorbar(im, ax=ax2, label="功率 / dB")
-
-    ax3 = plt.subplot(2, 2, 3)
-    ax3.plot(ranges, cfar_signal_plot, color="#1f77b4", label=f"检测信号（通道 {target_bin}）", linewidth=1.5)
-    ax3.plot(ranges, cfar_threshold_plot, color="#d62728", linestyle="--", label="CA-CFAR 门限", linewidth=1.5)
-    for idx in target_indices:
-        if 0 <= idx < len(ranges):
-            ax3.plot(ranges[idx], cfar_signal_plot[idx], marker="X", color="gold", markersize=10, markeredgecolor="black")
-            ax3.annotate(
-                f"{ranges[idx]:.0f} m",
-                xy=(ranges[idx], cfar_signal_plot[idx]),
-                xytext=(10, 15),
-                textcoords="offset points",
-                fontsize=10,
-                fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.3", fc="yellow", alpha=0.5),
-            )
-    ax3.set_title("3. CA-CFAR 检测判决", fontsize=14, fontweight="bold")
-    ax3.set_xlabel("距离 / m", fontsize=12)
-    ax3.set_ylabel("归一化能量", fontsize=12)
-    ax3.legend(loc="upper right", frameon=False)
-    apply_strict_aesthetics(ax3, enforce_y_zero=True)
-
-    ax4 = plt.subplot(2, 2, 4)
     delay_axis = np.arange(ambg_matrix.shape[0])
     doppler_axis = np.arange(ambg_matrix.shape[1])
-    contour = ax4.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
-    ax4.set_title("4. LFM Chirp 模糊函数", fontsize=14, fontweight="bold")
-    ax4.set_xlabel("多普勒频率索引", fontsize=12)
-    ax4.set_ylabel("时延索引", fontsize=12)
-    apply_strict_aesthetics(ax4)
-    plt.colorbar(contour, ax=ax4)
+
+    def draw_waveform(_fig, ax) -> None:
+        ax.plot(waveform_time_us, np.real(waveform), color="#1f77b4", label="实部", linewidth=1.2)
+        if np.max(np.abs(np.imag(waveform))) > 1e-7:
+            ax.plot(waveform_time_us, np.imag(waveform), color="#d62728", label="虚部", linewidth=1.0, alpha=0.85)
+        ax.set_title("1. 发射波形", fontsize=14, fontweight="bold")
+        ax.set_xlabel("时间 / μs", fontsize=12)
+        ax.set_ylabel("幅值", fontsize=12)
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_echo(_fig, ax) -> None:
+        ax.plot(echo_ranges, echo_profile, color="#2ca02c", linewidth=1.0, label="第 1 个脉冲回波幅值")
+        ax.set_title("2. 回波信号", fontsize=14, fontweight="bold")
+        ax.set_xlabel("距离 / m", fontsize=12)
+        ax.set_ylabel("幅值", fontsize=12)
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax, enforce_y_zero=True)
+
+    def draw_pc(_fig, ax) -> None:
+        ax.plot(ranges, pc_profile_plot, color="#1f77b4", linewidth=1.5)
+        ax.set_title("3. 脉冲压缩距离像", fontsize=14, fontweight="bold")
+        ax.set_xlabel("距离 / m", fontsize=12)
+        ax.set_ylabel("归一化幅值", fontsize=12)
+        apply_strict_aesthetics(ax, enforce_y_zero=True)
+
+    def draw_rd(fig_obj, ax) -> None:
+        im = ax.imshow(
+            rd_db,
+            aspect="auto",
+            cmap="jet",
+            origin="lower",
+            extent=[ranges[0], ranges[-1], 0, doppler_matrix.shape[0] - 1],
+        )
+        ax.axhline(target_bin, color="white", linestyle="--", linewidth=1.5, alpha=0.85)
+        ax.set_title("4. Range-Doppler 功率热力图", fontsize=14, fontweight="bold")
+        ax.set_xlabel("距离 / m", fontsize=12)
+        ax.set_ylabel("多普勒通道", fontsize=12)
+        apply_strict_aesthetics(ax)
+        fig_obj.colorbar(im, ax=ax, label="功率 / dB")
+
+    def draw_cfar(_fig, ax) -> None:
+        ax.plot(ranges, cfar_signal_plot, color="#1f77b4", label=f"检测信号（通道 {target_bin}）", linewidth=1.5)
+        ax.plot(ranges, cfar_threshold_plot, color="#d62728", linestyle="--", label="CA-CFAR 门限", linewidth=1.5)
+        for idx in target_indices:
+            if 0 <= idx < len(ranges):
+                ax.plot(ranges[idx], cfar_signal_plot[idx], marker="X", color="gold", markersize=10, markeredgecolor="black")
+                ax.annotate(
+                    f"{ranges[idx]:.0f} m",
+                    xy=(ranges[idx], cfar_signal_plot[idx]),
+                    xytext=(10, 15),
+                    textcoords="offset points",
+                    fontsize=10,
+                    fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", fc="yellow", alpha=0.5),
+                )
+        ax.set_title("5. CA-CFAR 检测判决", fontsize=14, fontweight="bold")
+        ax.set_xlabel("距离 / m", fontsize=12)
+        ax.set_ylabel("归一化能量", fontsize=12)
+        ax.legend(loc="upper right", frameon=False)
+        apply_strict_aesthetics(ax, enforce_y_zero=True)
+
+    def draw_ambg(fig_obj, ax) -> None:
+        contour = ax.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
+        ax.set_title("6. LFM Chirp 模糊函数", fontsize=14, fontweight="bold")
+        ax.set_xlabel("多普勒频率索引", fontsize=12)
+        ax.set_ylabel("时延索引", fontsize=12)
+        apply_strict_aesthetics(ax)
+        fig_obj.colorbar(contour, ax=ax)
+
+    task1_draws = [
+        ("waveform", draw_waveform),
+        ("echo", draw_echo),
+        ("pulse_compression", draw_pc),
+        ("range_doppler", draw_rd),
+        ("ca_cfar", draw_cfar),
+        ("ambiguity_function", draw_ambg),
+    ]
+
+    fig = plt.figure(figsize=(18, 14))
+    for index, (_slug, draw_fn) in enumerate(task1_draws, start=1):
+        ax = plt.subplot(3, 2, index)
+        draw_fn(fig, ax)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{mode.replace('-', '_')}_results.png"
-    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    for index, (slug, draw_fn) in enumerate(task1_draws, start=1):
+        save_single_subplot(subplot_path(output_dir, mode, index, slug), draw_fn)
     if show:
         plt.show()
     else:
@@ -286,7 +335,7 @@ def load_task2_array(data_dir: Path, prefixes: Sequence[str], name: str) -> np.n
 
 
 def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
-    prefixes, title_prefix = task2_prefixes(mode)
+    prefixes, _title_prefix = task2_prefixes(mode)
     data_dir = data_root / "task2"
 
     target_signal = load_task2_array(data_dir, prefixes, "target_signal")
@@ -307,89 +356,102 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
     corr_time = np.arange(len(corr_signal)) / fs
     demod_time = np.arange(len(demod_signal)) / fs
 
-    fig = plt.figure(figsize=(18, 16))
-    fig.suptitle(title_prefix, fontsize=18, fontweight="bold")
-
-    ax1 = plt.subplot(4, 2, 1)
-    ax1.plot(time_axis, target_signal, color="#1f77b4", label="目标信号", linewidth=1.3)
-    ax1.set_title("1. 目标信号", fontsize=13, fontweight="bold")
-    ax1.set_xlabel("时间 / s")
-    ax1.set_ylabel("幅值")
-    ax1.legend(frameon=False)
-    apply_strict_aesthetics(ax1)
-
-    ax2 = plt.subplot(4, 2, 2)
-    ax2.plot(time_axis, rx_signal, color="#d62728", label="接收信号", linewidth=1.0)
-    ax2.set_title("2. 接收信号", fontsize=13, fontweight="bold")
-    ax2.set_xlabel("时间 / s")
-    ax2.set_ylabel("幅值")
-    ax2.legend(frameon=False)
-    apply_strict_aesthetics(ax2)
-
-    ax3 = plt.subplot(4, 2, 3)
-    ax3.plot(time_axis, filtered_signal, color="#2ca02c", label="滤波后信号", linewidth=1.1)
-    ax3.set_title("3. FIR 滤波后信号", fontsize=13, fontweight="bold")
-    ax3.set_xlabel("时间 / s")
-    ax3.set_ylabel("幅值")
-    ax3.legend(frameon=False)
-    apply_strict_aesthetics(ax3)
-
-    ax4 = plt.subplot(4, 2, 4)
-    ax4.plot(time_axis, smoothed_signal, color="#9467bd", label="B 样条平滑后信号", linewidth=1.1)
-    ax4.set_title("4. B 样条平滑后信号", fontsize=13, fontweight="bold")
-    ax4.set_xlabel("时间 / s")
-    ax4.set_ylabel("幅值")
-    ax4.legend(frameon=False)
-    apply_strict_aesthetics(ax4)
-
-    ax5 = plt.subplot(4, 2, 5)
-    ax5.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
-    for idx in peak_indices[:8]:
-        if 0 <= idx < len(corr_time):
-            ax5.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
-    ax5.set_title("5. 互相关峰值定位", fontsize=13, fontweight="bold")
-    ax5.set_xlabel("时间 / s")
-    ax5.set_ylabel("相关幅值")
-    ax5.legend(frameon=False)
-    apply_strict_aesthetics(ax5)
-
-    ax6 = plt.subplot(4, 2, 6)
-    if sxx_times.size > 0 and sxx_freqs.size > 0:
-        extent = [sxx_times[0], sxx_times[-1], sxx_freqs[0], sxx_freqs[-1]]
-    else:
-        extent = None
-    im = ax6.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=extent)
-    ax6.set_title("6. Spectrogram 时频谱", fontsize=13, fontweight="bold")
-    ax6.set_xlabel("时间 / s")
-    ax6.set_ylabel("频率 / Hz")
-    apply_strict_aesthetics(ax6)
-    plt.colorbar(im, ax=ax6, label="功率谱密度")
-
-    ax7 = plt.subplot(4, 2, 7)
+    sxx_extent = [sxx_times[0], sxx_times[-1], sxx_freqs[0], sxx_freqs[-1]] if sxx_times.size > 0 and sxx_freqs.size > 0 else None
     cwt_extent = [0.0, time_axis[-1] if len(time_axis) else 0.0, 1, cwt_abs_matrix.shape[0]]
-    im2 = ax7.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
-    ax7.set_title("7. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
-    ax7.set_xlabel("时间 / s")
-    ax7.set_ylabel("尺度索引")
-    apply_strict_aesthetics(ax7)
-    plt.colorbar(im2, ax=ax7, label="响应幅值")
 
-    ax8 = plt.subplot(4, 2, 8)
-    ax8.plot(demod_time, demod_signal, label="FM 解调频率", linewidth=1.1, alpha=0.8)
-    if estimated_freq.size > 0:
-        est_end = demod_time[-1] if demod_time.size > 0 else 0.0
-        est_x = np.linspace(0.0, est_end, estimated_freq.size)
-        ax8.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
-    ax8.set_title("8. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
-    ax8.set_xlabel("时间 / s")
-    ax8.set_ylabel("频率 / Hz")
-    ax8.legend(frameon=False)
-    apply_strict_aesthetics(ax8)
+    def draw_target(_fig, ax) -> None:
+        ax.plot(time_axis, target_signal, color="#1f77b4", label="目标信号", linewidth=1.3)
+        ax.set_title("1. 目标信号", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("幅值")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_rx(_fig, ax) -> None:
+        ax.plot(time_axis, rx_signal, color="#d62728", label="接收信号", linewidth=1.0)
+        ax.set_title("2. 接收信号", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("幅值")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_filtered(_fig, ax) -> None:
+        ax.plot(time_axis, filtered_signal, color="#2ca02c", label="滤波后信号", linewidth=1.1)
+        ax.set_title("3. FIR 滤波后信号", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("幅值")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_smoothed(_fig, ax) -> None:
+        ax.plot(time_axis, smoothed_signal, color="#9467bd", label="B 样条平滑后信号", linewidth=1.1)
+        ax.set_title("4. B 样条平滑后信号", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("幅值")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_corr(_fig, ax) -> None:
+        ax.plot(corr_time, corr_signal, color="#1f77b4", linewidth=1.2, label="互相关响应")
+        for idx in peak_indices[:8]:
+            if 0 <= idx < len(corr_time):
+                ax.axvline(corr_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
+        ax.set_title("5. 互相关峰值定位", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("相关幅值")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    def draw_spectrogram(fig_obj, ax) -> None:
+        im = ax.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=sxx_extent)
+        ax.set_title("6. Spectrogram 时频谱", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("频率 / Hz")
+        apply_strict_aesthetics(ax)
+        fig_obj.colorbar(im, ax=ax, label="功率谱密度")
+
+    def draw_cwt(fig_obj, ax) -> None:
+        im = ax.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
+        ax.set_title("7. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("尺度索引")
+        apply_strict_aesthetics(ax)
+        fig_obj.colorbar(im, ax=ax, label="响应幅值")
+
+    def draw_kalman(_fig, ax) -> None:
+        ax.plot(demod_time, demod_signal, label="FM 解调频率", linewidth=1.1, alpha=0.8)
+        if estimated_freq.size > 0:
+            est_end = demod_time[-1] if demod_time.size > 0 else 0.0
+            est_x = np.linspace(0.0, est_end, estimated_freq.size)
+            ax.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
+        ax.set_title("8. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
+        ax.set_xlabel("时间 / s")
+        ax.set_ylabel("频率 / Hz")
+        ax.legend(frameon=False)
+        apply_strict_aesthetics(ax)
+
+    task2_draws = [
+        ("target_signal", draw_target),
+        ("rx_signal", draw_rx),
+        ("filtered_signal", draw_filtered),
+        ("smoothed_signal", draw_smoothed),
+        ("correlation", draw_corr),
+        ("spectrogram", draw_spectrogram),
+        ("cwt", draw_cwt),
+        ("kalman", draw_kalman),
+    ]
+
+    fig = plt.figure(figsize=(18, 16))
+    for index, (_slug, draw_fn) in enumerate(task2_draws, start=1):
+        ax = plt.subplot(4, 2, index)
+        draw_fn(fig, ax)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{mode.replace('-', '_')}_results.png"
-    plt.tight_layout(rect=[0, 0, 1, 0.96])
+    plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    for index, (slug, draw_fn) in enumerate(task2_draws, start=1):
+        save_single_subplot(subplot_path(output_dir, mode, index, slug), draw_fn)
     if show:
         plt.show()
     else:
