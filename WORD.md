@@ -2,28 +2,35 @@
 
 本作品围绕“GPU 芯片的信号处理加速库及算法开发”这一主题，完成了面向任务一、任务二以及附录额外算子的 C++/CUDA 信号处理算子库开发，并构建了与 GPU 算子严格对应的 CPU 验证版本。整体工作并非只完成两个演示程序，而是以两个任务为牵引，沉淀出一套接口统一、结构清晰、可独立验证的 `cuSignal` 风格 C++ 算子库。
 
-本页重点概括的是**整个算子库本身的亮点**，而不仅仅是两个应用程序的运行结果：
+本页重点概括的是**整个算子库本身的亮点**，并直接回答“本作品实现了哪些算子、附录补齐了哪些模块、与 `cuSignal` 对齐到什么程度、两个任务最终得到什么结果”这几个核心问题：
 
-1. **统一的 CPU/GPU 算子接口体系**  
+1. **两个任务主链算子覆盖完整**  
+   - 任务一实际实现并调用了 `pulse_compression`、`pulse_doppler`、`ca_cfar`、`cfar_alpha`、`ambgfun`。  
+   - 任务二实际实现并调用了 `chirp`、`gausspulse`、`square`、`firwin`、`hamming`、`firfilter`、`gauss_spline`、`hilbert`、`fm_demod`、`correlate`、`spectrogram`、`morlet`、`cwt`、`argrelextrema/argrelmax`、`KalmanFilter`。
+
+2. **附录额外算子覆盖较宽**  
+   除主链外，项目还补充实现了 `cubic`、`quadratic`、`firwin2`、`firfilter2`、`lfilter_zi`、`hilbert2`、`freq_shift`、`detrend`、`wiener`、`resample`、`upfirdn`、`resample_poly`、`decimate`、`sosfilt`、`channelize_poly`、`correlate2d`、`correlation_lags`、`stft`、`csd`、`istft`、`lombscargle`、`vectorstrength`、`linspace`、`sawtooth`、`unit_pulse`、`qmoflet`、`cwtlet`、`argrelmin`、`blackman`、`general_cosine`、`general_gaussian`、`hanning`、`kaiser`、`parzen`、`taylor`、`triang` 等附录模块算子。
+
+3. **整体与 `cuSignal` 的对齐程度较高**  
+   当前实现遵循“任务主链严格可用、CPU/GPU 接口严格一致、常用 `cuSignal` 参数语义尽量对齐”的原则：  
+   - 任务一、任务二主链算子在命名、参数顺序、默认值、返回结构上已基本完成对齐；  
+   - 附录算子已覆盖常用公开接口，重点补齐了 `axis`、2D/ND 输入和异常输入保护；  
+   - 少数扩展接口当前仍以 `float32` 与常用参数范围为主；  
+   - `KalmanFilter` 为任务二扩展模块，目标是项目内 CPU/GPU 接口严格一致，不直接对应 `cuSignal` 官方公开模块。
+
+4. **统一的 CPU/GPU 算子接口体系**  
    全库在 `include/cusignal/cpu/` 与 `include/cusignal/gpu/` 下分别组织 CPU 与 GPU 头文件，函数命名、参数顺序、默认值和返回结构尽量保持一致，使同一算子可以在两套后端下平行调用。
 
-2. **统一的核心数据抽象层**  
+5. **统一的核心数据抽象层**  
    算子库没有直接把 `std::vector`、`std::complex<float>`、裸 `cudaMalloc` 指针暴露到所有模块，而是通过 `HostArray`、`DeviceArray` 和 `Complex64` 形成稳定的公共接口层，显著降低了 CPU/GPU 双实现时的接口割裂风险。
 
-3. **模块化算子分层清晰**  
-   算子按 `radartools / waveforms / windows / filtering / correlate / spectral / wavelets / peak_finding / estimation` 等模块组织，主程序只负责任务编排，不承担算子本体实现，从而使库具备复用价值。
-
-4. **面向工程验证而设计**  
-   每个核心模块不仅有实现代码，还有 CPU/GPU 一致性检验、主链路报告和异常输入保护，形成“接口—实现—测试—报告”一体化闭环，便于评审逐层核查。
-
-5. **GPU 原生实现导向明确**  
+6. **GPU 原生实现导向明确**  
    算子库的 GPU 侧以 CUDA Kernel 与 `cuFFT` 为主要实现手段，严格避免使用 `thrust`，并持续审计 GPU 路径，避免出现“接口在 GPU、计算在 CPU”的伪 GPU 实现。
 
-6. **统一复数与多维数据支持具有可扩展性**  
-   算子库不是为单个任务硬编码一组 1D 接口，而是从一开始就在公共数据层保留 shape 信息，并在多个模块中逐步补齐 `axis`、2D/ND 输入和紧凑/批处理布局，具备继续扩展为更完整信号处理库的基础。
-
-7. **任务驱动与库建设并重**  
-   任务一、任务二提供了两条真实处理链，附录算子则补足了库的横向覆盖面，使项目既能展示典型应用，也能体现算子库建设能力。
+7. **两个任务的算法结果明确且可量化**  
+   - 任务一最终稳定检测到 `1` 个目标，距离索引为 `2666`，物理距离约为 `7998 m`，主链 RMSE 保持在较低量级。  
+   - 任务二最终检测到 `3` 个显著峰值，首个特征点索引为 `846`、时间为 `0.846 s`，`Kalman` 跟踪均值约为 `16.48 Hz`，频谱矩阵和小波矩阵与 CPU 基准保持稳定一致。  
+   这说明本项目完成的不是单点演示，而是一套能够支撑任务闭环验证的算子库。
 
 ---
 
@@ -979,12 +986,29 @@ cusignal::core::HostArray<float> gausspulse(
 
 ### 4.6 输入输出说明
 
-- 输入：时间轴 `t` 及对应波形参数
-- 输出：一维浮点信号
+- `chirp`
+  - `t`：时间轴采样点序列，决定输出长度和采样位置
+  - `f0`：起始频率
+  - `t1`：扫频结束时间
+  - `f1`：结束频率
+  - `method`：扫频方式，任务二主用 `linear`
+  - `phi`：附加初相，单位为度
+  - `vertex_zero`：扩展扫频模型的顶点控制参数
+- `gausspulse`
+  - `t`：时间轴采样点序列
+  - `fc`：中心频率
+  - `bw`：相对带宽
+  - `bwr`：带宽参考电平
+- `square`
+  - `t`：时间轴采样点序列
+  - `duty`：占空比
+- 输出：与输入时间轴等长的一维浮点波形数组
 
 ### 4.7 在任务二中的作用
 
 这三种波形叠加形成目标信号，再叠加干扰与噪声构成接收回波。
+
+更具体地说，`chirp` 提供连续扫频分量，`gausspulse` 提供局部脉冲特征，`square` 提供强非正弦周期分量。三者叠加后，后续滤波、解调、相关、频谱分析和小波分析都能在不同域上观察到稳定特征。
 
 ### 4.8 与 cuSignal 对齐情况
 
@@ -1102,8 +1126,17 @@ cusignal::core::HostArray<float> firwin(
 
 ### 4.15 输入输出说明
 
-- 输入：滤波器抽头数、截止频率、窗函数、采样率等
-- 输出：一维 FIR 系数数组
+- `numtaps`：滤波器抽头数，决定 FIR 长度
+- `cutoff`：截止频率，可为单频率或多频带数组
+- `width`：过渡带宽
+- `window`：窗函数名称，任务二主用 `hamming`
+- `pass_zero`：是否保留直流通带，也可表达带通/带阻语义
+- `scale`：是否进行幅值归一化
+- `nyq`：奈奎斯特频率兼容参数
+- `fs`：采样率
+- 输出：一维 FIR 系数数组，用于后续 `firfilter`
+
+在任务二中，该算子负责生成去噪 FIR 系数。它直接位于回波模拟之后、时域滤波之前，其作用是先在前端抑制噪声和无关高频分量，为后续 Hilbert、解调和频谱分析提供更干净的输入。
 
 ### 4.16 与 cuSignal 对齐情况
 
@@ -1163,8 +1196,11 @@ cusignal::core::HostArray<float> hamming(int M, bool sym) {
 
 ### 4.23 输入输出说明
 
-- 输入：窗长 `M`，是否对称 `sym`
-- 输出：一维窗函数数组
+- `M`：窗长
+- `sym`：是否生成对称窗
+- 输出：长度为 `M` 的一维窗函数数组
+
+在任务二中，`hamming` 一方面用于 `firwin` 的滤波器设计，另一方面也服务于频谱及时频分析中的分帧加窗。它的作用是降低旁瓣泄漏，改善滤波器和谱估计的稳定性。
 
 ### 4.24 与 cuSignal 对齐情况
 
@@ -1215,6 +1251,11 @@ std::pair<cusignal::core::DeviceArray<float>, cusignal::core::DeviceArray<float>
     const cusignal::core::DeviceArray<float>& x,
     const cusignal::core::DeviceArray<float>& zi,
     int axis = -1);
+
+cusignal::core::DeviceArray<cusignal::core::Complex64> hilbert2(
+    const cusignal::core::DeviceArray<float>& x,
+    int N0 = -1,
+    int N1 = -1);
 ```
 
 ```cpp
@@ -1223,6 +1264,11 @@ std::pair<cusignal::core::HostArray<float>, cusignal::core::HostArray<float>> fi
     const cusignal::core::HostArray<float>& x,
     const cusignal::core::HostArray<float>& zi,
     int axis = -1);
+
+cusignal::core::HostArray<cusignal::core::Complex64> hilbert2(
+    const cusignal::core::HostArray<float>& x,
+    int N0 = -1,
+    int N1 = -1);
 ```
 
 ### 4.28 GPU 实现思路
@@ -1278,10 +1324,23 @@ cusignal::core::HostArray<Complex> hilbert(
 
 ### 4.31 输入输出说明
 
-- `firfilter` 输入：滤波器系数 `b` 与输入信号 `x`
-- `firfilter` 输出：滤波后信号
-- `hilbert` 输入：实数信号
-- `hilbert` 输出：复数解析信号
+- `firfilter`
+  - `b`：FIR 系数数组
+  - `x`：待滤波信号，可为 1D/2D/ND
+  - `axis`：执行滤波的目标轴
+  - `zi`：可选初始状态
+  - 输出：滤波后信号；若传入 `zi`，则额外返回末状态 `zf`
+- `hilbert`
+  - `x`：实数输入信号
+  - `N`：FFT 长度，为 `-1` 时按输入长度处理
+  - `axis`：构造解析信号的目标轴
+  - 输出：复数解析信号
+- `hilbert2`
+  - `x`：二维实数输入矩阵
+  - `N0/N1`：二维频域长度
+  - 输出：二维复解析矩阵
+
+在任务二中，`firfilter` 负责对接收回波做前端去噪，`hilbert` 负责把实信号转换为复解析信号，供 `fm_demod` 进行相位差分。前者改善信噪比，后者把调制域信息显式化。
 
 ### 4.32 与 cuSignal 对齐情况
 
@@ -1351,11 +1410,20 @@ cusignal::core::HostArray<float> gauss_spline(
 }
 ```
 
-### 4.39 与 cuSignal 对齐情况
+### 4.39 输入输出说明
+
+- `x`：样条评估位置或采样位置序列
+- `n`：高斯样条阶参数
+- `cubic/quadratic`：输入为样本位置序列，输出为对应基函数值
+- 输出：与输入等长的样条响应或样条核序列
+
+### 与 cuSignal 对齐情况
 
 - 已对齐部分：`gauss_spline(x, n)` 的接口和输出语义已经完成，`cubic`、`quadratic` 也已补齐。
 - 对齐结论：任务二主链所需 B 样条平滑接口已经完成对齐。
 - 尚待扩展部分：现有实现主要覆盖比赛涉及的样条核构造与基础样条函数，尚未继续扩展更复杂的样条拟合工具链。
+
+在任务二中，`gauss_spline` 用于构造平滑核或平滑权重，对滤波后的序列进一步压制局部毛刺和高频抖动。它的作用是提高后续解调、频谱和峰值定位的稳定性，而不是替代前面的 FIR 去噪。
 
 ## demod
 
@@ -1401,6 +1469,14 @@ cusignal::core::HostArray<float> fm_demod(
 
 其核心思想是对解析信号相邻采样点进行相位差分，从而得到瞬时频率变化特征。
 
+### 输入输出说明
+
+- `x`：复解析输入信号，通常来自 `hilbert`
+- `axis`：执行解调的目标轴
+- 输出：与输入长度对应的瞬时频率变化特征序列
+
+该算子在任务二中的具体位置位于 Hilbert 之后。它把复解析信号转换为调制域特征，为后续 `correlate`、`spectrogram` 和峰值定位提供更容易分辨的响应序列。
+
 ### 4.45 与 cuSignal 对齐情况
 
 - 已对齐部分：`fm_demod` 的常用接口、`axis` 语义以及 CPU/GPU 一致性行为已完成。
@@ -1434,13 +1510,31 @@ cusignal::core::HostArray<float> correlate(
 ### 4.48 GPU/CPU 扩展接口
 
 ```cpp
-cusignal::core::DeviceArray<float> correlate2d(...);
-cusignal::core::DeviceArray<int> correlation_lags(...);
+cusignal::core::DeviceArray<float> correlate2d(
+    const cusignal::core::DeviceArray<float>& in1,
+    const cusignal::core::DeviceArray<float>& in2,
+    const std::string& mode = "full",
+    const std::string& boundary = "fill",
+    float fillvalue = 0.0f);
+
+cusignal::core::DeviceArray<int> correlation_lags(
+    int in1_len,
+    int in2_len,
+    const std::string& mode = "full");
 ```
 
 ```cpp
-cusignal::core::HostArray<float> correlate2d(...);
-cusignal::core::HostArray<int> correlation_lags(...);
+cusignal::core::HostArray<float> correlate2d(
+    const cusignal::core::HostArray<float>& in1,
+    const cusignal::core::HostArray<float>& in2,
+    const std::string& mode = "full",
+    const std::string& boundary = "fill",
+    float fillvalue = 0.0f);
+
+cusignal::core::HostArray<int> correlation_lags(
+    int in1_len,
+    int in2_len,
+    const std::string& mode = "full");
 ```
 
 ### 4.49 GPU 实现思路
@@ -1470,7 +1564,22 @@ cusignal::core::HostArray<float> correlate(
 
 任务二中采用 `mode="same"`，使输出长度与输入保持一致，便于后续进行峰值定位。
 
-### 4.52 与 cuSignal 对齐情况
+### 4.52 输入输出说明
+
+- `in1`：主输入信号
+- `in2`：参考模板或第二路信号
+- `mode`：输出模式，可选 `full`、`same`、`valid`
+- `method`：计算方式，可选 `auto`、`direct`、`fft`
+- `boundary`：二维相关的边界策略
+- `fillvalue`：二维相关在 `fill` 模式下的填充值
+- `in1_len/in2_len`：`correlation_lags` 的输入长度参数
+- 输出：
+  - `correlate` / `correlate2d`：相关结果序列或矩阵
+  - `correlation_lags`：对应滞后轴
+
+在任务二中，`correlate` 用来把参考特征模板与待分析信号进行匹配，利用相关峰突出相似结构出现的位置。它的作用是把原本分散的时域或调制域特征集中成更明显的峰值，便于后续 `argrelextrema` 稳定定位。
+
+### 与 cuSignal 对齐情况
 
 - 已对齐部分：`correlate` 的 `mode` / `method` 常用接口、`correlate2d`、`correlation_lags` 以及 N 维输入语义均已补齐。
 - 对齐结论：任务二主链与一致性测试所需的相关接口已经完成对齐。
@@ -1525,11 +1634,127 @@ spectrogram(
 ### 4.55 GPU/CPU 扩展接口
 
 ```cpp
-stft(...)
-csd(...)
-istft(...)
-lombscargle(...)
-vectorstrength(...)
+std::tuple<
+    cusignal::core::DeviceArray<float>,
+    cusignal::core::DeviceArray<float>,
+    cusignal::core::DeviceArray<cusignal::core::Complex64>>
+stft(
+    const cusignal::core::DeviceArray<float>& x,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = 256,
+    int noverlap = -1,
+    int nfft = -1,
+    const std::string& detrend = "false",
+    bool return_onesided = true,
+    const std::string& boundary = "zeros",
+    bool padded = true,
+    int axis = -1);
+
+std::tuple<
+    cusignal::core::DeviceArray<float>,
+    cusignal::core::DeviceArray<cusignal::core::Complex64>>
+csd(
+    const cusignal::core::DeviceArray<float>& x,
+    const cusignal::core::DeviceArray<float>& y,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = -1,
+    int noverlap = -1,
+    int nfft = -1,
+    const std::string& detrend = "constant",
+    bool return_onesided = true,
+    const std::string& scaling = "density",
+    int axis = -1,
+    const std::string& average = "mean");
+
+std::tuple<
+    cusignal::core::DeviceArray<float>,
+    cusignal::core::DeviceArray<float>>
+istft(
+    const cusignal::core::DeviceArray<cusignal::core::Complex64>& Zxx,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = -1,
+    int noverlap = -1,
+    int nfft = -1,
+    bool input_onesided = true,
+    bool boundary = true,
+    int time_axis = -1,
+    int freq_axis = -2);
+
+cusignal::core::DeviceArray<float> lombscargle(
+    const cusignal::core::DeviceArray<float>& x,
+    const cusignal::core::DeviceArray<float>& y,
+    const cusignal::core::DeviceArray<float>& freqs,
+    bool precenter = false,
+    bool normalize = false);
+
+std::tuple<float, float> vectorstrength(
+    const cusignal::core::DeviceArray<float>& events,
+    float period);
+```
+
+```cpp
+std::tuple<
+    cusignal::core::HostArray<float>,
+    cusignal::core::HostArray<float>,
+    cusignal::core::HostArray<cusignal::core::Complex64>>
+stft(
+    const cusignal::core::HostArray<float>& x,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = 256,
+    int noverlap = -1,
+    int nfft = -1,
+    const std::string& detrend = "false",
+    bool return_onesided = true,
+    const std::string& boundary = "zeros",
+    bool padded = true,
+    int axis = -1);
+
+std::tuple<
+    cusignal::core::HostArray<float>,
+    cusignal::core::HostArray<cusignal::core::Complex64>>
+csd(
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& y,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = -1,
+    int noverlap = -1,
+    int nfft = -1,
+    const std::string& detrend = "constant",
+    bool return_onesided = true,
+    const std::string& scaling = "density",
+    int axis = -1,
+    const std::string& average = "mean");
+
+std::tuple<
+    cusignal::core::HostArray<float>,
+    cusignal::core::HostArray<float>>
+istft(
+    const cusignal::core::HostArray<cusignal::core::Complex64>& Zxx,
+    float fs = 1.0f,
+    const std::string& window = "hann",
+    int nperseg = -1,
+    int noverlap = -1,
+    int nfft = -1,
+    bool input_onesided = true,
+    bool boundary = true,
+    int time_axis = -1,
+    int freq_axis = -2);
+
+cusignal::core::HostArray<float> lombscargle(
+    const cusignal::core::HostArray<float>& x,
+    const cusignal::core::HostArray<float>& y,
+    const cusignal::core::HostArray<float>& freqs,
+    bool precenter = false,
+    bool normalize = false);
+
+std::tuple<float, float> vectorstrength(
+    const cusignal::core::HostArray<float>& events,
+    float period);
 ```
 
 ### 4.56 GPU 实现思路
@@ -1576,11 +1801,27 @@ spectrogram(
 
 ### 4.59 输入输出说明
 
-输出包括：
+- `x`：输入实数信号
+- `fs`：采样率
+- `window`：分帧窗函数
+- `nperseg`：每段长度
+- `noverlap`：相邻帧重叠长度
+- `nfft`：FFT 长度
+- `detrend`：去趋势方式
+- `return_onesided`：是否返回单边谱
+- `scaling`：谱幅值缩放方式
+- `axis`：执行分析的目标轴
+- `mode`：`spectrogram` 输出模式，如 `psd`、`complex`、`magnitude`、`phase`
+- `boundary/padded`：`stft/istft` 的边界与补零控制
+- `average`：`csd` 的平均方式
+- 输出包括：
+  - 频率轴 `freqs`
+  - 时间轴 `times`
+  - 时频矩阵 `Sxx`
+  - `stft` 的复数矩阵 `Zxx`
+  - `csd` 的交叉谱 `Pxy`
 
-- 频率轴 `freqs`
-- 时间轴 `times`
-- 时频矩阵 `Sxx`
+在任务二中，`spectrogram` 直接用于生成时频能量图，用来观察强响应频率区间和时间区间。它承担的是频域—时频域主特征提取角色；`stft`、`csd`、`istft`、`lombscargle`、`vectorstrength` 则共同补齐了频谱分析模块的完整接口边界。
 
 ### 4.60 与 cuSignal 对齐情况
 
@@ -1621,12 +1862,16 @@ cusignal::core::HostArray<T> cwt(
 ### 4.63 GPU/CPU 扩展接口
 
 ```cpp
-cusignal::core::DeviceArray<float> qmoflet(...);
+cusignal::core::DeviceArray<float> qmoflet(
+    const cusignal::core::DeviceArray<float>& hk);
+
 cusignal::core::DeviceArray<float> cwtlet(int M);
 ```
 
 ```cpp
-cusignal::core::HostArray<float> qmoflet(...);
+cusignal::core::HostArray<float> qmoflet(
+    const cusignal::core::HostArray<float>& hk);
+
 cusignal::core::HostArray<float> cwtlet(int M);
 ```
 
@@ -1670,7 +1915,29 @@ cusignal::core::HostArray<T> cwt(
 }
 ```
 
-### 4.67 与 cuSignal 对齐情况
+### 4.67 输入输出说明
+
+- `morlet`
+  - `M`：小波模板长度
+  - `w`：中心角频率参数
+  - `s`：尺度参数
+  - `complete`：是否采用完整 Morlet 形式
+- `cwt`
+  - `data`：输入实数信号
+  - `wavelet`：小波生成函数
+  - `widths`：尺度序列
+- `qmoflet`
+  - `hk`：输入滤波器系数
+- `cwtlet`
+  - `M`：模板长度
+- 输出：
+  - `morlet`：复数小波模板
+  - `cwt`：尺度 × 时间二维矩阵
+  - `qmoflet/cwtlet`：附录小波模板或滤波器序列
+
+在任务二中，`morlet` 与 `cwt` 共同完成多尺度时频特征提取。`morlet` 负责生成分析模板，`cwt` 负责把输入信号投影到多个尺度上，从而突出突变、脉冲和局部频率结构。
+
+### 与 cuSignal 对齐情况
 
 - 已对齐部分：`morlet` 与 `cwt` 的任务二常用接口已经实现，能够稳定输出连续小波特征矩阵。
 - 对齐结论：任务二主链所需 wavelets 接口已经完成对齐。
@@ -1705,13 +1972,31 @@ cusignal::core::HostArray<int> argrelextrema(
 ### 4.70 GPU/CPU 扩展接口
 
 ```cpp
-cusignal::core::DeviceArray<int> argrelmin(...);
-cusignal::core::DeviceArray<int> argrelmax(...);
+cusignal::core::DeviceArray<int> argrelmin(
+    const cusignal::core::DeviceArray<float>& data,
+    int axis = 0,
+    int order = 1,
+    const std::string& mode = "clip");
+
+cusignal::core::DeviceArray<int> argrelmax(
+    const cusignal::core::DeviceArray<float>& data,
+    int axis = 0,
+    int order = 1,
+    const std::string& mode = "clip");
 ```
 
 ```cpp
-cusignal::core::HostArray<int> argrelmin(...);
-cusignal::core::HostArray<int> argrelmax(...);
+cusignal::core::HostArray<int> argrelmin(
+    const cusignal::core::HostArray<float>& data,
+    int axis = 0,
+    int order = 1,
+    const std::string& mode = "clip");
+
+cusignal::core::HostArray<int> argrelmax(
+    const cusignal::core::HostArray<float>& data,
+    int axis = 0,
+    int order = 1,
+    const std::string& mode = "clip");
 ```
 
 ### 4.71 GPU 实现思路
@@ -1744,7 +2029,18 @@ cusignal::core::HostArray<int> argrelextrema(
 
 任务二中，使用 `comparator="greater"`、`order=50` 的设置来提取显著局部极大值。
 
-### 4.74 与 cuSignal 对齐情况
+### 4.74 输入输出说明
+
+- `data`：待检测的输入信号或矩阵
+- `comparator`：极值比较方式，任务二主用 `greater`
+- `axis`：执行极值判断的目标轴
+- `order`：邻域半径
+- `mode`：边界处理方式
+- 输出：极值位置索引数组
+
+在任务二中，该模块直接作用于相关结果或融合特征序列，用于从连续响应中筛出显著峰值位置。它承担的是把连续特征响应转换为离散定位结果的关键职责。
+
+### 与 cuSignal 对齐情况
 
 - 已对齐部分：`argrelextrema`、`argrelmin`、`argrelmax` 的常用接口、`axis/order/mode` 参数以及 ND 语义均已实现。
 - 对齐结论：任务二主链所需峰值查找接口已经完成对齐。
@@ -1790,15 +2086,19 @@ public:
 };
 ```
 
-### 4.77 GPU 实现思路
+### 4.77 GPU/CPU 扩展接口说明
+
+除构造、`predict` 和 `update` 之外，`KalmanFilter` 还公开 `x`、`P`、`Q`、`F`、`B`、`H`、`R`、`z` 等状态与矩阵成员，便于任务二主程序按单目标或小批量方式直接设置模型参数并读取估计结果。
+
+### 4.78 GPU 实现思路
 
 GPU 版本位于 `src/gpu/estimation/kalmanfilter.cu`。实现上将状态预测、协方差传播、卡尔曼增益计算和测量更新等矩阵运算整体保留在设备端执行，并按目标点或批次组织紧凑计算流程。考虑到任务二中的状态维度和观测维度较小，GPU 版本的设计重点并非单点算力收益，而是保证整个任务二链路在设备端保持接口闭环、数据闭环和语义闭环。
 
-### 4.78 CPU 实现思路
+### 4.79 CPU 实现思路
 
 CPU 版本位于 `src/cpu/estimation/kalmanfilter.cpp`。实现上严格按照 Kalman 预测—更新公式执行矩阵与向量运算，包括状态传播、先验协方差更新、残差计算和后验修正。CPU 路径以数值稳定性、调试便利性和误差参考价值为主要目标，是该参数估计模块的基准实现。
 
-### 4.79 代表性源码（CPU 参考实现）
+### 4.80 代表性源码（CPU 参考实现）
 
 文件：`src/cpu/estimation/kalmanfilter.cpp`
 
@@ -1837,11 +2137,31 @@ void KalmanFilter::update(...) {
 }
 ```
 
-### 4.80 在任务二中的作用
+### 4.81 输入输出说明
+
+- 构造参数
+  - `dim_x`：状态维度
+  - `dim_z`：观测维度
+  - `dim_u`：控制输入维度
+  - `points`：并发目标数量
+- `predict`
+  - `u`：可选控制输入
+  - `B`：可选控制矩阵覆盖
+  - `F_override`：可选状态转移矩阵覆盖
+  - `Q_override`：可选过程噪声覆盖
+- `update`
+  - `z_in`：观测输入
+  - `R_override`：可选测量噪声覆盖
+  - `H_override`：可选观测矩阵覆盖
+- 输出：
+  - 更新后的状态估计保存在 `x`
+  - 协方差及相关矩阵保存在 `P/Q/R/...`
+
+### 在任务二中的作用
 
 本项目使用单状态、单观测形式的 Kalman 估计，对显著峰附近的解调测量值进行递推平滑，输出最终的稳定参数估计值。
 
-### 4.81 与 cuSignal 对齐情况
+### 与 cuSignal 对齐情况
 
 - 已对齐部分：CPU/GPU 两侧的 `KalmanFilter` 构造、`predict`、`update` 接口完全一致，支持控制输入、矩阵覆盖、紧凑单目标 shape 和异常输入保护。
 - 对齐结论：从任务二主链需求出发，该参数估计模块已经稳定可用。
@@ -1939,94 +2259,323 @@ void KalmanFilter::update(...) {
 
 # 五、附录中额外实现的算子
 
-除了任务一、任务二主链路中直接使用的算子外，本项目还补充实现了多项附录模块级算子。为便于评审快速查阅，本节按模块列出其 GPU/CPU 常用接口、GPU/CPU 实现思路以及与 `cuSignal` 的对齐情况。
-
-考虑到附录算子数量较多、接口分布较广，本节采用表格方式给出摘要说明。其中 GPU 实现思路重点概括并行粒度、频域/时域路径选择及批处理组织方式；CPU 实现思路重点概括公式直译、顺序扫描或参考频域流程，便于与主链算子的详细文字说明形成互补。
+除任务一、任务二主链直接使用的算子外，本项目还实现了一批附录模块算子，用于体现算子库的横向完整性。与前文主链算子相同，本节也从“功能—接口—输入输出—实现作用—对齐情况”五个角度进行说明，只是为了控制篇幅，不再逐个摘录源码。
 
 ## 5.1 B 样条类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `cubic` | `DeviceArray<float> cubic(const DeviceArray<float>& x);` | `HostArray<float> cubic(const HostArray<float>& x);` | 按输入样本并行评估三次 B 样条基函数 | 按解析表达式逐点计算三次 B 样条值 | 主用接口与数值语义已对齐 |
-| `quadratic` | `DeviceArray<float> quadratic(const DeviceArray<float>& x);` | `HostArray<float> quadratic(const HostArray<float>& x);` | 按输入样本并行评估二次 B 样条基函数 | 按解析表达式逐点计算二次 B 样条值 | 主用接口与数值语义已对齐 |
-| `gauss_spline` | `DeviceArray<float> gauss_spline(const DeviceArray<float>& x, int n);` | `HostArray<float> gauss_spline(const HostArray<float>& x, int n);` | 基于样本索引并行生成高斯样条核响应 | 按样条核公式顺序计算输出响应 | 主用接口已对齐，样条拟合工具链未进一步展开 |
+### 5.1.1 `cubic`
+
+- GPU 接口：`DeviceArray<float> cubic(const DeviceArray<float>& x);`
+- CPU 接口：`HostArray<float> cubic(const HostArray<float>& x);`
+- 输入输出：输入为一维或可展平的样本序列 `x`，输出为对应位置上的三次 B 样条基函数值。
+- 实现作用：用于构造平滑、插值与核函数分析中的基础样条响应。
+- 对齐情况：主用接口与数值语义已对齐。
+
+### 5.1.2 `quadratic`
+
+- GPU 接口：`DeviceArray<float> quadratic(const DeviceArray<float>& x);`
+- CPU 接口：`HostArray<float> quadratic(const HostArray<float>& x);`
+- 输入输出：输入为样本序列 `x`，输出为二次 B 样条基函数值。
+- 实现作用：作为 `cubic` 的低阶对应版本，用于附录样条基函数验证。
+- 对齐情况：主用接口与数值语义已对齐。
+
+### 5.1.3 `gauss_spline`
+
+- GPU 接口：`DeviceArray<float> gauss_spline(const DeviceArray<float>& x, int n);`
+- CPU 接口：`HostArray<float> gauss_spline(const HostArray<float>& x, int n);`
+- 输入输出：`x` 为采样位置，`n` 为样条阶参数，输出为高斯样条响应。
+- 实现作用：既用于任务二平滑核构造，也作为附录中样条家族的代表接口。
+- 对齐情况：主用接口已对齐，样条拟合工具链未继续展开。
 
 ## 5.2 相关类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `correlate2d` | `DeviceArray<float> correlate2d(const DeviceArray<float>& in1, const DeviceArray<float>& in2, ...);` | `HostArray<float> correlate2d(const HostArray<float>& in1, const HostArray<float>& in2, ...);` | 以输出网格为并行粒度累计二维重叠区域乘加结果 | 逐输出位置扫描有效重叠区域并完成乘加累积 | 主用接口已对齐，`fill/symm/wrap` 边界语义已验证 |
-| `correlation_lags` | `DeviceArray<int> correlation_lags(int in1_len, int in2_len, ...);` | `HostArray<int> correlation_lags(int in1_len, int in2_len, ...);` | 按索引并行生成滞后轴序列 | 依据长度关系直接构造滞后轴 | 主用接口与输出语义已对齐 |
+### 5.2.1 `correlate2d`
+
+- GPU 接口：`DeviceArray<float> correlate2d(const DeviceArray<float>& in1, const DeviceArray<float>& in2, const std::string& mode="full", const std::string& boundary="fill", float fillvalue=0.0f);`
+- CPU 接口：`HostArray<float> correlate2d(const HostArray<float>& in1, const HostArray<float>& in2, const std::string& mode="full", const std::string& boundary="fill", float fillvalue=0.0f);`
+- 输入输出：`in1/in2` 为二维输入矩阵，输出为二维相关结果；`mode` 控制输出几何，`boundary/fillvalue` 控制边界补偿。
+- 实现作用：补齐二维相关家族能力，为图像式或二维谱图匹配提供基础算子。
+- 对齐情况：主用接口已对齐，`fill/symm/wrap` 边界语义已验证。
+
+### 5.2.2 `correlation_lags`
+
+- GPU 接口：`DeviceArray<int> correlation_lags(int in1_len, int in2_len, const std::string& mode="full");`
+- CPU 接口：`HostArray<int> correlation_lags(int in1_len, int in2_len, const std::string& mode="full");`
+- 输入输出：输入为两路信号长度与 `mode`，输出为整数滞后轴。
+- 实现作用：为相关结果提供物理或时序解释坐标。
+- 对齐情况：主用接口与输出语义已对齐。
 
 ## 5.3 滤波器设计类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `firwin2` | `DeviceArray<float> firwin2(int numtaps, const std::vector<float>& freq, const std::vector<float>& gain, ...);` | `HostArray<float> firwin2(int numtaps, const std::vector<float>& freq, const std::vector<float>& gain, ...);` | 以抽头索引为并行粒度构造频率采样法 FIR 系数 | 按频率采样法逐抽头生成 FIR 系数 | 主用接口已对齐，当前版本以 `float32` 与常用窗函数组合为主 |
+### 5.3.1 `firwin2`
+
+- GPU 接口：`DeviceArray<float> firwin2(int numtaps, const std::vector<float>& freq, const std::vector<float>& gain, int nfreqs=-1, const std::string& window="hamming", float nyq=-1.0f, bool antisymmetric=false, float fs=-1.0f);`
+- CPU 接口：`HostArray<float> firwin2(int numtaps, const std::vector<float>& freq, const std::vector<float>& gain, int nfreqs=-1, const std::string& window="hamming", float nyq=-1.0f, bool antisymmetric=false, float fs=-1.0f);`
+- 输入输出：`freq/gain` 定义目标频率响应，输出为 FIR 系数。
+- 实现作用：补齐频率采样法滤波器设计接口，覆盖 `firwin` 之外的设计路径。
+- 对齐情况：主用接口已对齐，当前版本以 `float32` 和常用窗函数组合为主。
 
 ## 5.4 滤波类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `firfilter2` | `DeviceArray<float> firfilter2(const DeviceArray<float>& b, const DeviceArray<float>& x, int axis=-1);` | `HostArray<float> firfilter2(const HostArray<float>& b, const HostArray<float>& x, int axis=-1);` | 沿目标 `axis` 组织批量卷积并并行完成乘加累积 | 沿目标 `axis` 顺序执行 FIR 卷积累积 | 主用接口已对齐，当前版本以 `float32` 场景为主 |
-| `lfilter_zi` | `DeviceArray<float> lfilter_zi(const DeviceArray<float>& b, const DeviceArray<float>& a);` | `HostArray<float> lfilter_zi(const HostArray<float>& b, const HostArray<float>& a);` | 在设备端求解稳态滤波初始条件 | 依据状态方程在主机端求解稳态初值 | 主用接口与稳态语义已对齐 |
-| `hilbert2` | `DeviceArray<Complex64> hilbert2(const DeviceArray<float>& x, int N0=-1, int N1=-1);` | `HostArray<Complex64> hilbert2(const HostArray<float>& x, int N0=-1, int N1=-1);` | 基于二维 FFT 与解析谱掩模构造复解析信号 | 基于 CPU 二维频域流程构造复解析信号 | 主用接口与二维解析信号语义已对齐 |
-| `freq_shift` | `DeviceArray<Complex64> freq_shift(const DeviceArray<float>& x, float freq, float fs);` | `HostArray<Complex64> freq_shift(const HostArray<float>& x, float freq, float fs);` | 按样本并行乘复指数完成频移调制 | 按样本顺序乘复指数完成频移调制 | 主用接口与频移语义已对齐 |
-| `detrend` | `DeviceArray<float> detrend(const DeviceArray<float>& data, ...);` | `HostArray<float> detrend(const HostArray<float>& data, ...);` | 并行执行去均值或去线性趋势处理 | 顺序拟合并移除均值/线性趋势 | 主用接口与趋势移除语义已对齐 |
-| `wiener` | `DeviceArray<float> wiener(const DeviceArray<float>& im, ...);` | `HostArray<float> wiener(const HostArray<float>& im, ...);` | 基于局部窗口并行估计均值与方差并完成 Wiener 滤波 | 基于局部窗口顺序估计统计量并完成滤波 | 主用接口与滤波行为已对齐 |
-| `resample` | `DeviceArray<float> resample(const DeviceArray<float>& x, ...);` | `HostArray<float> resample(const HostArray<float>& x, ...);` | 基于 FFT 的频域重采样与谱裁剪/零填充 | 基于 CPU 频域流程的重采样与谱整形 | 主用接口与重采样语义已对齐 |
-| `upfirdn` | `DeviceArray<float> upfirdn(const DeviceArray<float>& h, const DeviceArray<float>& x, ...);` | `HostArray<float> upfirdn(const HostArray<float>& h, const HostArray<float>& x, ...);` | 按插值、滤波、抽取三阶段组织设备端并行流程 | 按插值、滤波、抽取顺序执行主机端流程 | 主用接口已对齐，扩展边界模式仍可继续补充 |
-| `resample_poly` | `DeviceArray<float> resample_poly(const DeviceArray<float>& x, ...);` | `HostArray<float> resample_poly(const HostArray<float>& x, ...);` | 基于多相滤波结构并行完成有理数重采样 | 基于多相滤波结构顺序完成有理数重采样 | 主用接口与多相重采样语义已对齐 |
-| `decimate` | `DeviceArray<float> decimate(const DeviceArray<float>& x, ...);` | `HostArray<float> decimate(const HostArray<float>& x, ...);` | 在设备端完成“滤波 + 抽取”的级联降采样流程 | 在主机端完成“滤波 + 抽取”的顺序流程 | 主用接口已对齐，复杂 IIR 参数组合未进一步展开 |
-| `sosfilt` | `DeviceArray<float> sosfilt(const DeviceArray<float>& sos, const DeviceArray<float>& x, ...);` | `HostArray<float> sosfilt(const HostArray<float>& sos, const HostArray<float>& x, ...);` | 以二阶节级联形式在设备端完成滤波传播 | 以二阶节级联形式在主机端顺序完成滤波传播 | 主用接口已对齐，`zi/zf` 版本已补齐 |
-| `channelize_poly` | `DeviceArray<Complex64> channelize_poly(const DeviceArray<float>& x, const DeviceArray<float>& h, int n_chans);` | `HostArray<Complex64> channelize_poly(const HostArray<float>& x, const HostArray<float>& h, int n_chans);` | 按多相分支并行滤波并统一合并各子带输出 | 按多相分支顺序滤波并合并各子带输出 | 主用接口已对齐，当前版本面向规则滤波器长度与 `float32` 场景 |
+### 5.4.1 `firfilter2`
+
+- GPU 接口：`DeviceArray<float> firfilter2(const DeviceArray<float>& b, const DeviceArray<float>& x, int axis=-1);`
+- CPU 接口：`HostArray<float> firfilter2(const HostArray<float>& b, const HostArray<float>& x, int axis=-1);`
+- 输入输出：`b` 为 FIR 系数，`x` 为输入信号，输出为沿 `axis` 滤波后的结果。
+- 实现作用：作为 `firfilter` 的附加变体，补齐 FIR 家族接口。
+- 对齐情况：主用接口已对齐，当前版本以 `float32` 场景为主。
+
+### 5.4.2 `lfilter_zi`
+
+- GPU 接口：`DeviceArray<float> lfilter_zi(const DeviceArray<float>& b, const DeviceArray<float>& a);`
+- CPU 接口：`HostArray<float> lfilter_zi(const HostArray<float>& b, const HostArray<float>& a);`
+- 输入输出：输入为分子、分母系数，输出为稳态初始条件。
+- 实现作用：为带状态滤波提供初值，支撑流式处理。
+- 对齐情况：主用接口与稳态语义已对齐。
+
+### 5.4.3 `hilbert2`
+
+- GPU 接口：`DeviceArray<Complex64> hilbert2(const DeviceArray<float>& x, int N0=-1, int N1=-1);`
+- CPU 接口：`HostArray<Complex64> hilbert2(const HostArray<float>& x, int N0=-1, int N1=-1);`
+- 输入输出：输入为二维实数矩阵，输出为二维复解析矩阵。
+- 实现作用：补齐二维 Hilbert 变换能力。
+- 对齐情况：主用接口与二维解析信号语义已对齐。
+
+### 5.4.4 `freq_shift`
+
+- GPU 接口：`DeviceArray<Complex64> freq_shift(const DeviceArray<float>& x, float freq, float fs);` 与 `DeviceArray<Complex64> freq_shift(const DeviceArray<Complex64>& x, float freq, float fs);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为实数或复数信号，`freq` 为移频量，`fs` 为采样率，输出为移频后的复数结果。
+- 实现作用：提供基础频移调制能力。
+- 对齐情况：主用接口与频移语义已对齐。
+
+### 5.4.5 `detrend`
+
+- GPU 接口：`DeviceArray<float> detrend(const DeviceArray<float>& data, int axis=-1, const std::string& type="linear", int bp=0, bool overwrite_data=false);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为待去趋势数据，输出为移除均值或线性趋势后的序列。
+- 实现作用：在频谱分析前抑制低阶趋势项影响。
+- 对齐情况：主用接口与趋势移除语义已对齐。
+
+### 5.4.6 `wiener`
+
+- GPU 接口：`DeviceArray<float> wiener(const DeviceArray<float>& im, int mysize=3, float noise=-1.0f);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为信号或图像，输出为 Wiener 滤波结果。
+- 实现作用：补齐统计型自适应滤波能力。
+- 对齐情况：主用接口与滤波行为已对齐。
+
+### 5.4.7 `resample`
+
+- GPU 接口：`DeviceArray<float> resample(const DeviceArray<float>& x, int num, int axis=0, const std::string& window="", const std::string& domain="time");` 及带时间轴返回的重载。
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为待重采样序列，输出为指定长度的新序列，或同时返回新的时间轴。
+- 实现作用：补齐基于 FFT 的重采样能力。
+- 对齐情况：主用接口与重采样语义已对齐。
+
+### 5.4.8 `upfirdn`
+
+- GPU 接口：`DeviceArray<float> upfirdn(const DeviceArray<float>& h, const DeviceArray<float>& x, int up=1, int down=1, int axis=-1, const std::string& mode="constant", float cval=0.0f);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：`h` 为滤波器，`x` 为输入信号，输出为插值—滤波—抽取后的结果。
+- 实现作用：补齐多率信号处理中最常用的底层算子。
+- 对齐情况：主用接口已对齐，扩展边界模式仍可继续补充。
+
+### 5.4.9 `resample_poly`
+
+- GPU 接口：`DeviceArray<float> resample_poly(const DeviceArray<float>& x, int up, int down, int axis=0, const std::string& window="kaiser:5.0", const std::string& padtype="constant", float cval=0.0f);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为原始信号，输出为有理数倍重采样结果。
+- 实现作用：补齐多相滤波重采样链路。
+- 对齐情况：主用接口与多相重采样语义已对齐。
+
+### 5.4.10 `decimate`
+
+- GPU 接口：`DeviceArray<float> decimate(const DeviceArray<float>& x, int q, int n=-1, const std::string& ftype="iir", int axis=-1, bool zero_phase=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为原始信号，输出为抽取降采样结果。
+- 实现作用：补齐“滤波 + 抽取”降采样接口。
+- 对齐情况：主用接口已对齐，复杂 IIR 参数组合未进一步展开。
+
+### 5.4.11 `sosfilt`
+
+- GPU 接口：`DeviceArray<float> sosfilt(const DeviceArray<float>& sos, const DeviceArray<float>& x, int axis=-1);` 及带 `zi` 返回 `zf` 的重载。
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：`sos` 为二阶节系数，`x` 为输入信号，输出为滤波结果或 `<out, zf>`。
+- 实现作用：补齐 IIR 二阶节滤波与流式状态传播接口。
+- 对齐情况：主用接口已对齐，`zi/zf` 版本已补齐。
+
+### 5.4.12 `channelize_poly`
+
+- GPU 接口：`DeviceArray<Complex64> channelize_poly(const DeviceArray<float>& x, const DeviceArray<float>& h, int n_chans);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为原始信号、原型滤波器和子带数，输出为复数信道化结果。
+- 实现作用：补齐多相信道化模块能力。
+- 对齐情况：主用接口已对齐，当前版本面向规则滤波器长度与 `float32` 场景。
 
 ## 5.5 谱分析类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `stft` | `std::tuple<DeviceArray<float>, DeviceArray<float>, DeviceArray<Complex64>> stft(...);` | `std::tuple<HostArray<float>, HostArray<float>, HostArray<Complex64>> stft(...);` | 按帧批次执行加窗与 FFT，生成复时频矩阵 | 按帧顺序执行加窗与 CPU 频域变换 | 主用接口与时频输出语义已对齐 |
-| `csd` | `std::tuple<DeviceArray<float>, DeviceArray<Complex64>> csd(...);` | `std::tuple<HostArray<float>, HostArray<Complex64>> csd(...);` | 在设备端完成互谱估计、平均与谱整形 | 在主机端完成互谱估计、平均与谱整形 | 主用接口与互功率谱语义已对齐 |
-| `istft` | `std::tuple<DeviceArray<float>, DeviceArray<float>> istft(...);` | `std::tuple<HostArray<float>, HostArray<float>> istft(...);` | 在设备端执行逆变换与重叠相加重构 | 在主机端执行逆变换与重叠相加重构 | 主用接口与重构语义已对齐 |
-| `lombscargle` | `DeviceArray<float> lombscargle(..., bool precenter=false, bool normalize=false);` | `HostArray<float> lombscargle(..., bool precenter=false, bool normalize=false);` | 并行评估非均匀采样频率网格上的谱响应 | 顺序评估非均匀采样频率网格上的谱响应 | 主用接口已对齐，当前版本以 `float32` 场景为主 |
-| `vectorstrength` | `std::tuple<float, float> vectorstrength(const DeviceArray<float>& events, float period);` | `std::tuple<float, float> vectorstrength(const HostArray<float>& events, float period);` | 设备端统计事件相位锁定强度与平均相位 | 主机端统计事件相位锁定强度与平均相位 | 主用接口与统计语义已对齐 |
+### 5.5.1 `stft`
+
+- GPU 接口：`std::tuple<DeviceArray<float>, DeviceArray<float>, DeviceArray<Complex64>> stft(const DeviceArray<float>& x, float fs=1.0f, const std::string& window="hann", int nperseg=256, int noverlap=-1, int nfft=-1, const std::string& detrend="false", bool return_onesided=true, const std::string& boundary="zeros", bool padded=true, int axis=-1);`
+- CPU 接口：`std::tuple<HostArray<float>, HostArray<float>, HostArray<Complex64>> stft(const HostArray<float>& x, float fs=1.0f, const std::string& window="hann", int nperseg=256, int noverlap=-1, int nfft=-1, const std::string& detrend="false", bool return_onesided=true, const std::string& boundary="zeros", bool padded=true, int axis=-1);`
+- 输入输出：输入为时域信号，输出为频率轴、时间轴和复数时频矩阵。
+- 实现作用：补齐短时傅里叶变换基础接口。
+- 对齐情况：主用接口与时频输出语义已对齐。
+
+### 5.5.2 `csd`
+
+- GPU 接口：`std::tuple<DeviceArray<float>, DeviceArray<Complex64>> csd(const DeviceArray<float>& x, const DeviceArray<float>& y, float fs=1.0f, const std::string& window="hann", int nperseg=-1, int noverlap=-1, int nfft=-1, const std::string& detrend="constant", bool return_onesided=true, const std::string& scaling="density", int axis=-1, const std::string& average="mean");`
+- CPU 接口：`std::tuple<HostArray<float>, HostArray<Complex64>> csd(const HostArray<float>& x, const HostArray<float>& y, float fs=1.0f, const std::string& window="hann", int nperseg=-1, int noverlap=-1, int nfft=-1, const std::string& detrend="constant", bool return_onesided=true, const std::string& scaling="density", int axis=-1, const std::string& average="mean");`
+- 输入输出：输入为两路实数信号，输出为频率轴和交叉功率谱。
+- 实现作用：补齐互谱分析接口。
+- 对齐情况：主用接口与互功率谱语义已对齐。
+
+### 5.5.3 `istft`
+
+- GPU 接口：`std::tuple<DeviceArray<float>, DeviceArray<float>> istft(const DeviceArray<Complex64>& Zxx, float fs=1.0f, const std::string& window="hann", int nperseg=-1, int noverlap=-1, int nfft=-1, bool input_onesided=true, bool boundary=true, int time_axis=-1, int freq_axis=-2);`
+- CPU 接口：`std::tuple<HostArray<float>, HostArray<float>> istft(const HostArray<Complex64>& Zxx, float fs=1.0f, const std::string& window="hann", int nperseg=-1, int noverlap=-1, int nfft=-1, bool input_onesided=true, bool boundary=true, int time_axis=-1, int freq_axis=-2);`
+- 输入输出：输入为复数时频矩阵，输出为时间轴和重构信号。
+- 实现作用：补齐 STFT 逆变换链路。
+- 对齐情况：主用接口与重构语义已对齐。
+
+### 5.5.4 `lombscargle`
+
+- GPU 接口：`DeviceArray<float> lombscargle(const DeviceArray<float>& x, const DeviceArray<float>& y, const DeviceArray<float>& freqs, bool precenter=false, bool normalize=false);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为非均匀采样点、观测值和待评估频率轴，输出为周期图。
+- 实现作用：补齐非均匀采样谱估计能力。
+- 对齐情况：主用接口已对齐，当前版本以 `float32` 场景为主。
+
+### 5.5.5 `vectorstrength`
+
+- GPU 接口：`std::tuple<float, float> vectorstrength(const DeviceArray<float>& events, float period);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为事件时刻与周期，输出为向量强度和平均相位。
+- 实现作用：补齐事件锁相分析接口。
+- 对齐情况：主用接口与统计语义已对齐。
 
 ## 5.6 波形类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `linspace` | `DeviceArray<float> linspace(float start, float stop, int num, bool endpoint=true);` | `HostArray<float> linspace(float start, float stop, int num, bool endpoint=true);` | 按索引并行生成均匀采样坐标 | 按步长顺序生成均匀采样坐标 | 主用接口与输出语义已对齐 |
-| `sawtooth` | `DeviceArray<float> sawtooth(const DeviceArray<float>& t, float width=1.0f);` | `HostArray<float> sawtooth(const HostArray<float>& t, float width=1.0f);` | 按样本并行计算锯齿/三角波形值 | 按样本顺序计算锯齿/三角波形值 | 主用接口与波形语义已对齐 |
-| `unit_pulse` | `DeviceArray<float> unit_pulse(int num_samples, int idx=0);` | `HostArray<float> unit_pulse(int num_samples, int idx=0);` | 在设备端构造稀疏单位脉冲位置 | 在主机端构造稀疏单位脉冲位置 | 主用接口与脉冲语义已对齐 |
+### 5.6.1 `linspace`
+
+- GPU 接口：`DeviceArray<float> linspace(float start, float stop, int num, bool endpoint=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为起止点和样本数，输出为均匀采样序列。
+- 实现作用：作为波形生成和频率/时间轴构造的公共基础算子。
+- 对齐情况：主用接口与输出语义已对齐。
+
+### 5.6.2 `sawtooth`
+
+- GPU 接口：`DeviceArray<float> sawtooth(const DeviceArray<float>& t, float width=1.0f);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为时间轴，输出为锯齿/三角波。
+- 实现作用：补齐基础测试波形家族。
+- 对齐情况：主用接口与波形语义已对齐。
+
+### 5.6.3 `unit_pulse`
+
+- GPU 接口：`DeviceArray<float> unit_pulse(int num_samples, int idx=0);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为长度和脉冲位置，输出为单位脉冲序列。
+- 实现作用：补齐稀疏脉冲激励构造能力。
+- 对齐情况：主用接口与脉冲语义已对齐。
 
 ## 5.7 小波类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `qmoflet` | `DeviceArray<float> qmoflet(const DeviceArray<float>& hk);` | `HostArray<float> qmoflet(const HostArray<float>& hk);` | 按滤波器索引并行构造 QMF 小波系数 | 按滤波器索引顺序构造 QMF 小波系数 | 主用接口与滤波器构造语义已对齐 |
-| `cwtlet` | `DeviceArray<float> cwtlet(int M);` | `HostArray<float> cwtlet(int M);` | 按样本索引并行生成连续小波模板 | 按样本索引顺序生成连续小波模板 | 主用接口与模板生成语义已对齐 |
+### 5.7.1 `qmoflet`
+
+- GPU 接口：`DeviceArray<float> qmoflet(const DeviceArray<float>& hk);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为原型滤波器系数，输出为 QMF 小波系数。
+- 实现作用：补齐正交镜像滤波器构造能力。
+- 对齐情况：主用接口与滤波器构造语义已对齐。
+
+### 5.7.2 `cwtlet`
+
+- GPU 接口：`DeviceArray<float> cwtlet(int M);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为模板长度，输出为连续小波模板。
+- 实现作用：补齐附录连续小波基础模板接口。
+- 对齐情况：主用接口与模板生成语义已对齐。
 
 ## 5.8 峰值查找类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `argrelmin` | `DeviceArray<int> argrelmin(const DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | `HostArray<int> argrelmin(const HostArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 并行比较局部邻域并判定极小值索引 | 顺序比较局部邻域并判定极小值索引 | 主用接口与局部极值判定语义已对齐 |
-| `argrelmax` | `DeviceArray<int> argrelmax(const DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | `HostArray<int> argrelmax(const HostArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");` | 并行比较局部邻域并判定极大值索引 | 顺序比较局部邻域并判定极大值索引 | 主用接口与局部极值判定语义已对齐 |
+### 5.8.1 `argrelmin`
+
+- GPU 接口：`DeviceArray<int> argrelmin(const DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为信号、轴和邻域半径，输出为局部极小值索引。
+- 实现作用：补齐 `argrelextrema` 家族的极小值专用接口。
+- 对齐情况：主用接口与局部极值判定语义已对齐。
+
+### 5.8.2 `argrelmax`
+
+- GPU 接口：`DeviceArray<int> argrelmax(const DeviceArray<float>& data, int axis=0, int order=1, const std::string& mode="clip");`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为信号、轴和邻域半径，输出为局部极大值索引。
+- 实现作用：作为任务二峰值定位接口的附录扩展验证版本。
+- 对齐情况：主用接口与局部极值判定语义已对齐。
 
 ## 5.9 窗函数类
 
-| 算子 | GPU 常用接口 | CPU 常用接口 | GPU 实现思路 | CPU 实现思路 | 与 `cuSignal` 对齐情况 |
-| --- | --- | --- | --- | --- | --- |
-| `blackman` | `DeviceArray<float> blackman(int M, bool sym=true);` | `HostArray<float> blackman(int M, bool sym=true);` | 按样本索引并行生成 Blackman 窗 | 按样本索引顺序生成 Blackman 窗 | 主用接口与窗函数语义已对齐 |
-| `general_cosine` | `DeviceArray<float> general_cosine(int M, const std::vector<float>& a, bool sym=true);` | `HostArray<float> general_cosine(int M, const std::vector<float>& a, bool sym=true);` | 按余弦系数与样本索引并行评估通用余弦窗 | 按余弦系数与样本索引顺序评估通用余弦窗 | 主用接口与窗函数语义已对齐 |
-| `general_gaussian` | `DeviceArray<float> general_gaussian(int M, float p, float sig, bool sym=true);` | `HostArray<float> general_gaussian(int M, float p, float sig, bool sym=true);` | 按样本索引并行生成广义高斯窗 | 按样本索引顺序生成广义高斯窗 | 主用接口与窗函数语义已对齐 |
-| `hanning` | `DeviceArray<float> hanning(int M, bool sym=true);` | `HostArray<float> hanning(int M, bool sym=true);` | 按样本索引并行生成 Hann 窗 | 按样本索引顺序生成 Hann 窗 | 主用接口与窗函数语义已对齐 |
-| `kaiser` | `DeviceArray<float> kaiser(int M, float beta, bool sym=true);` | `HostArray<float> kaiser(int M, float beta, bool sym=true);` | 按样本索引并行生成 Kaiser 窗 | 按样本索引顺序生成 Kaiser 窗 | 主用接口与窗函数语义已对齐 |
-| `parzen` | `DeviceArray<float> parzen(int M, bool sym=true);` | `HostArray<float> parzen(int M, bool sym=true);` | 按样本索引并行生成 Parzen 窗 | 按样本索引顺序生成 Parzen 窗 | 主用接口与窗函数语义已对齐 |
-| `taylor` | `DeviceArray<float> taylor(int M, int nbar=4, float sll=30.0f, bool sym=true);` | `HostArray<float> taylor(int M, int nbar=4, float sll=30.0f, bool sym=true);` | 按样本索引并行生成 Taylor 窗 | 按样本索引顺序生成 Taylor 窗 | 主用接口已对齐，当前版本主要覆盖常用参数范围 |
-| `triang` | `DeviceArray<float> triang(int M, bool sym=true);` | `HostArray<float> triang(int M, bool sym=true);` | 按样本索引并行生成三角窗 | 按样本索引顺序生成三角窗 | 主用接口与窗函数语义已对齐 |
+### 5.9.1 `blackman`
 
-上述附录算子均已具备独立输入输出接口，并通过单独的一致性检验程序进行验证。
+- GPU 接口：`DeviceArray<float> blackman(int M, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长与对称控制，输出为 Blackman 窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.2 `general_cosine`
+
+- GPU 接口：`DeviceArray<float> general_cosine(int M, const std::vector<float>& a, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为余弦系数和窗长，输出为通用余弦窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.3 `general_gaussian`
+
+- GPU 接口：`DeviceArray<float> general_gaussian(int M, float p, float sig, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长、形状参数和方差参数，输出为广义高斯窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.4 `hanning`
+
+- GPU 接口：`DeviceArray<float> hanning(int M, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长与对称控制，输出为 Hann 窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.5 `kaiser`
+
+- GPU 接口：`DeviceArray<float> kaiser(int M, float beta, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长和 `beta`，输出为 Kaiser 窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.6 `parzen`
+
+- GPU 接口：`DeviceArray<float> parzen(int M, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长，输出为 Parzen 窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+### 5.9.7 `taylor`
+
+- GPU 接口：`DeviceArray<float> taylor(int M, int nbar=4, float sll=30.0f, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长、旁瓣数和旁瓣电平，输出为 Taylor 窗。
+- 对齐情况：主用接口已对齐，当前版本主要覆盖常用参数范围。
+
+### 5.9.8 `triang`
+
+- GPU 接口：`DeviceArray<float> triang(int M, bool sym=true);`
+- CPU 接口：对应 `HostArray` 版本。
+- 输入输出：输入为窗长，输出为三角窗。
+- 对齐情况：主用接口与窗函数语义已对齐。
+
+上述附录算子均具备独立输入输出接口，并通过 `tests/appendix_operator_consistency.cpp` 与 `tests/appendix_compare_report.py` 进行独立验证。
 
 ---
 
