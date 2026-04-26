@@ -290,7 +290,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_ambg(fig_obj, ax) -> None:
         contour = ax.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
-        ax.set_title(f"6. LFM Chirp 模糊函数({variant_label})", fontsize=14, fontweight="bold")
+        ax.set_title(f"6. 模糊函数({variant_label})", fontsize=14, fontweight="bold")
         ax.set_xlabel("多普勒频率索引", fontsize=12)
         ax.set_ylabel("时延索引", fontsize=12)
         apply_strict_aesthetics(ax)
