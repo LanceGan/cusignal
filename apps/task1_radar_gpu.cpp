@@ -78,6 +78,11 @@ std::vector<int> apply_nms(
 // ==========================================
 using Complex = cusignal::core::Complex64;
 
+double elapsed_ms(std::chrono::steady_clock::time_point begin,
+                  std::chrono::steady_clock::time_point end) {
+    return std::chrono::duration<double, std::milli>(end - begin).count();
+}
+
 std::vector<Complex> load_complex_npy(const cnpy::NpyArray& array, size_t expected_count) {
     if (array.word_size != sizeof(Complex)) {
         throw std::runtime_error("task1 gpu: complex npy word size mismatch");
@@ -288,10 +293,12 @@ int main() {
     double rel_doppler = calc_relative_error_complex(h_doppler_out, h_doppler_gt, total_elements);
     double rel_cfar = calc_relative_error_cfar(h_cfar_out, h_cfar_gt, samples_per_pulse, margin);
 
-    const auto pulse_ms = std::chrono::duration_cast<std::chrono::milliseconds>(pulse_end - pulse_start).count();
-    const auto doppler_ms = std::chrono::duration_cast<std::chrono::milliseconds>(doppler_end - doppler_start).count();
-    const auto cfar_ms = std::chrono::duration_cast<std::chrono::milliseconds>(cfar_end - cfar_start).count();
-    const auto ambg_ms = std::chrono::duration_cast<std::chrono::milliseconds>(ambg_end - ambg_start).count();
+    const double pulse_ms = elapsed_ms(pulse_start, pulse_end);
+    const double doppler_ms = elapsed_ms(doppler_start, doppler_end);
+    const double cfar_ms = elapsed_ms(cfar_start, cfar_end);
+    const double ambg_ms = elapsed_ms(ambg_start, ambg_end);
+
+    std::cout << std::fixed << std::setprecision(6);
 
     std::cout << "\n================ 任务一GPU版本结果报告(以python代码得到的npy数据为基准进行对比)  ================" << std::endl;
     // std::cout << std::fixed << std::setprecision(8);

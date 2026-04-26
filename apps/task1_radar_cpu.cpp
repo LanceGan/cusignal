@@ -16,6 +16,11 @@ namespace {
 
 using Complex = cusignal::core::Complex64;
 
+double elapsed_ms(std::chrono::steady_clock::time_point begin,
+                  std::chrono::steady_clock::time_point end) {
+    return std::chrono::duration<double, std::milli>(end - begin).count();
+}
+
 std::vector<int> apply_nms(
     const std::vector<uint8_t>& mask,
     const std::vector<float>& power,
@@ -301,10 +306,10 @@ int main() {
     }
     std::cout << "=============================================" << std::endl;
 
-    const auto pulse_ms = std::chrono::duration_cast<std::chrono::milliseconds>(pulse_end - pulse_start).count();
-    const auto doppler_ms = std::chrono::duration_cast<std::chrono::milliseconds>(doppler_end - doppler_start).count();
-    const auto cfar_ms = std::chrono::duration_cast<std::chrono::milliseconds>(cfar_end - cfar_start).count();
-    const auto ambg_ms = std::chrono::duration_cast<std::chrono::milliseconds>(ambg_end - ambg_start).count();
+    const double pulse_ms = elapsed_ms(pulse_start, pulse_end);
+    const double doppler_ms = elapsed_ms(doppler_start, doppler_end);
+    const double cfar_ms = elapsed_ms(cfar_start, cfar_end);
+    const double ambg_ms = elapsed_ms(ambg_start, ambg_end);
 
     std::cout << "\nCPU 耗时统计(ms):"<< std::endl;
     std::cout << " pulse_compression=" << pulse_ms<< std::endl;
