@@ -429,7 +429,8 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
         if estimated_freq.size > 0:
             est_end = demod_time[-1] if demod_time.size > 0 else 0.0
             est_x = np.linspace(0.0, est_end, estimated_freq.size)
-            ax.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
+            marker = "o" if estimated_freq.size <= 64 else None
+            ax.plot(est_x, estimated_freq, marker=marker, linewidth=1.4, label="Kalman 估计频率")
         ax.set_title(f"8. 解调与 Kalman 参数估计({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("频率 / Hz")

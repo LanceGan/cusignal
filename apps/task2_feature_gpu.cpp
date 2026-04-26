@@ -339,33 +339,55 @@ int main() {
 
     std::cout << "[4/6] 正在提取多域联合特征..." << std::endl;
     std::cout << "   - 正在并行提取频谱图、Hilbert+FM 解调、互相关以及连续小波变换特征。" << std::endl;
+    cudaDeviceSynchronize();
     tic = std::chrono::steady_clock::now();
+
+    auto op_tic = std::chrono::steady_clock::now();
     auto [freqs, stft_times, Sxx_variant] = cusignal::gpu::spectral::spectrogram(
         smoothed_signal, fs, "hann", 128, 64, 128, "constant", true, "density", -1, "psd");
+    cudaDeviceSynchronize();
+    const auto t4_spectrogram = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
     auto& Sxx = std::get<cusignal::core::DeviceArray<float>>(Sxx_variant);
 
+    op_tic = std::chrono::steady_clock::now();
     auto analytic_signal = cusignal::gpu::filtering::hilbert(smoothed_signal);
+    cudaDeviceSynchronize();
+    const auto t4_hilbert = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
+
+    op_tic = std::chrono::steady_clock::now();
     auto demod_signal = cusignal::gpu::demod::fm_demod(analytic_signal);
+    cudaDeviceSynchronize();
+    const auto t4_fm_demod = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
     auto demod_host = pad_last_sample(to_host(demod_signal), smoothed_signal.size());
     for (float& v : demod_host) {
         v *= fs / (2.0f * static_cast<float>(M_PI));
     }
 
     auto target_signal = to_device_1d(target_signal_host);
+    op_tic = std::chrono::steady_clock::now();
     auto corr_signal = cusignal::gpu::correlate::correlate(smoothed_signal, target_signal, "same");
+    cudaDeviceSynchronize();
+    const auto t4_correlate = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
 
     std::vector<float> widths_host(30);
     for (int i = 0; i < 30; ++i) {
         widths_host[i] = static_cast<float>(i + 1);
     }
     auto widths = to_device_1d(widths_host);
+    op_tic = std::chrono::steady_clock::now();
     auto cwt_matrix = cusignal::gpu::wavelets::cwt<cusignal::core::Complex64>(
         smoothed_signal,
         [](int M, float width) {
             return cusignal::gpu::wavelets::morlet(M, 5.0f, width, true);
         },
         widths);
-    auto t4 = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tic).count();
+    cudaDeviceSynchronize();
+    const auto t4_cwt = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
     auto corr_host = to_host(corr_signal);
     auto sxx_host = to_host(Sxx);
     auto sxx_shape = Sxx.shape();
@@ -373,11 +395,16 @@ int main() {
     auto cwt_shape = cwt_matrix.shape();
     const auto [demod_min, demod_max] = vector_min_max(demod_host);
     const auto [corr_min, corr_max] = vector_min_max(corr_host);
+    op_tic = std::chrono::steady_clock::now();
     auto clean_demod_host = clamp_finite(demod_host, 0.0f, 100.0f, 10.0f);
     auto sxx_column_max = matrix_column_max(sxx_host, sxx_shape[0], sxx_shape[1]);
     auto cwt_column_max = magnitude_matrix_column_max(cwt_host, cwt_shape[0], cwt_shape[1]);
     auto fused_feature_host = fuse_multidomain_features(
         corr_host, clean_demod_host, sxx_column_max, cwt_column_max, smoothed_signal.size());
+    const auto t4_fusion = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - op_tic).count();
+    const auto t4 = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - tic).count();
     const auto [fused_min, fused_max] = vector_min_max(fused_feature_host);
     std::cout << "   - 多域特征提取完成: 频谱图尺寸=" << sxx_shape[0] << " x " << sxx_shape[1]
               << ", 小波矩阵尺寸=" << cwt_shape[0] << " x " << cwt_shape[1] << std::endl;
@@ -416,14 +443,14 @@ int main() {
     std::cout << std::endl;
 
     std::cout << "[6/6] 正在执行 Kalman 参数估计..." << std::endl;
-    std::cout << "   - 正在使用融合特征峰值对应的解调测量值，执行单状态 Kalman 递推估计。" << std::endl;
+    std::cout << "   - 正在使用完整 FM 解调频率序列作为观测，输出逐采样点 Kalman 平滑轨迹。" << std::endl;
     tic = std::chrono::steady_clock::now();
-    auto kalman_measurements_host = build_peak_measurements(clean_demod_host, peak_indices_host, 8);
+    auto kalman_measurements_host = clean_demod_host;
     if (kalman_measurements_host.empty()) {
-        kalman_measurements_host.push_back(clean_demod_host.empty() ? 10.0f : clean_demod_host.front());
+        kalman_measurements_host.push_back(10.0f);
     }
     cusignal::gpu::estimation::KalmanFilter kf(1, 1, 0, 1);
-    std::vector<float> h_x = {10.0f};
+    std::vector<float> h_x = {kalman_measurements_host.front()};
     std::vector<float> h_P = {1.0f};
     std::vector<float> h_F = {1.0f};
     std::vector<float> h_H = {1.0f};
@@ -479,7 +506,13 @@ int main() {
     std::cout << "波形生成与回波模拟: " << t1 << " ms" << std::endl;
     std::cout << "滤波器设计与去噪: " << t2 << " ms" << std::endl;
     std::cout << "B 样条平滑: " << t3 << " ms" << std::endl;
-    std::cout << "多域特征提取: " << t4 << " ms" << std::endl;
+    std::cout << "多域特征提取合计: " << t4 << " ms" << std::endl;
+    std::cout << "  - Spectrogram 时频分析: " << t4_spectrogram << " ms" << std::endl;
+    std::cout << "  - Hilbert 解析信号: " << t4_hilbert << " ms" << std::endl;
+    std::cout << "  - FM 解调: " << t4_fm_demod << " ms" << std::endl;
+    std::cout << "  - 互相关: " << t4_correlate << " ms" << std::endl;
+    std::cout << "  - CWT 连续小波变换: " << t4_cwt << " ms" << std::endl;
+    std::cout << "  - 特征归一化与融合: " << t4_fusion << " ms" << std::endl;
     std::cout << "峰值定位: " << t5 << " ms" << std::endl;
     std::cout << "Kalman 参数估计: " << t6 << " ms" << std::endl;
     std::cout << "总耗时: " << total_ms << " ms" << std::endl;
