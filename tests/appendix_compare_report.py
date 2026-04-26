@@ -42,6 +42,13 @@ class CheckResult:
     note: str
 
 
+@dataclass
+class TimingResult:
+    module: str
+    elapsed_ms: float
+    status: str
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="运行附录算子一致性检查并生成 Markdown 报告。")
     parser.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR, help="构建目录。")
@@ -105,8 +112,36 @@ def parse_check_rows(output: str) -> List[CheckResult]:
     return rows
 
 
+def parse_timing_rows(output: str) -> List[TimingResult]:
+    rows: List[TimingResult] = []
+    in_timing_table = False
+    for line in output.splitlines():
+        line = line.strip()
+        if line == "二、附录算子模块耗时统计":
+            in_timing_table = True
+            continue
+        if not in_timing_table:
+            continue
+        if not line.startswith("|"):
+            if rows:
+                break
+            continue
+        if "---" in line or "模块" in line:
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 3:
+            continue
+        try:
+            elapsed_ms = float(cells[1])
+        except ValueError:
+            continue
+        rows.append(TimingResult(module=cells[0], elapsed_ms=elapsed_ms, status=cells[2]))
+    return rows
+
+
 def parse_metrics(output: str) -> Dict[str, object]:
     rows = parse_check_rows(output)
+    timing_rows = parse_timing_rows(output)
     passed_checks = sum(1 for row in rows if row.status == "通过")
     total_checks = len(rows)
 
@@ -124,6 +159,7 @@ def parse_metrics(output: str) -> Dict[str, object]:
 
     return {
         "checks": rows,
+        "timings": timing_rows,
         "passed_modules": len(passed_module_names),
         "total_modules": len(module_names),
         "passed_checks": passed_checks,
@@ -200,6 +236,7 @@ def normalize_report_text(text: str) -> str:
 def build_report(result: RunResult, report_path: Path) -> str:
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     checks: List[CheckResult] = list(result.metrics.get("checks", []))
+    timings: List[TimingResult] = list(result.metrics.get("timings", []))
     passed_modules = int(result.metrics.get("passed_modules", 0))
     total_modules = int(result.metrics.get("total_modules", len({row.module for row in checks})))
     passed_checks = int(result.metrics.get("passed_checks", 0))
@@ -240,7 +277,18 @@ def build_report(result: RunResult, report_path: Path) -> str:
         lines.append("| - | - | - | - | - | 未解析到检查项行 | - |")
     lines.append("")
 
-    lines.append("## 3. 结论")
+    lines.append("## 3. 模块耗时统计")
+    lines.append("")
+    lines.append("| 模块 | 耗时(ms) | 结果 |")
+    lines.append("| --- | ---: | --- |")
+    if timings:
+        for row in timings:
+            lines.append(f"| {row.module} | {row.elapsed_ms:.8e} | {row.status} |")
+    else:
+        lines.append("| - | - | 未解析到模块耗时 |")
+    lines.append("")
+
+    lines.append("## 4. 结论")
     lines.append("")
     if result.status == "passed" and passed_modules == total_modules and total_modules > 0:
         lines.append("- 附录算子一致性检查通过，已验证的附录算子具备 CPU/GPU 一致性。")
@@ -252,7 +300,7 @@ def build_report(result: RunResult, report_path: Path) -> str:
         lines.append("- 附录算子一致性检查未完全通过，建议查看原始程序输出定位原因。")
     lines.append("")
 
-    lines.append("## 4. 原始程序输出")
+    lines.append("## 5. 原始程序输出")
     lines.append("")
     lines.append("```text")
     lines.append(normalize_report_text(result.stdout.strip()) or "(空)")

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <complex>
 #include <iomanip>
@@ -40,6 +41,14 @@ using GpuComplex = cusignal::core::Complex64;
 int g_report_row = 1;
 int g_check_total = 0;
 int g_check_passed = 0;
+
+struct ModuleTiming {
+    std::string module;
+    double elapsed_ms;
+    bool passed;
+};
+
+std::vector<ModuleTiming> g_module_timings;
 
 void expect(bool condition, const std::string& message) {
     if (!condition) {
@@ -297,6 +306,7 @@ void print_summary_header(const std::string& title) {
     g_report_row = 1;
     g_check_total = 0;
     g_check_passed = 0;
+    g_module_timings.clear();
     std::cout << "\n" << title << std::endl;
     std::cout << "说明：本程序用于验证附录已实现但未进入主链路的算子，重点检查 CPU/GPU 一致性与异常输入保护。" << std::endl;
     std::cout << "| 序号 | 模块 | 算子/检查项 | 指标 | 判定标准 | 结果 | 备注 |" << std::endl;
@@ -308,10 +318,16 @@ bool run_module(
     const std::string& module,
     Func&& fn) {
     const int checks_before = g_check_total;
+    const auto start = std::chrono::steady_clock::now();
     try {
         fn();
+        const auto end = std::chrono::steady_clock::now();
+        const double elapsed_ms = std::chrono::duration<double, std::milli>(end - start).count();
+        g_module_timings.push_back({module, elapsed_ms, true});
         return true;
     } catch (const std::exception& ex) {
+        const auto end = std::chrono::steady_clock::now();
+        const double elapsed_ms = std::chrono::duration<double, std::milli>(end - start).count();
         if (g_check_total == checks_before) {
             print_check_row(
                 module,
@@ -321,8 +337,25 @@ bool run_module(
                 false,
                 ex.what());
         }
+        g_module_timings.push_back({module, elapsed_ms, false});
         return false;
     }
+}
+
+void print_timing_summary() {
+    double total_ms = 0.0;
+    std::cout << "\n二、附录算子模块耗时统计" << std::endl;
+    std::cout << "| 模块 | 耗时(ms) | 结果 |" << std::endl;
+    std::cout << "|---|---:|---|" << std::endl;
+    for (const auto& item : g_module_timings) {
+        total_ms += item.elapsed_ms;
+        std::cout << "| " << item.module
+                  << " | " << std::scientific << std::setprecision(8) << item.elapsed_ms
+                  << " | " << (item.passed ? "通过" : "未通过")
+                  << " |" << std::endl;
+    }
+    std::cout << "| total | " << std::scientific << std::setprecision(8) << total_ms
+              << " | - |" << std::endl;
 }
 
 template <typename Func>
@@ -743,6 +776,8 @@ int main() {
         "appendix_invalid_argument_guards",
         test_appendix_invalid_arguments);
 
+    print_timing_summary();
+
     std::cout << "======================================================" << std::endl;
     std::cout << "检查项通过情况: " << g_check_passed << "/" << g_check_total << std::endl;
     if (g_check_passed == g_check_total) {
@@ -750,6 +785,7 @@ int main() {
         return 0;
     }
 
+    std::cout.flush();
     std::cerr << "[失败] 附录算子一致性检查存在未通过检查项。" << std::endl;
     return 1;
 }
