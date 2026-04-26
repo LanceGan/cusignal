@@ -198,6 +198,7 @@ def task1_prefix(mode: str) -> Tuple[str, str]:
 
 def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
     prefix, _title_prefix = task1_prefix(mode)
+    variant_label = "GPU" if mode == TASK1_GPU else "CPU"
     data_dir = data_root / "task1"
 
     pc_profile = load_required(data_dir / f"{prefix}_pc_profile_db.npy")
@@ -246,7 +247,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_pc(_fig, ax) -> None:
         ax.plot(ranges, pc_profile_plot, color="#1f77b4", linewidth=1.5)
-        ax.set_title("3. 脉冲压缩距离像", fontsize=14, fontweight="bold")
+        ax.set_title(f"3. 脉冲压缩距离像（{variant_label}）", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("归一化幅值", fontsize=12)
         apply_strict_aesthetics(ax, enforce_y_zero=True)
@@ -260,7 +261,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
             extent=[ranges[0], ranges[-1], 0, doppler_matrix.shape[0] - 1],
         )
         ax.axhline(target_bin, color="white", linestyle="--", linewidth=1.5, alpha=0.85)
-        ax.set_title("4. Range-Doppler 功率热力图", fontsize=14, fontweight="bold")
+        ax.set_title(f"4. Range-Doppler 功率热力图（{variant_label}）", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("多普勒通道", fontsize=12)
         apply_strict_aesthetics(ax)
@@ -281,7 +282,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
                     fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.3", fc="yellow", alpha=0.5),
                 )
-        ax.set_title("5. CA-CFAR 检测判决", fontsize=14, fontweight="bold")
+        ax.set_title(f"5. CA-CFAR 检测判决（{variant_label}）", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("归一化能量", fontsize=12)
         ax.legend(loc="upper right", frameon=False)
@@ -289,7 +290,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_ambg(fig_obj, ax) -> None:
         contour = ax.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
-        ax.set_title("6. LFM Chirp 模糊函数", fontsize=14, fontweight="bold")
+        ax.set_title(f"6. LFM Chirp 模糊函数（{variant_label}）", fontsize=14, fontweight="bold")
         ax.set_xlabel("多普勒频率索引", fontsize=12)
         ax.set_ylabel("时延索引", fontsize=12)
         apply_strict_aesthetics(ax)
