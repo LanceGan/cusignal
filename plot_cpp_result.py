@@ -247,7 +247,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_pc(_fig, ax) -> None:
         ax.plot(ranges, pc_profile_plot, color="#1f77b4", linewidth=1.5)
-        ax.set_title(f"3. 脉冲压缩距离像（{variant_label}）", fontsize=14, fontweight="bold")
+        ax.set_title(f"3. 脉冲压缩距离像({variant_label})", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("归一化幅值", fontsize=12)
         apply_strict_aesthetics(ax, enforce_y_zero=True)
@@ -261,7 +261,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
             extent=[ranges[0], ranges[-1], 0, doppler_matrix.shape[0] - 1],
         )
         ax.axhline(target_bin, color="white", linestyle="--", linewidth=1.5, alpha=0.85)
-        ax.set_title(f"4. Range-Doppler 功率热力图（{variant_label}）", fontsize=14, fontweight="bold")
+        ax.set_title(f"4. Range-Doppler 功率热力图({variant_label})", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("多普勒通道", fontsize=12)
         apply_strict_aesthetics(ax)
@@ -282,7 +282,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
                     fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.3", fc="yellow", alpha=0.5),
                 )
-        ax.set_title(f"5. CA-CFAR 检测判决（{variant_label}）", fontsize=14, fontweight="bold")
+        ax.set_title(f"5. CA-CFAR 检测判决({variant_label})", fontsize=14, fontweight="bold")
         ax.set_xlabel("距离 / m", fontsize=12)
         ax.set_ylabel("归一化能量", fontsize=12)
         ax.legend(loc="upper right", frameon=False)
@@ -290,7 +290,7 @@ def plot_task1(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_ambg(fig_obj, ax) -> None:
         contour = ax.contourf(doppler_axis, delay_axis, ambg_matrix, levels=24, cmap="viridis")
-        ax.set_title(f"6. LFM Chirp 模糊函数（{variant_label}）", fontsize=14, fontweight="bold")
+        ax.set_title(f"6. LFM Chirp 模糊函数({variant_label})", fontsize=14, fontweight="bold")
         ax.set_xlabel("多普勒频率索引", fontsize=12)
         ax.set_ylabel("时延索引", fontsize=12)
         apply_strict_aesthetics(ax)
@@ -337,6 +337,7 @@ def load_task2_array(data_dir: Path, prefixes: Sequence[str], name: str) -> np.n
 
 def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bool) -> Path:
     prefixes, _title_prefix = task2_prefixes(mode)
+    variant_label = "GPU" if mode == TASK2_GPU else "CPU"
     data_dir = data_root / "task2"
 
     target_signal = load_task2_array(data_dir, prefixes, "target_signal")
@@ -364,7 +365,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_target(_fig, ax) -> None:
         ax.plot(time_axis, target_signal, color="#1f77b4", label="目标信号", linewidth=1.3)
-        ax.set_title("1. 目标信号", fontsize=13, fontweight="bold")
+        ax.set_title(f"1. 目标信号({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("幅值")
         ax.legend(frameon=False)
@@ -372,7 +373,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_rx(_fig, ax) -> None:
         ax.plot(time_axis, rx_signal, color="#d62728", label="接收信号", linewidth=1.0)
-        ax.set_title("2. 接收信号", fontsize=13, fontweight="bold")
+        ax.set_title(f"2. 接收信号({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("幅值")
         ax.legend(frameon=False)
@@ -380,7 +381,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_filtered(_fig, ax) -> None:
         ax.plot(time_axis, filtered_signal, color="#2ca02c", label="滤波后信号", linewidth=1.1)
-        ax.set_title("3. FIR 滤波后信号", fontsize=13, fontweight="bold")
+        ax.set_title(f"3. FIR 滤波后信号({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("幅值")
         ax.legend(frameon=False)
@@ -388,7 +389,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_smoothed(_fig, ax) -> None:
         ax.plot(time_axis, smoothed_signal, color="#9467bd", label="B 样条平滑后信号", linewidth=1.1)
-        ax.set_title("4. B 样条平滑后信号", fontsize=13, fontweight="bold")
+        ax.set_title(f"4. B 样条平滑后信号({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("幅值")
         ax.legend(frameon=False)
@@ -401,7 +402,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
         for idx in peak_indices[:8]:
             if 0 <= idx < len(fused_time):
                 ax.axvline(fused_time[idx], color="#d62728", linestyle="--", linewidth=1.0, alpha=0.75)
-        ax.set_title("5. 多域融合特征峰值定位", fontsize=13, fontweight="bold")
+        ax.set_title(f"5. 多域融合特征峰值定位({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("归一化响应")
         ax.legend(frameon=False)
@@ -409,7 +410,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_spectrogram(fig_obj, ax) -> None:
         im = ax.imshow(sxx_matrix, aspect="auto", origin="lower", cmap="magma", extent=sxx_extent)
-        ax.set_title("6. Spectrogram 时频谱", fontsize=13, fontweight="bold")
+        ax.set_title(f"6. Spectrogram 时频谱({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("频率 / Hz")
         apply_strict_aesthetics(ax)
@@ -417,7 +418,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
 
     def draw_cwt(fig_obj, ax) -> None:
         im = ax.imshow(cwt_abs_matrix, aspect="auto", origin="lower", cmap="viridis", extent=cwt_extent)
-        ax.set_title("7. CWT 小波幅值矩阵", fontsize=13, fontweight="bold")
+        ax.set_title(f"7. CWT 小波幅值矩阵({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("尺度索引")
         apply_strict_aesthetics(ax)
@@ -429,7 +430,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
             est_end = demod_time[-1] if demod_time.size > 0 else 0.0
             est_x = np.linspace(0.0, est_end, estimated_freq.size)
             ax.plot(est_x, estimated_freq, marker="o", linewidth=1.4, label="Kalman 估计频率")
-        ax.set_title("8. 解调与 Kalman 参数估计", fontsize=13, fontweight="bold")
+        ax.set_title(f"8. 解调与 Kalman 参数估计({variant_label})", fontsize=13, fontweight="bold")
         ax.set_xlabel("时间 / s")
         ax.set_ylabel("频率 / Hz")
         ax.legend(frameon=False)
@@ -440,7 +441,7 @@ def plot_task2(mode: str, data_root: Path, output_dir: Path, fs: float, show: bo
         ("rx_signal", draw_rx),
         ("filtered_signal", draw_filtered),
         ("smoothed_signal", draw_smoothed),
-        ("fused_feature", draw_fused),
+        ("correlation", draw_fused),
         ("spectrogram", draw_spectrogram),
         ("cwt", draw_cwt),
         ("kalman", draw_kalman),
